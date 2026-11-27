@@ -1452,7 +1452,7 @@ export default function Dashboard() {
               className="border border-[#222] hover:border-[#CCFF00] hover:text-[#CCFF00] px-2.5 md:px-4 py-2 text-xs uppercase tracking-widest flex items-center gap-2 transition-colors"
             >
               <ChartBar size={16} weight="duotone" />
-              <span className="hidden md:inline">{t("nav.insights")}</span>
+              <span className="hidden lg:inline">{t("nav.insights")}</span>
             </button>
             <button
               onClick={() => { setShowRanking(true); track("ranking_opened"); }}
@@ -1461,7 +1461,7 @@ export default function Dashboard() {
               className="border border-[#222] hover:border-[#CCFF00] hover:text-[#CCFF00] px-2.5 md:px-4 py-2 text-xs uppercase tracking-widest flex items-center gap-2 transition-colors"
             >
               <Trophy size={16} weight="duotone" />
-              <span className="hidden md:inline">{t("nav.ranking")}</span>
+              <span className="hidden lg:inline">{t("nav.ranking")}</span>
             </button>
             <button
               onClick={(e) => {
@@ -1477,7 +1477,7 @@ export default function Dashboard() {
               className="border border-[#222] active:border-[#CCFF00] active:text-[#CCFF00] [@media(hover:hover)]:hover:border-[#CCFF00] [@media(hover:hover)]:hover:text-[#CCFF00] focus:outline-none px-2.5 md:px-4 py-2 text-xs uppercase tracking-widest flex items-center gap-2 transition-colors"
             >
               <Gear size={16} weight="duotone" />
-              <span className="hidden md:inline">{t("nav.settings")}</span>
+              <span className="hidden lg:inline">{t("nav.settings")}</span>
             </button>
             <button
               onClick={logout}
@@ -1486,7 +1486,7 @@ export default function Dashboard() {
               className="border border-[#222] [@media(hover:hover)]:hover:border-[#FF3B30] [@media(hover:hover)]:hover:text-[#FF3B30] active:border-[#FF3B30] active:text-[#FF3B30] focus:border-[#FF3B30] focus:text-[#FF3B30] focus-visible:border-[#FF3B30] focus-visible:text-[#FF3B30] px-2.5 md:px-4 py-2 text-xs uppercase tracking-widest flex items-center gap-2 transition-colors"
             >
               <SignOut size={16} weight="duotone" />
-              <span className="hidden md:inline">{t("nav.logout")}</span>
+              <span className="hidden lg:inline">{t("nav.logout")}</span>
             </button>
           </div>
         </div>
@@ -2083,13 +2083,13 @@ export default function Dashboard() {
             {/* Mobile portrait: horizontal swipe carousel (< md). Desktop: grid */}
             <div
               ref={carouselRef}
-              className="flex lg:grid lg:grid-cols-2 xl:grid-cols-3 gap-12 lg:gap-5 overflow-x-auto lg:overflow-visible snap-x-mandatory lg:[scroll-snap-type:none] -mx-6 px-6 lg:mx-0 lg:px-0 pt-8 pb-8 lg:pt-4 lg:pb-4 scrollbar-hide"
+              className="flex md:grid md:grid-cols-2 xl:grid-cols-3 gap-12 md:gap-5 overflow-x-auto md:overflow-visible snap-x-mandatory md:[scroll-snap-type:none] -mx-6 px-6 md:mx-0 md:px-0 pt-8 pb-8 md:pt-4 md:pb-4 scrollbar-hide"
               data-testid="crew-list"
             >
               {sortedUsers.map((u, idx) => (
                 <div
                   key={u.user_id}
-                  className="flex-none w-[85vw] lg:w-auto snap-item lg:[scroll-snap-align:none]"
+                  className="flex-none w-[85vw] md:w-auto snap-item md:[scroll-snap-align:none]"
                 >
                   <UserCard
                     entry={u}
@@ -2119,7 +2119,7 @@ export default function Dashboard() {
             </div>
             {/* Page dots indicator (mobile only) */}
             {sortedUsers.length > 1 && (
-              <div className="lg:hidden flex justify-center gap-1.5 mt-4" data-testid="carousel-dots">
+              <div className="md:hidden flex justify-center gap-1.5 mt-4" data-testid="carousel-dots">
                 {sortedUsers.map((u, idx) => (
                   <div
                     key={u.user_id}

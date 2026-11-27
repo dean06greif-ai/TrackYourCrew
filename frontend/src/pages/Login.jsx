@@ -236,7 +236,7 @@ export default function Login() {
       data-testid="login-page"
     >
       {/* Left side image */}
-      <div className="hidden md:flex md:w-1/2 lg:w-3/5 relative bg-[#101010]" data-testid="login-hero">
+      <div className="hidden lg:flex lg:w-3/5 relative bg-[#101010]" data-testid="login-hero">
         <img
           src={heroBg}
           alt=""
@@ -264,7 +264,7 @@ export default function Login() {
       </div>
 
       {/* Right side login */}
-      <div className="w-full md:w-1/2 lg:w-2/5 flex items-center justify-center px-8 py-12 relative tactical-grid">
+      <div className="w-full lg:w-2/5 flex items-center justify-center px-8 py-12 relative tactical-grid">
         {/* Sprachwahl oben rechts in der Ecke (Standard: Browser-Sprache, sonst Englisch) */}
         <div className="absolute top-6 right-6 md:top-8 md:right-8 flex items-center gap-1 z-10" role="group" aria-label="Language" data-testid="login-language">
           {LANGUAGES.map((l) => (
@@ -281,7 +281,7 @@ export default function Login() {
           ))}
         </div>
         <div className="w-full max-w-sm">
-          <div className="md:hidden flex items-center gap-3 mb-12">
+          <div className="lg:hidden flex items-center gap-3 mb-12">
             <Lightning size={28} weight="fill" className="text-[#CCFF00]" />
             <span className="font-anton text-2xl tracking-widest">TRACKER</span>
           </div>
