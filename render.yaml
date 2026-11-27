@@ -80,3 +80,7 @@ services:
         value: 20.18.1
       - key: REACT_APP_BACKEND_URL
         value: https://api.trackyourcrew.de
+      # Direkter Google-Login (öffentliche Client-ID, gleiche wie GOOGLE_CLIENT_ID im Backend).
+      # In der Google Console zusätzlich als Weiterleitungs-URI: https://trackyourcrew.de/auth/callback
+      - key: REACT_APP_GOOGLE_CLIENT_ID
+        sync: false

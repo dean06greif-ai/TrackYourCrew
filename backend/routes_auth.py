@@ -8,6 +8,7 @@ import httpx
 from pydantic import BaseModel
 from typing import Optional
 from datetime import datetime, timezone, timedelta
+import os
 import secrets
 from urllib.parse import urlencode
 from google.oauth2 import id_token
@@ -55,6 +56,75 @@ async def google_login_start(redirect: str = "/dashboard", lang: Optional[str] =
     google_url = f"https://accounts.google.com/o/oauth2/v2/auth?{urlencode(params)}"
     return RedirectResponse(google_url, status_code=302)
 
+class GoogleAuthError(Exception):
+    pass
+
+
+async def _google_identity(code: str, redirect_uri: str) -> dict:
+    """Tauscht den Google-Code gegen ein geprüftes ID-Token (idinfo). Fehler -> GoogleAuthError(grund)."""
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as hc:
+            token_resp = await hc.post(
+                "https://oauth2.googleapis.com/token",
+                data={
+                    "code": code,
+                    "client_id": GOOGLE_CLIENT_ID,
+                    "client_secret": GOOGLE_CLIENT_SECRET,
+                    "redirect_uri": redirect_uri,
+                    "grant_type": "authorization_code",
+                },
+            )
+    except Exception:
+        raise GoogleAuthError("token_request_failed")
+    if token_resp.status_code != 200:
+        raise GoogleAuthError("token_exchange_failed")
+    id_token_str = token_resp.json().get("id_token")
+    if not id_token_str:
+        raise GoogleAuthError("no_id_token")
+    try:
+        idinfo = id_token.verify_oauth2_token(
+            id_token_str, g_requests.Request(), GOOGLE_CLIENT_ID,
+            clock_skew_in_seconds=GOOGLE_CLOCK_SKEW_SECONDS,
+        )
+    except ValueError as e:
+        logging.getLogger(__name__).warning(f"Google-ID-Token abgelehnt: {e}")
+        raise GoogleAuthError("invalid_id_token")
+    if not idinfo.get("email_verified", False):
+        raise GoogleAuthError("email_not_verified")
+    return idinfo
+
+
+def _allowed_frontend_callbacks() -> set:
+    origins = [o.strip().rstrip("/") for o in os.environ.get("CORS_ORIGINS", FRONTEND_URL).split(",") if o.strip()]
+    origins.append(FRONTEND_URL.rstrip("/"))
+    return {f"{o}/auth/callback" for o in origins}
+
+
+class GoogleExchange(BaseModel):
+    code: str
+    redirect_uri: str
+    lang: Optional[str] = None
+
+
+@api_router.post("/auth/google/exchange")
+async def google_exchange(payload: GoogleExchange, request: Request, response: Response):
+    """Neuer Login-Weg (Dean 2026-11-28): Google leitet direkt zur Website zurück (/auth/callback),
+    die Website prüft den state selbst und tauscht hier den Code. So muss der Server erst nach der
+    Google-Anmeldung wach sein (Boot-Sequenz nur dann, wenn nötig)."""
+    if payload.redirect_uri not in _allowed_frontend_callbacks():
+        raise HTTPException(status_code=400, detail="invalid_redirect_uri")
+    try:
+        idinfo = await _google_identity(payload.code, payload.redirect_uri)
+    except GoogleAuthError as e:
+        raise HTTPException(status_code=401, detail=str(e))
+    email = idinfo["email"]
+    lang = (i18n_messages.normalize(payload.lang) or i18n_messages.normalize(idinfo.get("locale"))
+            or i18n_messages.pick_language(request.headers.get("accept-language", "")))
+    user_id, remember_me = await _upsert_google_user(email, idinfo.get("name") or email, idinfo.get("picture"), lang)
+    session_token = await _create_session_and_set_cookie(response, user_id, remember_me)
+    return {"token": session_token}
+
+
 @api_router.get("/auth/google/callback")
 async def google_callback(
     request: Request,
@@ -86,37 +156,9 @@ async def google_callback(
 
     callback_url = f"{BACKEND_PUBLIC_URL}/api/auth/google/callback"
     try:
-        async with httpx.AsyncClient(timeout=10.0) as hc:
-            token_resp = await hc.post(
-                "https://oauth2.googleapis.com/token",
-                data={
-                    "code": code,
-                    "client_id": GOOGLE_CLIENT_ID,
-                    "client_secret": GOOGLE_CLIENT_SECRET,
-                    "redirect_uri": callback_url,
-                    "grant_type": "authorization_code",
-                },
-            )
-    except Exception:
-        return _fail("token_request_failed")
-    if token_resp.status_code != 200:
-        return _fail("token_exchange_failed")
-    tokens = token_resp.json()
-    id_token_str = tokens.get("id_token")
-    if not id_token_str:
-        return _fail("no_id_token")
-
-    try:
-        idinfo = id_token.verify_oauth2_token(
-            id_token_str, g_requests.Request(), GOOGLE_CLIENT_ID,
-            clock_skew_in_seconds=GOOGLE_CLOCK_SKEW_SECONDS,
-        )
-    except ValueError as e:
-        logging.getLogger(__name__).warning(f"Google-ID-Token abgelehnt: {e}")
-        return _fail("invalid_id_token")
-
-    if not idinfo.get("email_verified", False):
-        return _fail("email_not_verified")
+        idinfo = await _google_identity(code, callback_url)
+    except GoogleAuthError as e:
+        return _fail(str(e))
 
     email = idinfo["email"]
     name = idinfo.get("name") or email

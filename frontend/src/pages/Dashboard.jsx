@@ -1427,7 +1427,7 @@ export default function Dashboard() {
   if (loading || !user || !board) {
     return (
       <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center">
-        <p className="text-[#CCFF00] font-anton text-3xl tracking-widest animate-pulse">LOADING...</p>
+        <p className="text-[#CCFF00] font-anton text-3xl tracking-widest animate-pulse uppercase">{t("common.loading")}</p>
       </div>
     );
   }

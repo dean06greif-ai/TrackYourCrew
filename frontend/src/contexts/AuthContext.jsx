@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, useCallback, useRef } f
 import { api, tokenStore } from "../lib/api";
 import { saveSnapshot, loadSnapshot, isNetworkError, clearOffline } from "../lib/offline";
 import { useI18n, getLang } from "../i18n";
+import { readOAuthCallback, exchangeCode } from "../lib/googleAuth";
 import { Lightning } from "@phosphor-icons/react";
 
 const AuthContext = createContext(null);
@@ -175,7 +176,14 @@ export function AuthProvider({ children }) {
 
   const checkAuth = useCallback(async () => {
     const justGotToken = consumeTokenFromUrl();
-    const hasToken = !!tokenStore.get();
+    // Zurück von Google (direkter Login): Fehler -> Login-Seite mit Hinweis, sonst Code tauschen,
+    // sobald der Server wach ist (unten vor /auth/me)
+    const oauth = readOAuthCallback();
+    if (oauth?.error) {
+      window.location.replace(`/?auth_error=${encodeURIComponent(oauth.error)}`);
+      return;
+    }
+    const hasToken = !!tokenStore.get() || !!oauth?.code;
     const hint = hasSessionHintCookie();
 
     // Kurzschluss: Erstbesucher und ausgeloggte User. Kein /auth/me Roundtrip,
@@ -277,6 +285,14 @@ export function AuthProvider({ children }) {
     // PHASE 2: /auth/me
     // Backend ist garantiert wach. children sind sichtbar -> AUTHENTICATING.
     // ────────────────────────────────────────────────────────────────
+    if (oauth?.code) {
+      try {
+        tokenStore.set(await exchangeCode(oauth));
+      } catch (e) {
+        window.location.replace(`/?auth_error=${encodeURIComponent(e.response?.data?.detail || "login_failed")}`);
+        return;
+      }
+    }
     try {
       const { data } = await api.get("/auth/me");
       setUser(data);

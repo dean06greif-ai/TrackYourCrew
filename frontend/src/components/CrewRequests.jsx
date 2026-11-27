@@ -63,13 +63,12 @@ export async function shareInvite(code, t, { linkOnly = false } = {}) {
 
 // Kasten mit Einladungslink + Teilen-Knopf (Crew-Panel, Einstellungen, Tour).
 export function InviteBox({ compact = false, tour = false, embedded = false }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const [done, setDone] = useState(false);
   const linkRef = useRef(null);
   const inv = useInviteCode();
   const handle = inv?.code || "…";
   const url = inviteLink(inv?.code);
-  const until = inv?.expires_at ? new Date(inv.expires_at).toLocaleDateString(locale, { day: "numeric", month: "numeric" }) : "";
   const onShare = async () => {
     if (!inv?.code) return;
     const r = await shareInvite(inv.code, t);
@@ -102,7 +101,7 @@ export function InviteBox({ compact = false, tour = false, embedded = false }) {
       <div className="border-t border-[#222] pt-4 mt-4 flex items-center gap-3" data-testid="invite-box" data-tour={tour ? "invite" : undefined}>
         <LinkSimple size={16} weight="bold" className="text-[#CCFF00] shrink-0" />
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] uppercase tracking-[0.3em] text-ink-3">{t("crew.invite")}{until && <span className="normal-case tracking-normal ml-2 text-ink-3/80" data-testid="invite-until">· {t("crew.inviteUntil", { date: until })}</span>}</p>
+          <p className="text-[10px] uppercase tracking-[0.3em] text-ink-3">{t("crew.invite")}</p>
           {/* Einstellungen: ganzer Link (ohne „https://“, kopiert wird der volle), am Handy etwas kleiner -> eine Zeile (Dean 2026-11-27) */}
           <code ref={linkRef} className="block break-words select-all text-[11px] sm:text-xs tracking-tight sm:tracking-normal text-ink-2 font-mono mt-0.5 leading-5" title={url} data-testid="invite-link">
             {url.replace(/^https?:\/\//, "").split("/").map((part, i, arr) => (

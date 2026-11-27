@@ -3,6 +3,7 @@ import LegalLinks from "../components/LegalLinks";
 import { Lightning, GoogleLogo, WarningCircle, UsersThree, Fire, Barbell } from "@phosphor-icons/react";
 import { API } from "../lib/api";
 import { useI18n, LANGUAGES, getLang, hasStoredLanguage } from "../i18n";
+import { directGoogleEnabled, startGoogleLogin } from "../lib/googleAuth";
 
 // Auf der Login-Seite selbst gewählte Sprache an den Google-Login weitergeben,
 // damit ein neues Konto gleich in dieser Sprache startet.
@@ -161,6 +162,11 @@ export default function Login() {
   };
 
   const handleLogin = async () => {
+    // Direkter Google-Login: sofort zu Google, der Server wacht währenddessen auf (Dean 2026-11-28)
+    if (directGoogleEnabled()) {
+      startGoogleLogin(hasStoredLanguage() ? getLang() : null);
+      return;
+    }
     // Backend bereits durch Prewarm wach -> direkt weiter, kein Overlay.
     if (prewarmReadyRef.current) {
       window.location.href = googleLoginUrl();
@@ -281,7 +287,7 @@ export default function Login() {
           </div>
 
           <p className="text-xs tracking-[0.3em] uppercase text-ink-2 mb-3">
-            / ACCESS TERMINAL
+            / {t("login.kicker")}
           </p>
           <h1 className="font-anton text-5xl lg:text-6xl leading-none mb-3 uppercase">
             {t("login.signIn")}

@@ -3,7 +3,7 @@ import "@/App.css";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
-import { LanguageProvider } from "./i18n";
+import { LanguageProvider, useI18n } from "./i18n";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 // Einstellungen erst laden, wenn sie geöffnet werden (Plan 9): kleineres Start-Paket.
@@ -20,6 +20,7 @@ function AuthGate({ children }) {
   // Login-Route ("/"). Dadurch kann der Login-Screen niemals kurz aufblitzen,
   // waehrend wir vom OAuth-Callback zurueckkommen und das Cookie schon gesetzt ist.
   const { loading } = useAuth();
+  const { t } = useI18n();
   if (loading) {
     return (
       <div
@@ -27,11 +28,16 @@ function AuthGate({ children }) {
         data-testid="auth-loading"
       >
         {/* gleicher Ladebildschirm wie das Dashboard (Dean 2026-11-27: kein eigenes „Authenticating“) */}
-        <p className="text-[#CCFF00] font-anton text-3xl tracking-widest animate-pulse">LOADING...</p>
+        <p className="text-[#CCFF00] font-anton text-3xl tracking-widest animate-pulse uppercase">{t("common.loading")}</p>
       </div>
     );
   }
   return children;
+}
+
+function AuthCallbackRedirect() {
+  const { user } = useAuth();
+  return <Navigate to={user ? "/dashboard" : "/"} replace />;
 }
 
 function PublicOnly({ children }) {
@@ -72,6 +78,8 @@ function AppRouter() {
           }
         />
         <Route path="/join/:handle" element={<JoinPage />} />
+        {/* Rückkehr vom direkten Google-Login: AuthContext hat schon angemeldet */}
+        <Route path="/auth/callback" element={<AuthCallbackRedirect />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </AuthGate>} />
