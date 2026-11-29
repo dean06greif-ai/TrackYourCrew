@@ -103,8 +103,24 @@ function resetAudioSession() {
   } catch { /* egal */ }
 }
 
+// iPhone (iOS 27): nur die erste Erkennung einer Seite hört. Jede Erkennung kommt darum aus einem frischen,
+// unsichtbaren Unterfenster (iframe) – für iOS eine „neue Seite“ (Deans Test 11 auf /mikrotest, 2026-11-29).
+let frame = null;
+function freshCtor(SR) {
+  if (!iosWebApp() || typeof document === "undefined") return SR;
+  try {
+    frame?.remove();
+    frame = document.createElement("iframe");
+    frame.allow = "microphone";
+    frame.style.display = "none";
+    frame.setAttribute("aria-hidden", "true");
+    document.body.appendChild(frame);
+    return frame.contentWindow.webkitSpeechRecognition || frame.contentWindow.SpeechRecognition || SR;
+  } catch { return SR; }
+}
+
 function makeRec(SR) {
-  const r = new SR();
+  const r = new (freshCtor(SR))();
   r.lang = speechLang(lang);
   if (local && "processLocally" in r) r.processLocally = true;
   r.continuous = true;
