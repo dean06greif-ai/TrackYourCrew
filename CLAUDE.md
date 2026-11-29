@@ -121,6 +121,10 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
   Probe `--probe [--styles]`; Schlüssel fragt das Skript verdeckt ab), Auswahl in der Stoppuhr, Abspielen `lib/coachAudio.js`;
   ohne Aufnahmen oder bei Wahl „Gerätestimme“ spricht das Gerät.
 
+- **Nachladen (2026-11-29):** Ranking, Auswertung, Onboarding, Tour, Workout, Feedback, Install-Fenster über
+  `components/lazyParts.jsx` (`LazyWhen`, `prefetchParts` im Leerlauf, damit offline weiter alles da ist).
+- **Rückgängig (2026-11-29):** Meldung nach Spracheintrag hat „Rückgängig“ (`undoVoiceRef` im Dashboard).
+
 ## Aufbau
 ```
 backend/server.py            setzt die App zusammen + exportiert alle Namen weiter (Routen unter /api)

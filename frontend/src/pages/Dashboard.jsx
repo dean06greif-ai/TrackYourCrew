@@ -1,17 +1,14 @@
-import { useEffect, useRef, useState, useCallback, useMemo } from "react";
+import { Suspense, useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Lightning, SignOut, Gear, Plus, Pulse, Flame, Trophy, ChartBar, UserPlus, Trash, X, Pause, Timer } from "@phosphor-icons/react";
 import { useAuth } from "../contexts/AuthContext";
 import { api } from "../lib/api";
 import UserCard from "../components/UserCard";
+import { Ranking, Insights, Onboarding, FeedbackDialog, GuidedTour, InstallSheet, Workout, LazyWhen, prefetchParts } from "../components/lazyParts";
 import ExerciseIcon from "../components/ExerciseIcon";
 import FitLabel from "../components/FitLabel";
-import Ranking from "../components/Ranking";
-import Insights from "../components/Insights";
-import Onboarding from "../components/Onboarding";
 import { useI18n, weekdayNames } from "../i18n";
-import FeedbackDialog from "../components/FeedbackDialog";
 import { toast } from "sonner";
 import { useBoardState } from "../hooks/useBoardState";
 import { useWebSocket } from "../hooks/useWebSocket";
@@ -21,19 +18,16 @@ import { useMilestones } from "../hooks/useMilestones";
 import MilestoneToasts from "../components/MilestoneToast";
 import CrewRequests from "../components/CrewRequests";
 import { consumePendingJoin } from "./JoinPage";
-import GuidedTour from "../components/GuidedTour";
 import GoalHint from "../components/GoalHint";
 import { usePercentiles } from "../hooks/usePercentiles";
 import ChallengesSection, { CHALLENGES_EVENT } from "../components/Challenges";
 import { tourEvent, tourNeed, TOUR_EVENT } from "../lib/tour";
-import InstallSheet from "../components/InstallSheet";
 import { countVisit, currentPlatform, markLogged, readInstallState, shouldAutoShow, writeInstallState } from "../lib/install";
 import { amountParts } from "../lib/amount";
 import { VoiceLogButton, VoiceLogPanel, VoiceSaved } from "../components/VoiceLog";
 import { GlobalMicButton, useGlobalVoiceRouter } from "../components/GlobalVoice";
 import LegalLinks from "../components/LegalLinks";
 import ChallengeReadyCheck from "../components/ChallengeReadyCheck";
-import Workout from "../components/Workout";
 import MusicButton from "../components/MusicPlayer";
 import { unlockAudio } from "../lib/coachAudio";
 import { isNetworkError, queueEntry, readOutbox, writeOutbox, mergeDays, alreadyApplied, sumsFromDays, saveSnapshot, loadSnapshot, useOnline, useOutboxCount } from "../lib/offline";
@@ -664,6 +658,9 @@ export default function Dashboard() {
     return () => { clearTimeout(timer); window.removeEventListener(TOUR_EVENT, onTour); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.user_id]);
+
+  // Selten gebrauchte Teile im Leerlauf nachladen (components/lazyParts)
+  useEffect(() => { if (board) prefetchParts(); }, [board]);
 
   // Einladungslink, der vor dem Login geöffnet wurde: jetzt beitreten.
   useEffect(() => {
@@ -2171,36 +2168,44 @@ export default function Dashboard() {
       </section>
 
       <MilestoneToasts toasts={milestoneToasts} onDismiss={dismissMilestone} />
+      <LazyWhen when={showRanking}>
       <Ranking
         open={showRanking}
         onClose={() => setShowRanking(false)}
         users={board.users}
         meId={user.user_id}
       />
-      <Insights open={showInsights} onClose={() => setShowInsights(false)} meId={user.user_id} />
+      </LazyWhen>
+      <LazyWhen when={showInsights}>
+        <Insights open={showInsights} onClose={() => setShowInsights(false)} meId={user.user_id} />
+      </LazyWhen>
 
       {user.onboarding_done === false && me && (
-        <Onboarding
+        <Suspense fallback={null}><Onboarding
           user={user}
           exercises={me.exercises}
           onDone={() => {
             setUser({ ...user, onboarding_done: true, tour_step: 0 });
             fetchBoard();
           }}
-        />
+        /></Suspense>
       )}
 
-      <Workout open={workoutOpen} onClose={() => setWorkoutOpen(false)} exercises={me?.exercises || []} onLog={applyVoiceItems} />
+      <LazyWhen when={workoutOpen}>
+        <Workout open={workoutOpen} onClose={() => setWorkoutOpen(false)} exercises={me?.exercises || []} onLog={applyVoiceItems} />
+      </LazyWhen>
 
+      <LazyWhen when={!!installSheet}>
       <InstallSheet
         open={!!installSheet}
         platform={installSheet}
         onClose={() => setInstallSheet(null)}
       />
+      </LazyWhen>
 
       {/* Geführte Tour (Plan 4a): nach dem Einführungs-Dialog, Fortschritt am Konto */}
       {user.onboarding_done !== false && Number.isInteger(user.tour_step) && user.tour_step >= 0 && me && (
-        <GuidedTour
+        <Suspense fallback={null}><GuidedTour
           step={user.tour_step}
           onStep={(n) => {
             setUser({ ...user, tour_step: n });
@@ -2216,7 +2221,7 @@ export default function Dashboard() {
             setUser({ ...user, tour_step: -1 });
             api.put("/me/tour", { step: -1 }).catch(() => {});
           }}
-        />
+        /></Suspense>
       )}
 
       {/* Cancel Boost Confirmation Dialog */}
@@ -2315,7 +2320,9 @@ export default function Dashboard() {
         </button>
         <LegalLinks />
       </footer>
-      <FeedbackDialog open={showFeedback} onClose={() => setShowFeedback(false)} />
+      <LazyWhen when={showFeedback}>
+        <FeedbackDialog open={showFeedback} onClose={() => setShowFeedback(false)} />
+      </LazyWhen>
 
       {/* Drag Ghost (folgt Pointer beim Umsortieren) */}
       {dragGhost && dragGhost.friend && (
