@@ -550,7 +550,6 @@ const t = {
   "settings.currentWeek": "Semana actual {week}",
   "settings.deleteAria": "Eliminar {name}",
   "settings.deleteText": "El ejercicio y su historial desaparecen de tu tarjeta, del ranking y de los insights.",
-  "settings.deleteTip": "Consejo: “Completar” también lo quita de tu tarjeta, pero conserva tu historial.",
   "settings.deleteTitle": "¿ELIMINAR {name}?",
   "settings.deleteUnsaved": "El ejercicio aún no está guardado y simplemente se quitará.",
   "settings.deleted": "{name} eliminado",

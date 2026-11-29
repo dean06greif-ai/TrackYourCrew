@@ -550,7 +550,6 @@ const t = {
   "settings.currentWeek": "Currently week {week}",
   "settings.deleteAria": "Delete {name}",
   "settings.deleteText": "The exercise and its history disappear from your card, the ranking and insights.",
-  "settings.deleteTip": "Tip: “Complete” also removes it from your card but keeps your history.",
   "settings.deleteTitle": "DELETE {name}?",
   "settings.deleteUnsaved": "This exercise isn't saved yet and will simply be removed.",
   "settings.deleted": "{name} deleted",

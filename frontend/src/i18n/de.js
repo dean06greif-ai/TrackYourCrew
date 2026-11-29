@@ -550,7 +550,6 @@ const t = {
   "settings.currentWeek": "Aktuell Woche {week}",
   "settings.deleteAria": "{name} löschen",
   "settings.deleteText": "Die Übung verschwindet samt Verlauf von deiner Karte, aus dem Ranking und den Insights.",
-  "settings.deleteTip": "Tipp: „Abschließen“ entfernt sie auch von der Karte, behält aber deine Historie.",
   "settings.deleteTitle": "{name} LÖSCHEN?",
   "settings.deleteUnsaved": "Die Übung ist noch nicht gespeichert und wird einfach entfernt.",
   "settings.deleted": "{name} gelöscht",

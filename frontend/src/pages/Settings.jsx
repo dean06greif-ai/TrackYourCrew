@@ -2019,26 +2019,12 @@ export default function Settings() {
             {isNew(deleteTarget) ? (
               <p className="text-sm text-ink-2 leading-relaxed mb-6">{t("settings.deleteUnsaved")}</p>
             ) : (
-              <>
-                <p className="text-sm text-ink-2 leading-relaxed mb-3">
-                  {t("settings.deleteText")}
-                </p>
-                {statusOf(state[deleteTarget.key]) !== "completed" && (
-                  <p className="text-xs text-[#CCFF00] leading-relaxed mb-6">
-                    {t("settings.deleteTip")}
-                  </p>
-                )}
-              </>
+              <p className="text-sm text-ink-2 leading-relaxed mb-6">{t("settings.deleteText")}</p>
             )}
             <div className="flex gap-3">
               <button onClick={() => setDeleteTarget(null)} data-testid="delete-confirm-no" className="flex-1 border border-[#222] hover:border-[#444] py-3 px-4 text-xs uppercase tracking-widest transition-colors">
                 {t("common.cancel")}
               </button>
-              {!isNew(deleteTarget) && statusOf(state[deleteTarget.key]) === "active" && (
-                <button onClick={() => { const target = deleteTarget; setDeleteTarget(null); changeStatus(target, "complete"); }} className="flex-1 border border-[#CCFF00]/60 text-[#CCFF00] hover:bg-[#CCFF00] hover:text-black py-3 px-4 text-xs uppercase tracking-widest transition-colors">
-                  {t("settings.complete")}
-                </button>
-              )}
               <button onClick={confirmDelete} data-testid="delete-confirm-yes" className="flex-1 bg-[#FF3B30] hover:bg-[#FF5C52] text-black font-bold py-3 px-4 text-xs uppercase tracking-widest transition-colors">
                 {t("common.delete")}
               </button>
