@@ -41,37 +41,42 @@ export default function MicTest() {
   const finish = () => { stopRef.current = null; setBusy(false); };
 
   // muss direkt im Antippen starten (Safari)
-  const recognise = (title, { continuous, recording }) => {
+  // rounds > 1: nach dem Ende von selbst (ohne Antippen) neu starten – genau wie die App (Test 5)
+  const recognise = (title, { continuous, recording, rounds = 1 }) => {
     begin(title);
     const Rec = SR();
     if (!Rec) { log("keine Spracherkennung"); finish(); return; }
-    try {
-      if (navigator.audioSession) navigator.audioSession.type = recording ? "play-and-record" : "auto";
-      const r = new Rec();
-      r.lang = "de-DE";
-      r.continuous = continuous;
-      r.interimResults = true;
-      let timer = 0;
-      EVENTS.forEach((name) => {
-        r[`on${name}`] = (e) => {
-          if (name === "result") log(`result: ${Array.from(e.results).map((x) => x[0].transcript).join(" | ")}`);
-          else if (name === "error") log(`error: ${e.error} ${e.message || ""}`);
-          else log(name);
-          if (name === "end") {
+    if (navigator.audioSession) navigator.audioSession.type = recording ? "play-and-record" : "auto";
+    const run = (round) => {
+      const tag = rounds > 1 ? `[${round}] ` : "";
+      try {
+        const r = new Rec();
+        r.lang = "de-DE";
+        r.continuous = continuous;
+        r.interimResults = true;
+        let timer = 0;
+        EVENTS.forEach((name) => {
+          r[`on${name}`] = (e) => {
+            if (name === "result") log(`${tag}result: ${Array.from(e.results).map((x) => x[0].transcript).join(" | ")}`);
+            else if (name === "error") log(`${tag}error: ${e.error} ${e.message || ""}`);
+            else log(`${tag}${name}`);
+            if (name !== "end") return;
             window.clearTimeout(timer);
+            if (round < rounds) { window.setTimeout(() => run(round + 1), 250); return; }
             if (navigator.audioSession) navigator.audioSession.type = "auto";
             finish();
-          }
-        };
-      });
-      timer = window.setTimeout(() => { log("(10 s um, stoppe)"); r.stop(); }, 10000);
-      stopRef.current = () => { window.clearTimeout(timer); r.onend = null; r.abort(); finish(); };
-      r.start();
-      log("start() aufgerufen");
-    } catch (e) {
-      log(`Ausnahme: ${e.name} ${e.message}`);
-      finish();
-    }
+          };
+        });
+        timer = window.setTimeout(() => { log(`${tag}(10 s um, stoppe)`); r.stop(); }, 10000);
+        stopRef.current = () => { window.clearTimeout(timer); r.onend = null; r.abort(); finish(); };
+        r.start();
+        log(`${tag}start() aufgerufen`);
+      } catch (e) {
+        log(`${tag}Ausnahme: ${e.name} ${e.message}`);
+        finish();
+      }
+    };
+    run(1);
   };
 
   // Kommt überhaupt Ton an? (ohne Spracherkennung)
@@ -114,12 +119,13 @@ export default function MicTest() {
       <div className="max-w-xl mx-auto space-y-4">
         <Link to="/settings" className="text-xs uppercase tracking-widest text-ink-2 hover:text-[#CCFF00]">← Zurück</Link>
         <h1 className="font-anton text-3xl tracking-tight uppercase">Mikro-Test</h1>
-        <p className="text-sm text-ink-2 leading-relaxed">Tippe 1 an, sag „zehn Liegestütze“ und warte, bis „end“ erscheint. Dann 2, 3 und 4. Am Schluss „Kopieren“ und mir den Text schicken.</p>
+        <p className="text-sm text-ink-2 leading-relaxed">Tippe einen Test an, sag „zehn Liegestütze“ und warte, bis „end“ erscheint. Bei 5: einen Satz sagen, warten bis „[2] start“ kommt, dann einen zweiten Satz. Am Schluss „Kopieren“ und mir den Text schicken.</p>
         <div className="grid grid-cols-2 gap-2">
           <button type="button" className={btn} disabled={busy} data-testid="mic-test-1" onClick={() => recognise("1 · Erkennung", { continuous: true, recording: false })}>1 · Erkennung</button>
           <button type="button" className={btn} disabled={busy} onClick={() => recognise("2 · Ein Satz", { continuous: false, recording: false })}>2 · Ein Satz</button>
           <button type="button" className={btn} disabled={busy} onClick={() => recognise("3 · Aufnahme-Modus", { continuous: true, recording: true })}>3 · Aufnahme-Modus</button>
           <button type="button" className={btn} disabled={busy} data-testid="mic-test-4" onClick={level}>4 · Pegel</button>
+          <button type="button" className={`${btn} col-span-2`} disabled={busy} data-testid="mic-test-5" onClick={() => recognise("5 · Zwei Sätze (wie die App)", { continuous: false, recording: false, rounds: 2 })}>5 · Zwei Sätze (wie die App)</button>
         </div>
         <button type="button" onClick={copy} className="w-full bg-[#CCFF00] text-black font-bold py-3 text-xs uppercase tracking-widest" data-testid="mic-test-copy">Kopieren</button>
         <pre className="text-[11px] leading-relaxed whitespace-pre-wrap break-words border border-[#222] bg-[#121212] p-3" data-testid="mic-test-log">{lines.join("\n")}</pre>

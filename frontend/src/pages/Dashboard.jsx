@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Lightning, SignOut, Gear, Plus, Pulse, Flame, Trophy, ChartBar, UserPlus, Trash, X, Pause, Timer } from "@phosphor-icons/react";
+import { Lightning, SignOut, Gear, Plus, Pulse, Flame, Trophy, ChartBar, UserPlus, Trash, X, Pause, Timer, ArrowCounterClockwise } from "@phosphor-icons/react";
 import { useAuth } from "../contexts/AuthContext";
 import { api } from "../lib/api";
 import UserCard from "../components/UserCard";
@@ -54,7 +54,7 @@ function useToastStyleFix() {
         pointer-events: none !important;
       }
       /* Knöpfe in Hinweisen (z. B. "Neuen Stand laden") müssen klickbar bleiben */
-      [data-sonner-toaster] [data-button] {
+      [data-sonner-toaster] [data-button], [data-sonner-toaster] [data-toast-tap] {
         pointer-events: auto !important;
       }
       /* Toaster nicht direkt unter den Header-Buttons platzieren – sonst
@@ -1194,11 +1194,24 @@ export default function Dashboard() {
         if (vRows?.length) {
           const undo = undoRef.current;
           undoRef.current = null;
+          const tid = `voice-saved-${Date.now()}`;
           toast.success(t("log.saved"), {
+            id: tid,
             duration: undo ? 9000 : 6000,
-            // Verhört? Ein Tipp stellt den Stand vor dem Spracheintrag wieder her (Dean 2026-11-29)
-            action: undo ? { label: t("voice.undo"), onClick: () => undoVoiceRef.current?.(undo) } : undefined,
-            actionButtonStyle: { background: "#CCFF00", color: "#0A0A0A", borderRadius: 0, fontWeight: 700, fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase" },
+            // Verhört? Dezenter grauer Pfeil oben rechts stellt den Stand vor dem Spracheintrag wieder her (Dean 2026-11-29)
+            action: undo ? (
+              <button
+                type="button"
+                onClick={() => { toast.dismiss(tid); undoVoiceRef.current?.(undo); }}
+                aria-label={t("voice.undo")}
+                title={t("voice.undo")}
+                data-testid="voice-undo"
+                data-toast-tap=""
+                className="absolute top-2 right-2 p-1.5 text-ink-3 hover:text-white transition-colors"
+              >
+                <ArrowCounterClockwise size={16} weight="bold" />
+              </button>
+            ) : undefined,
             description: <VoiceSaved rows={vRows} exercises={me?.exercises || []} todayIdx={getTodayIdx()} dayNames={weekdayNames(locale, "long")} t={t} locale={locale} />,
           });
         } else toast.success(t("log.saved"), { duration: 2500 });
