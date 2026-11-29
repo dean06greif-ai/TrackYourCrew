@@ -43,18 +43,20 @@ export default function MicTest() {
 
   // muss direkt im Antippen starten (Safari)
   // rounds > 1: nach dem Ende von selbst (ohne Antippen) neu starten – genau wie die App (Test 5)
-  const recognise = (title, { continuous, recording, rounds = 1, unlock = false }) => {
+  // gum (Test 8/9, wie die erste Version): vor jedem Start selbst das Mikro öffnen – "close" gleich wieder zu, "open" bis zum Ende offen
+  const recognise = (title, { continuous, recording, rounds = 1, unlock = false, gum = null }) => {
     begin(title);
     const Rec = SR();
     if (!Rec) { log("keine Spracherkennung"); finish(); return; }
     if (navigator.audioSession) navigator.audioSession.type = recording ? "play-and-record" : "auto";
-    const run = (round) => {
+    const run = (round, stream = null) => {
       const tag = rounds > 1 ? `[${round}] ` : "";
       try {
         const r = new Rec();
         r.lang = "de-DE";
         r.continuous = continuous;
         r.interimResults = true;
+        if (gum) r.maxAlternatives = 3; // wie die erste Version
         let timer = 0;
         EVENTS.forEach((name) => {
           r[`on${name}`] = (e) => {
@@ -63,6 +65,7 @@ export default function MicTest() {
             else log(`${tag}${name}`);
             if (name !== "end") return;
             window.clearTimeout(timer);
+            stream?.getTracks().forEach((t) => t.stop());
             if (round < rounds) { window.setTimeout(() => go(round + 1), 250); return; }
             if (navigator.audioSession) navigator.audioSession.type = "auto";
             finish();
@@ -79,6 +82,13 @@ export default function MicTest() {
     };
     // Test 6: vor jedem Start kurz eine stumme Tonspur abspielen + anhalten, dann erst die Erkennung
     const go = (round) => {
+      if (gum) {
+        navigator.mediaDevices.getUserMedia({ audio: true }).then((st) => {
+          log(`[${round}] Mikro selbst geöffnet${gum === "close" ? " und gleich wieder zu" : ", bleibt offen"}`);
+          if (gum === "close") { st.getTracks().forEach((t) => t.stop()); run(round); } else run(round, st);
+        }, (e) => { log(`[${round}] Mikro ging nicht: ${e.name}`); finish(); });
+        return;
+      }
       if (!unlock) { run(round); return; }
       const a = new Audio("/sounds/silence.mp3");
       let done = false;
@@ -171,7 +181,7 @@ export default function MicTest() {
       <div className="max-w-xl mx-auto space-y-4">
         <Link to="/settings" className="text-xs uppercase tracking-widest text-ink-2 hover:text-[#CCFF00]">← Zurück</Link>
         <h1 className="font-anton text-3xl tracking-tight uppercase">Mikro-Test</h1>
-        <p className="text-sm text-ink-2 leading-relaxed">Tippe einen Test an, sag „zehn Liegestütze“ und warte, bis „end“ erscheint. Bei 7: in allen drei Runden sprechen, danach die Aufnahme anhören. Am Schluss „Kopieren“ und mir den Text schicken.</p>
+        <p className="text-sm text-ink-2 leading-relaxed">Tippe einen Test an, sag „zehn Liegestütze“ und warte, bis „end“ erscheint. Bei 7: in allen drei Runden sprechen. Bei 8 und 9: in Runde [1] und [2] je einen Satz sagen (jede Runde dauert 10 s). Am Schluss „Kopieren“ und mir den Text schicken.</p>
         <div className="grid grid-cols-2 gap-2">
           <button type="button" className={btn} disabled={busy} data-testid="mic-test-1" onClick={() => recognise("1 · Erkennung", { continuous: true, recording: false })}>1 · Erkennung</button>
           <button type="button" className={btn} disabled={busy} onClick={() => recognise("2 · Ein Satz", { continuous: false, recording: false })}>2 · Ein Satz</button>
@@ -180,6 +190,8 @@ export default function MicTest() {
           <button type="button" className={`${btn} col-span-2`} disabled={busy} data-testid="mic-test-5" onClick={() => recognise("5 · Zwei Sätze (wie die App)", { continuous: false, recording: false, rounds: 2 })}>5 · Zwei Sätze (wie die App)</button>
           <button type="button" className={`${btn} col-span-2`} disabled={busy} data-testid="mic-test-6" onClick={() => recognise("6 · Zwei Sätze mit Trick", { continuous: false, recording: false, rounds: 2, unlock: true })}>6 · Zwei Sätze mit Trick</button>
           <button type="button" className={`${btn} col-span-2`} disabled={busy} data-testid="mic-test-7" onClick={record}>7 · Eigene Aufnahme 3×</button>
+          <button type="button" className={`${btn} col-span-2`} disabled={busy} data-testid="mic-test-8" onClick={() => recognise("8 · Erste Version: Mikro auf/zu, dann Erkennung (2×)", { continuous: true, recording: false, rounds: 2, gum: "close" })}>8 · Erste Version (2×)</button>
+          <button type="button" className={`${btn} col-span-2`} disabled={busy} data-testid="mic-test-9" onClick={() => recognise("9 · Mikro offen lassen + Erkennung (2×)", { continuous: true, recording: false, rounds: 2, gum: "open" })}>9 · Mikro offen + Erkennung (2×)</button>
         </div>
         {clip && <audio controls src={clip} className="w-full" data-testid="mic-test-clip" />}
         <button type="button" onClick={copy} className="w-full bg-[#CCFF00] text-black font-bold py-3 text-xs uppercase tracking-widest" data-testid="mic-test-copy">Kopieren</button>
