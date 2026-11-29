@@ -19,6 +19,18 @@
    "file": "goal.mp3",
    "text": "Goal. Done. Nobody handed you that. You took it."
   },
+  "n3": {
+   "file": "n3.mp3",
+   "text": "Three!"
+  },
+  "n2": {
+   "file": "n2.mp3",
+   "text": "Two!"
+  },
+  "n1": {
+   "file": "n1.mp3",
+   "text": "One!"
+  },
   "left30": {
    "file": "left30.mp3",
    "text": "30 seconds. It hurts? Good. Don't you dare slow down!"
@@ -114,18 +126,6 @@
   "el1200": {
    "file": "el1200.mp3",
    "text": "20 minutes. Still here? Good. Keep pushing!"
-  },
-  "n2": {
-   "file": "n2.mp3",
-   "text": "Two!"
-  },
-  "n3": {
-   "file": "n3.mp3",
-   "text": "Three!"
-  },
-  "n1": {
-   "file": "n1.mp3",
-   "text": "One!"
   }
  }
 }

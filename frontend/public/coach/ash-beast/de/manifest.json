@@ -19,6 +19,18 @@
    "file": "goal.mp3",
    "text": "Ziel geschafft! Stark!"
   },
+  "n3": {
+   "file": "n3.mp3",
+   "text": "Drei!"
+  },
+  "n2": {
+   "file": "n2.mp3",
+   "text": "Zwei!"
+  },
+  "n1": {
+   "file": "n1.mp3",
+   "text": "Eins!"
+  },
   "left30": {
    "file": "left30.mp3",
    "text": "Noch 30 Sekunden."
@@ -115,17 +127,249 @@
    "file": "el1200.mp3",
    "text": "20 Minuten."
   },
-  "n1": {
-   "file": "n1.mp3",
-   "text": "Eins!"
+  "wr2": {
+   "file": "wr2.mp3",
+   "text": "Runde 2!"
   },
-  "n3": {
-   "file": "n3.mp3",
-   "text": "Drei!"
+  "wdone": {
+   "file": "wdone.mp3",
+   "text": "Geschafft! Starke Leistung."
   },
-  "n2": {
-   "file": "n2.mp3",
-   "text": "Zwei!"
+  "wlast": {
+   "file": "wlast.mp3",
+   "text": "Letzte Runde, gib alles!"
+  },
+  "wrestlast": {
+   "file": "wrestlast.mp3",
+   "text": "Pause. Gleich kommt die letzte Runde!"
+  },
+  "wn2": {
+   "file": "wn2.mp3",
+   "text": "Pause. Gleich Runde 2."
+  },
+  "wn3": {
+   "file": "wn3.mp3",
+   "text": "Pause. Gleich Runde 3."
+  },
+  "wr3": {
+   "file": "wr3.mp3",
+   "text": "Runde 3!"
+  },
+  "wr5": {
+   "file": "wr5.mp3",
+   "text": "Runde 5!"
+  },
+  "wn4": {
+   "file": "wn4.mp3",
+   "text": "Pause. Gleich Runde 4."
+  },
+  "wn5": {
+   "file": "wn5.mp3",
+   "text": "Pause. Gleich Runde 5."
+  },
+  "wr6": {
+   "file": "wr6.mp3",
+   "text": "Runde 6!"
+  },
+  "wn6": {
+   "file": "wn6.mp3",
+   "text": "Pause. Gleich Runde 6."
+  },
+  "wr7": {
+   "file": "wr7.mp3",
+   "text": "Runde 7!"
+  },
+  "wr4": {
+   "file": "wr4.mp3",
+   "text": "Runde 4!"
+  },
+  "wn7": {
+   "file": "wn7.mp3",
+   "text": "Pause. Gleich Runde 7."
+  },
+  "wr8": {
+   "file": "wr8.mp3",
+   "text": "Runde 8!"
+  },
+  "wn8": {
+   "file": "wn8.mp3",
+   "text": "Pause. Gleich Runde 8."
+  },
+  "wn9": {
+   "file": "wn9.mp3",
+   "text": "Pause. Gleich Runde 9."
+  },
+  "wr10": {
+   "file": "wr10.mp3",
+   "text": "Runde 10!"
+  },
+  "wn10": {
+   "file": "wn10.mp3",
+   "text": "Pause. Gleich Runde 10."
+  },
+  "wr11": {
+   "file": "wr11.mp3",
+   "text": "Runde 11!"
+  },
+  "wn11": {
+   "file": "wn11.mp3",
+   "text": "Pause. Gleich Runde 11."
+  },
+  "wr12": {
+   "file": "wr12.mp3",
+   "text": "Runde 12!"
+  },
+  "wn12": {
+   "file": "wn12.mp3",
+   "text": "Pause. Gleich Runde 12."
+  },
+  "wr13": {
+   "file": "wr13.mp3",
+   "text": "Runde 13!"
+  },
+  "wr14": {
+   "file": "wr14.mp3",
+   "text": "Runde 14!"
+  },
+  "wn14": {
+   "file": "wn14.mp3",
+   "text": "Pause. Gleich Runde 14."
+  },
+  "wr15": {
+   "file": "wr15.mp3",
+   "text": "Runde 15!"
+  },
+  "wn15": {
+   "file": "wn15.mp3",
+   "text": "Pause. Gleich Runde 15."
+  },
+  "wr16": {
+   "file": "wr16.mp3",
+   "text": "Runde 16!"
+  },
+  "wr17": {
+   "file": "wr17.mp3",
+   "text": "Runde 17!"
+  },
+  "wr9": {
+   "file": "wr9.mp3",
+   "text": "Runde 9!"
+  },
+  "wn17": {
+   "file": "wn17.mp3",
+   "text": "Pause. Gleich Runde 17."
+  },
+  "wn16": {
+   "file": "wn16.mp3",
+   "text": "Pause. Gleich Runde 16."
+  },
+  "wr18": {
+   "file": "wr18.mp3",
+   "text": "Runde 18!"
+  },
+  "wr19": {
+   "file": "wr19.mp3",
+   "text": "Runde 19!"
+  },
+  "wn13": {
+   "file": "wn13.mp3",
+   "text": "Pause. Gleich Runde 13."
+  },
+  "wr20": {
+   "file": "wr20.mp3",
+   "text": "Runde 20!"
+  },
+  "wn19": {
+   "file": "wn19.mp3",
+   "text": "Pause. Gleich Runde 19."
+  },
+  "wn18": {
+   "file": "wn18.mp3",
+   "text": "Pause. Gleich Runde 18."
+  },
+  "wr21": {
+   "file": "wr21.mp3",
+   "text": "Runde 21!"
+  },
+  "wn21": {
+   "file": "wn21.mp3",
+   "text": "Pause. Gleich Runde 21."
+  },
+  "wr22": {
+   "file": "wr22.mp3",
+   "text": "Runde 22!"
+  },
+  "wr23": {
+   "file": "wr23.mp3",
+   "text": "Runde 23!"
+  },
+  "wn22": {
+   "file": "wn22.mp3",
+   "text": "Pause. Gleich Runde 22."
+  },
+  "wr24": {
+   "file": "wr24.mp3",
+   "text": "Runde 24!"
+  },
+  "wn20": {
+   "file": "wn20.mp3",
+   "text": "Pause. Gleich Runde 20."
+  },
+  "wn23": {
+   "file": "wn23.mp3",
+   "text": "Pause. Gleich Runde 23."
+  },
+  "wn24": {
+   "file": "wn24.mp3",
+   "text": "Pause. Gleich Runde 24."
+  },
+  "wr25": {
+   "file": "wr25.mp3",
+   "text": "Runde 25!"
+  },
+  "wn25": {
+   "file": "wn25.mp3",
+   "text": "Pause. Gleich Runde 25."
+  },
+  "wn26": {
+   "file": "wn26.mp3",
+   "text": "Pause. Gleich Runde 26."
+  },
+  "wr27": {
+   "file": "wr27.mp3",
+   "text": "Runde 27!"
+  },
+  "wr26": {
+   "file": "wr26.mp3",
+   "text": "Runde 26!"
+  },
+  "wn27": {
+   "file": "wn27.mp3",
+   "text": "Pause. Gleich Runde 27."
+  },
+  "wn28": {
+   "file": "wn28.mp3",
+   "text": "Pause. Gleich Runde 28."
+  },
+  "wr29": {
+   "file": "wr29.mp3",
+   "text": "Runde 29!"
+  },
+  "wn29": {
+   "file": "wn29.mp3",
+   "text": "Pause. Gleich Runde 29."
+  },
+  "wr28": {
+   "file": "wr28.mp3",
+   "text": "Runde 28!"
+  },
+  "wr30": {
+   "file": "wr30.mp3",
+   "text": "Runde 30!"
+  },
+  "wn30": {
+   "file": "wn30.mp3",
+   "text": "Pause. Gleich Runde 30."
   }
  }
 }

@@ -19,6 +19,18 @@
    "file": "goal.mp3",
    "text": "Ziel. Geschafft. Das hat dir keiner geschenkt. Das hast du dir geholt."
   },
+  "n3": {
+   "file": "n3.mp3",
+   "text": "Drei!"
+  },
+  "n2": {
+   "file": "n2.mp3",
+   "text": "Zwei!"
+  },
+  "n1": {
+   "file": "n1.mp3",
+   "text": "Eins!"
+  },
   "left30": {
    "file": "left30.mp3",
    "text": "Noch 30 Sekunden. Tut weh? Gut so. Wehe, du wirst langsamer!"
@@ -114,18 +126,6 @@
   "el1200": {
    "file": "el1200.mp3",
    "text": "20 Minuten. Immer noch da? Gut. Weiter!"
-  },
-  "n2": {
-   "file": "n2.mp3",
-   "text": "Zwei!"
-  },
-  "n3": {
-   "file": "n3.mp3",
-   "text": "Drei!"
-  },
-  "n1": {
-   "file": "n1.mp3",
-   "text": "Eins!"
   }
  }
 }
