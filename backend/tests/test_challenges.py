@@ -1,5 +1,5 @@
 """Crew-Challenges (Plan 12e): herausfordern (auch mehrere), annehmen/ablehnen, Ergebnis in der Historie."""
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 import server
 from conftest import run, befriend, patch_everywhere
@@ -162,38 +162,77 @@ def _age(db, cid, seconds):
     run(db.challenges.update_one({"id": cid}, {"$set": {"created_at": old}}))
 
 
-class TestReadyCheck:
-    """60 Sekunden zum Annehmen (Dean 2026-11-26), danach verpasst; angenommen = verbindlich."""
+def _age_seen(db, cid, user, seconds):
+    """seen_at der eingeladenen Person zurückdatieren."""
+    c = run(db.challenges.find_one({"id": cid}))
+    parts = c["participants"]
+    for p in parts:
+        if p["user_id"] == user["user_id"]:
+            p["seen_at"] = (datetime.now(timezone.utc) - timedelta(seconds=seconds)).isoformat()
+    run(db.challenges.update_one({"id": cid}, {"$set": {"participants": parts}}))
 
-    def test_restzeit_fuer_eingeladene(self, client, make_user, db):
+
+class TestReadyCheck:
+    """24 h zum Annehmen; sobald gesehen, laufen 60 s (Dean 2026-11-29). Angenommen = verbindlich."""
+
+    def _seen(self, client, user, cid):
+        return client.post(f"/api/challenges/{cid}/seen", headers=user["headers"])
+
+    def test_ungesehen_24_stunden(self, client, make_user, db):
         a, b = _crew(make_user, db)
         _create(client, a, [b])
         mine, theirs = _list(client, a)[0], _list(client, b)[0]
         assert mine["expires_in"] is None  # Ersteller muss nichts annehmen
-        assert 55 <= theirs["expires_in"] <= 60 and theirs["accept_seconds"] == 60
+        assert theirs["expires_in"] > 23 * 3600 or theirs["expires_in"] > 60  # (Wochenende kürzt)
+        assert theirs["seen"] is False and theirs["accept_seconds"] == 60
 
-    def test_rechtzeitig_annehmen(self, client, make_user, db):
+    def test_gesehen_startet_60_sekunden_einmalig(self, client, make_user, db):
         a, b = _crew(make_user, db)
         cid = _create(client, a, [b]).json()["id"]
-        _age(db, cid, 50)
-        assert _accept(client, b, cid).json()["status"] == "active"
+        r = self._seen(client, b, cid).json()
+        assert r["seen"] is True and 55 <= r["expires_in"] <= 60
+        _age_seen(db, cid, b, 30)
+        assert 25 <= self._seen(client, b, cid).json()["expires_in"] <= 31  # nochmal sehen setzt nicht zurück
 
     def test_kurz_nach_ablauf_noch_kulanz(self, client, make_user, db):
         a, b = _crew(make_user, db)
         cid = _create(client, a, [b]).json()["id"]
-        _age(db, cid, 62)  # Netz-Verzögerung beim Antippen
+        self._seen(client, b, cid)
+        _age_seen(db, cid, b, 62)  # Netz-Verzögerung beim Antippen
         assert _accept(client, b, cid).status_code == 200
 
     def test_zu_spaet_verpasst(self, client, make_user, db):
         a, b = _crew(make_user, db)
         cid = _create(client, a, [b]).json()["id"]
-        _age(db, cid, 70)
+        self._seen(client, b, cid)
+        _age_seen(db, cid, b, 70)
         r = _accept(client, b, cid)
         assert r.status_code == 400 and "Zu spät" in r.json()["detail"]
         c = _list(client, a)[0]
         assert c["status"] == "expired"
         assert [p["status"] for p in c["participants"] if p["user_id"] == b["user_id"]] == ["missed"]
         assert _list(client, b)[0]["expires_in"] is None
+
+    def test_nie_gesehen_verfaellt_nach_24_stunden(self, client, make_user, db):
+        a, b = _crew(make_user, db)
+        cid = _create(client, a, [b]).json()["id"]
+        _age(db, cid, 24 * 3600 + 30)
+        assert _list(client, a)[0]["status"] == "expired"
+
+    def test_push_an_eingeladene(self, client, make_user, db, monkeypatch):
+        sent = []
+
+        async def fake(uid, data):
+            sent.append((uid, data["body"]))
+            return 1
+        patch_everywhere(monkeypatch, "_send_push", fake)
+        a, b = _crew(make_user, db)
+        _create(client, a, [b])
+        assert sent == []  # Erinnerungen aus -> nichts
+        run(db.users.update_one({"user_id": b["user_id"]}, {"$set": {"reminder": {"enabled": True}}}))
+        _age(db, _list(client, a)[0]["id"], 25 * 3600)
+        _create(client, a, [b])
+        assert [u for u, _ in sent] == [b["user_id"]] and "24" in sent[0][1]
 
     def test_angenommen_ist_verbindlich(self, client, make_user, db):
         a, b = _crew(make_user, db)

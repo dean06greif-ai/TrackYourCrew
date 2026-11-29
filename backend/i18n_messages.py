@@ -77,6 +77,9 @@ MESSAGES = {
     "Hashtag muss 5 Zeichen lang sein": {
         "en": "The code must be 5 characters", "es": "El código debe tener 5 caracteres",
         "fr": "Le code doit comporter 5 caractères"},
+    "{name} fordert dich heraus! Du hast 24 Stunden.": {
+        "en": "{name} challenges you! You have 24 hours.", "es": "¡{name} te reta! Tienes 24 horas.",
+        "fr": "{name} te défie ! Tu as 24 heures."},
     "Einladungslink ungültig": {
         "en": "Invalid invite link", "es": "Enlace de invitación no válido", "fr": "Lien d'invitation invalide"},
     "Einladungslink abgelaufen": {

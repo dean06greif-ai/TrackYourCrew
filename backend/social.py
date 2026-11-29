@@ -10,6 +10,7 @@ import secrets
 from datetime import datetime, timezone, timedelta
 import i18n_messages
 from core import FriendAddRequest, FriendJoinRequest, FriendOrderUpdate, FriendRequestAnswer, FriendRequestsSetting, User, _challenge_query_for, _clean_variant_text, _normalize_exercise_colors, _notify, _picture_ref, _rename_defaults, api_router, db, get_current_user, manager
+from push import _send_push
 from goals import _compute_user_state, _current_week_of, _exercise_status, _get_pct_for_week, _load_goals, _new_exercise_key, _round_goal, _starts_on, _week_monday, get_my_goals
 
 # -------------------- Emojis schicken (Plan 12c, Dean 2026-11-25) --------------------
@@ -89,27 +90,43 @@ async def mark_emojis_seen(payload: EmojiSeen, user: User = Depends(get_current_
 CHALLENGE_KINDS = ("duel", "team")
 CHALLENGE_MAX_INVITES = 5
 CHALLENGE_MAX_OPEN = 5  # je Ersteller und Woche
-# Ready-Check (Dean 2026-11-26): 60 s zum Annehmen, danach „verpasst“ (missed). Angenommen = verbindlich.
+# Ready-Check (Dean 2026-11-26, Fristen seit 2026-11-29): eine Einladung gilt 24 h. Sobald die eingeladene
+# Person sie in der App sieht (POST .../seen), läuft die 60-Sekunden-Frist; danach „verpasst“ (missed).
+# Angenommen = verbindlich. Spätestens mit dem Ende der Woche verfällt sie.
 CHALLENGE_ACCEPT_SECONDS = 60
 CHALLENGE_ACCEPT_GRACE = 5  # Netz-Verzögerung beim Antippen kurz vor Schluss
+CHALLENGE_PENDING_HOURS = 24
 
 
-def _invite_left(c: dict) -> float:
-    """Sekunden, die zum Annehmen noch bleiben (alte Challenges ohne Zeitpunkt: unbegrenzt)."""
+def _parse_time(v) -> Optional[datetime]:
     try:
-        created = datetime.fromisoformat(c["created_at"])
-    except (KeyError, TypeError, ValueError):
+        d = datetime.fromisoformat(v)
+    except (TypeError, ValueError):
+        return None
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
+def _invite_left(c: dict, p: Optional[dict] = None) -> float:
+    """Sekunden, die zum Annehmen noch bleiben (alte Challenges ohne Zeitpunkt: 60)."""
+    created = _parse_time(c.get("created_at"))
+    if not created:
         return float(CHALLENGE_ACCEPT_SECONDS)
-    if created.tzinfo is None:
-        created = created.replace(tzinfo=timezone.utc)
-    return CHALLENGE_ACCEPT_SECONDS - (datetime.now(timezone.utc) - created).total_seconds()
+    end = created + timedelta(hours=CHALLENGE_PENDING_HOURS)
+    monday = _parse_time(c.get("monday"))
+    if monday:
+        end = min(end, monday + timedelta(days=7))
+    seen = _parse_time((p or {}).get("seen_at"))
+    if seen:
+        end = min(end, seen + timedelta(seconds=CHALLENGE_ACCEPT_SECONDS))
+    return (end - datetime.now(timezone.utc)).total_seconds()
 
 
 async def _expire_invites(c: dict) -> dict:
     """Offene Einladungen nach Ablauf der Frist auf „missed“ setzen (und speichern)."""
-    if not c.get("participants") or _invite_left(c) + CHALLENGE_ACCEPT_GRACE > 0:
+    if not c.get("participants"):
         return c
-    parts = [dict(p, status="missed") if p["status"] == "invited" else p for p in c["participants"]]
+    parts = [dict(p, status="missed") if p["status"] == "invited" and _invite_left(c, p) + CHALLENGE_ACCEPT_GRACE <= 0 else p
+             for p in c["participants"]]
     if parts != c["participants"]:
         await db.challenges.update_one({"id": c["id"]}, {"$set": {"participants": parts}})
         c = dict(c, participants=parts)
@@ -205,7 +222,9 @@ async def _challenge_out(c: dict, viewer_id: str) -> dict:
            "winners": None, "leaders": None, "team_total": None,
            # Ready-Check: so viele Sekunden bleiben noch zum Annehmen (nur für Eingeladene)
            "accept_seconds": CHALLENGE_ACCEPT_SECONDS,
-           "expires_in": round(max(0.0, _invite_left(c)), 1) if me and me["status"] == "invited" else None}
+           "expires_in": round(max(0.0, _invite_left(c, me)), 1) if me and me["status"] == "invited" else None,
+           # schon gesehen -> die 60 s laufen
+           "seen": bool(me and me.get("seen_at"))}
     if status in ("active", "finished"):
         counted = [p for p in out_parts if p["value"] is not None]
         total = round(sum(p["value"] for p in counted), 2)
@@ -289,6 +308,10 @@ async def create_challenge(payload: ChallengeCreate, user: User = Depends(get_cu
         await manager.send_to({t}, {"type": "challenge", "event": "created", "id": c["id"],
                                     "from_user_id": user.user_id, "from_name": user.name, "to_user_id": t})
     await manager.send_to({user.user_id}, {"type": "challenge", "event": "created", "id": c["id"]})
+    # Push an Eingeladene, die Erinnerungen eingeschaltet haben (auch wenn die App zu ist)
+    async for t in db.users.find({"user_id": {"$in": targets}, "reminder.enabled": True}, {"_id": 0, "user_id": 1, "language": 1}):
+        body = i18n_messages.translate("{name} fordert dich heraus! Du hast 24 Stunden.", t.get("language") or "en").format(name=user.name)
+        await _send_push(t["user_id"], {"title": "TrackYourCrew", "body": body, "url": "/dashboard", "tag": f"challenge-{c['id']}"})
     return await _challenge_out(c, user.user_id)
 
 
@@ -305,6 +328,18 @@ def _set_participant(c: dict, uid: str, **changes) -> list:
         if p["user_id"] == uid:
             p.update(changes)
     return parts
+
+
+@api_router.post("/challenges/{cid}/seen")
+async def seen_challenge(cid: str, user: User = Depends(get_current_user)):
+    """Die eingeladene Person sieht das Ready-Check-Fenster: ab jetzt laufen die 60 Sekunden."""
+    c = await _get_challenge_for(cid, user)
+    me = next(p for p in _participants(c) if p["user_id"] == user.user_id)
+    if me["status"] == "invited" and not me.get("seen_at"):
+        parts = _set_participant(c, user.user_id, seen_at=datetime.now(timezone.utc).isoformat())
+        await db.challenges.update_one({"id": cid}, {"$set": {"participants": parts}})
+        c["participants"] = parts
+    return await _challenge_out(c, user.user_id)
 
 
 @api_router.post("/challenges/{cid}/accept")

@@ -83,7 +83,8 @@ function Privacy() {
       <P><strong className="text-white">Zeitzone.</strong> Dein Gerät übermittelt seine Zeitzone (z. B.
         „Europe/Berlin“), damit deine Woche zur richtigen Uhrzeit endet. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.</P>
       <P><strong className="text-white">Erinnerungen (optional).</strong> Wenn du Erinnerungen einschaltest, speichern
-        wir die Push-Adresse deines Browsers und deine gewählte Uhrzeit. Die Nachricht wird über den Push-Dienst
+        wir die Push-Adresse deines Browsers und deine gewählte Uhrzeit. Darüber bekommst du auch eine Nachricht, wenn
+        dich jemand aus deiner Crew herausfordert. Die Nachricht wird über den Push-Dienst
         deines Browser- bzw. Geräteherstellers zugestellt (z. B. Google, Apple, Mozilla). Rechtsgrundlage:
         Art. 6 Abs. 1 lit. a DSGVO (Einwilligung, jederzeit in den Einstellungen abschaltbar).</P>
       <P><strong className="text-white">Spracheingabe (optional).</strong> Mikrofon-Funktionen nutzen die

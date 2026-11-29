@@ -23,15 +23,35 @@ export default function ChallengeReadyCheck({ board, meId }) {
   const [phase, setPhase] = useState("ask"); // ask | busy | accepted
   const [pick, setPick] = useState("");
 
-  // Nächste offene Einladung mit Restzeit -> Fenster öffnen
+  // App wieder sichtbar (Dean 2026-11-29): neu laden, erst dann starten die 60 Sekunden
+  const [visible, setVisible] = useState(() => typeof document === "undefined" || document.visibilityState === "visible");
   useEffect(() => {
-    if (cur || !list) return;
+    const h = () => {
+      const v = document.visibilityState === "visible";
+      setVisible(v);
+      if (v) window.dispatchEvent(new Event(CHALLENGES_EVENT));
+    };
+    document.addEventListener("visibilitychange", h);
+    return () => document.removeEventListener("visibilitychange", h);
+  }, []);
+
+  // Nächste offene Einladung -> dem Server „gesehen“ melden (ab jetzt laufen die 60 s) -> Fenster öffnen
+  const opening = useRef(false);
+  useEffect(() => {
+    if (cur || !list || !visible || opening.current) return;
     const c = list.find((x) => x.my_status === "invited" && x.expires_in > 0 && !handled.current.has(x.id));
     if (!c) return;
-    setCur({ c, deadline: Date.now() + c.expires_in * 1000 });
-    setPhase("ask");
-    setPick("");
-  }, [list, cur]);
+    opening.current = true;
+    api.post(`/challenges/${c.id}/seen`)
+      .then(({ data }) => {
+        if (data?.my_status !== "invited" || !(data.expires_in > 0)) { handled.current.add(c.id); return; }
+        setCur({ c: data, deadline: Date.now() + data.expires_in * 1000 });
+        setPhase("ask");
+        setPick("");
+      })
+      .catch(() => {}) // offline: beim nächsten Laden erneut
+      .finally(() => { opening.current = false; });
+  }, [list, cur, visible]);
 
   // Sounds gleich beim Öffnen des Dashboards laden (dann startet der Sound beim Herausfordern sofort)
   useEffect(() => { preloadChallengeSounds(); }, []);

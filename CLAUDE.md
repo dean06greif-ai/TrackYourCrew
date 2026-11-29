@@ -73,8 +73,9 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
   Wellen beim Spielen, Fenster schließt bei Scroll/Klick daneben). Credits des laufenden Lieds immer anzeigen (Lizenzpflicht).
   Service-Worker lässt /music/ und Range-Anfragen in Ruhe.
 - **Eigene Musik nicht unterbrechen:** `lib/audioSession.js` (Safari ≥ iOS 17: „transient“ = andere Musik leiser während Coach/Ansagen).
-- **Herausforderung = Ready-Check (2026-11-26):** Eingeladene haben `CHALLENGE_ACCEPT_SECONDS` (60 s, +5 s Kulanz), danach
-  Teilnehmer-Status `missed` (`_expire_invites`); `expires_in` im Challenge-Objekt. Fenster `components/ChallengeReadyCheck.jsx`
+- **Herausforderung = Ready-Check (2026-11-26, Fristen 2026-11-29):** Einladung gilt 24 h (höchstens bis Wochenende);
+  sobald sie in der sichtbaren App erscheint (`POST /challenges/{id}/seen`), laufen `CHALLENGE_ACCEPT_SECONDS` (60 s, +5 s Kulanz),
+  danach `missed`; `expires_in`/`seen` im Challenge-Objekt. Push an Eingeladene mit eingeschalteten Erinnerungen. Fenster `components/ChallengeReadyCheck.jsx`
   (ablaufender Balken, eigene Sounds `playChallengePop/Accept` in utils/soundEffects – keine fremden Aufnahmen). Angenommen = verbindlich.
   Im Herausfordern-Dialog grüner Punkt = online.
 - **Emojis + Herausfordern auf der Karte:** fremde Karten haben unten Sprechblasen-Knopf (`components/CardActions.jsx`)
