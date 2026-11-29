@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { Trophy, X } from "@phosphor-icons/react";
+import { Trophy, X, Medal } from "@phosphor-icons/react";
 import { motion, AnimatePresence } from "framer-motion";
 import ExerciseIcon from "./ExerciseIcon";
 import { RANK_BASE_UNITS, RANK_COLORS, getRankForExercise, parseUnit } from "../lib/ranks";
 import { detectExerciseKind, exerciseLabel, normalizeName } from "../lib/exercises";
 import { useI18n } from "../i18n";
 import { isActivity } from "../lib/activities";
-import { crewTable } from "../lib/score";
+import { crewTable, crewRecords } from "../lib/score";
 import { avatarSrc } from "../lib/api";
 import useDragScroll from "../hooks/useDragScroll";
 
@@ -97,7 +97,9 @@ export default function Ranking({ open, onClose, users = [], meId }) {
   const totalRows = useMemo(() => crewTable(users), [users]);
   const [activeId, setActiveId] = useState("total");
   const tabs = useDragScroll();
-  const showTotal = activeId === "total" || !groups.some((g) => g.id === activeId);
+  const showRecords = activeId === "records";
+  const showTotal = !showRecords && (activeId === "total" || !groups.some((g) => g.id === activeId));
+  const records = useMemo(() => crewRecords(users), [users]);
   const active = groups.find((g) => g.id === activeId) || groups[0];
 
   useEffect(() => {
@@ -158,8 +160,16 @@ export default function Ranking({ open, onClose, users = [], meId }) {
                   >
                     <Trophy size={12} weight="fill" /> {t("ranking.total")}
                   </button>
+                  <button
+                    onClick={() => setActiveId("records")}
+                    className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 border text-[10px] uppercase tracking-widest transition-colors"
+                    style={{ borderColor: showRecords ? "#FF8800" : "#222", color: showRecords ? "#0A0A0A" : "#8A8A8A", background: showRecords ? "#FF8800" : "transparent" }}
+                    data-testid="ranking-tab-records"
+                  >
+                    <Medal size={12} weight="fill" /> {t("ranking.records")}
+                  </button>
                   {groups.map((g) => {
-                    const isActive = !showTotal && g.id === active?.id;
+                    const isActive = !showTotal && !showRecords && g.id === active?.id;
                     return (
                       <button
                         key={g.id}
@@ -182,7 +192,38 @@ export default function Ranking({ open, onClose, users = [], meId }) {
                 <div aria-hidden className={`pointer-events-none absolute right-0 top-0 bottom-0 w-10 bg-gradient-to-l from-[#0A0A0A] to-transparent transition-opacity ${tabs.edges.right ? "opacity-100" : "opacity-0"}`} />
                 </div>
 
-                {showTotal ? (
+                {showRecords ? (
+                <div className="flex-1 overflow-y-auto scrollbar-dark p-6 space-y-4" data-testid="ranking-records">
+                  {records.map((rec) => {
+                    // Top 3; bin ich nicht dabei, zusätzlich meine Zeile
+                    const shown = rec.rows.map((r) => ({ ...r, place: rec.rows.findIndex((x) => x.value === r.value) + 1 })).filter((r, i) => i < 3 || r.user.user_id === meId);
+                    const fmtRec = (v) => (rec.id === "rate" ? `${v} %` : String(v));
+                    return (
+                      <div key={rec.id} className="border border-[#1A1A1A] bg-[#121212] p-4" data-testid={`record-${rec.id}`}>
+                        <p className="text-[10px] uppercase tracking-[0.25em] text-ink-2 mb-3">{t(`ranking.rec.${rec.id}`)}</p>
+                        <div className="space-y-2">
+                          {shown.map((r) => {
+                            const isMe = r.user.user_id === meId;
+                            const first = r.place === 1;
+                            return (
+                              <div key={r.user.user_id} className="flex items-center gap-3">
+                                <span className={`font-anton w-6 text-center ${first ? (rec.id === "failed" ? "text-[#FF3B30]" : "text-[#CCFF00]") : "text-ink-3"}`}>{r.place}</span>
+                                {r.user.picture ? (
+                                  <img src={avatarSrc(r.user.picture)} alt="" className="w-7 h-7 object-cover border border-[#333]" />
+                                ) : (
+                                  <div className="w-7 h-7 bg-[#1A1A1A] border border-[#333] flex items-center justify-center font-anton text-sm">{r.user.name?.[0]?.toUpperCase()}</div>
+                                )}
+                                <span className={`flex-1 min-w-0 truncate ${first ? "font-anton text-lg" : "text-sm text-ink-2"}`}>{r.user.name}{isMe && <span className="text-[#CCFF00] text-[10px] ml-2 tracking-widest">{t("common.you")}</span>}</span>
+                                <span className={`font-anton tabular-nums ${first ? "text-xl text-white" : "text-base text-ink-2"}`}>{fmtRec(r.value)}</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                ) : showTotal ? (
                 <div className="flex-1 overflow-y-auto scrollbar-dark p-6 space-y-2" data-testid="ranking-total">
                   {totalRows.map((r, idx) => {
                     const isMe = r.user.user_id === meId;
@@ -257,7 +298,7 @@ export default function Ranking({ open, onClose, users = [], meId }) {
                 )}
               </>
             )}
-            {!showTotal && (
+            {!showTotal && !showRecords && (
               <footer className="border-t border-[#1A1A1A] p-4 text-[10px] uppercase tracking-widest text-ink-3 text-balance">
                 {t("ranking.footer")}
               </footer>

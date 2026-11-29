@@ -120,6 +120,7 @@ def _streak_info(state: dict, exercises: list, progress_by_week: dict, current_w
     ihr Ziel erreicht haben. Pausierte/abgeschlossene oder noch nicht vorhandene
     Übungen zählen in der Woche nicht mit."""
     completed = []
+    failed = 0  # abgeschlossene Wochen mit aktiven Übungen, die nicht geschafft wurden (Ranking „Rekorde“)
     neutral = set()  # keine aktive Übung (alles pausiert): zählt nicht und unterbricht nicht
     for w in range(1, current_week + 1):
         all_done = True
@@ -143,6 +144,8 @@ def _streak_info(state: dict, exercises: list, progress_by_week: dict, current_w
             completed.append(w)
         elif not any_active:
             neutral.add(w)
+        elif w < current_week:
+            failed += 1
 
     completed_set = set(completed)
     cur = 0
@@ -167,7 +170,7 @@ def _streak_info(state: dict, exercises: list, progress_by_week: dict, current_w
         run = run + 1 if gap_neutral else 1
         best = max(best, run)
         prev = w
-    return {"current": cur, "best": best, "completed_weeks": completed}
+    return {"current": cur, "best": best, "completed_weeks": completed, "failed_weeks": failed}
 
 # -------------------- Smarter Ziel-Vorschlag (Plan 12f) --------------------
 SUGGEST_UP_WEEKS = 3        # so viele Wochen am Stück ...
