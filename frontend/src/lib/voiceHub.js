@@ -85,12 +85,29 @@ function flushPending(newSession) {
   } else if (newSession) committed = "";
 }
 
-// Coach/Workout stellen die iPhone-Audio-Sitzung um („transient“/„ambient“) – damit kommt am Mikro nichts an
-function resetAudioSession() {
+// Coach/Workout stellen die iPhone-Audio-Sitzung um („transient“/„ambient“) – damit kommt am Mikro nichts an.
+// In der Home-Bildschirm-App ausdrücklich auf „Aufnehmen“ stellen, danach zurück (Dean 2026-11-29).
+const standalone = () => typeof navigator !== "undefined" && navigator.standalone === true;
+function setAudioSession(recording) {
   try {
     const s = typeof navigator !== "undefined" && navigator.audioSession;
-    if (s && (s.type === "transient" || s.type === "ambient" || s.type === "transient-solo")) s.type = "auto";
+    if (!s) return;
+    if (recording) {
+      if (standalone()) s.type = "play-and-record";
+      else if (s.type === "transient" || s.type === "ambient" || s.type === "transient-solo") s.type = "auto";
+    } else if (s.type === "play-and-record") s.type = "auto";
   } catch { /* egal */ }
+}
+
+// Bekannter Safari-Fehler in der Home-Bildschirm-App: nach dem ersten Mal hört die Erkennung manchmal
+// nichts mehr. Merken, ob in diesem App-Start schon einmal etwas ankam – sonst bietet die App „neu laden“ an.
+export const VOICE_STUCK_EVENT = "tyc:voice-stuck";
+let everHeard = false;
+let runStarted = 0;
+const STUCK_AFTER_MS = 6000;
+function reportIfStuck() {
+  if (!standalone() || !everHeard || gotResult || !runStarted || Date.now() - runStarted < STUCK_AFTER_MS) return;
+  try { window.dispatchEvent(new Event(VOICE_STUCK_EVENT)); } catch { /* egal */ }
 }
 
 function makeRec(SR) {
@@ -103,6 +120,7 @@ function makeRec(SR) {
   r.onresult = (e) => {
     netFails = 0;
     gotResult = true;
+    everHeard = true;
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const res = e.results[i];
       const raw = Array.from({ length: res.length || 1 }, (_, k) => res[k]?.transcript || "");
@@ -152,7 +170,7 @@ function makeRec(SR) {
     restartTimer = window.setTimeout(() => {
       if (!running || rec !== r) return;
       // Apple: eine beendete Sitzung neu starten liefert oft keinen Ton mehr -> immer eine neue
-      if (APPLE || (local && !r.processLocally) || r.lang !== speechLang(lang)) { rec = makeRec(SR); resetAudioSession(); try { rec.start(); } catch { /* egal */ } return; }
+      if (APPLE || (local && !r.processLocally) || r.lang !== speechLang(lang)) { rec = makeRec(SR); setAudioSession(true); try { rec.start(); } catch { /* egal */ } return; }
       try { r.start(); } catch { /* läuft schon */ }
     }, netFails ? 800 : 250);
   };
@@ -181,7 +199,8 @@ async function startRec() {
     if (!running) return;
   }
   rec = makeRec(SR);
-  resetAudioSession();
+  runStarted = Date.now();
+  setAudioSession(true);
   try { rec.start(); } catch { /* egal */ }
 }
 
@@ -193,8 +212,17 @@ function stopRec() {
   committed = "";
   const r = rec;
   rec = null;
-  if (r) r.onresult = r.onerror = r.onend = null; // alte Sitzung meldet nichts mehr
-  try { r?.abort(); } catch { /* egal */ }
+  if (r) {
+    reportIfStuck();
+    r.onresult = r.onerror = null; // alte Sitzung meldet nichts mehr
+    let ended = false;
+    r.onend = () => { ended = true; if (!running) setAudioSession(false); };
+    // sauber stoppen statt abbrechen (abort ließ Safari in der Web-App „taub“ zurück);
+    // Notbremse nur, wenn sie nach 1,5 s noch nicht beendet ist
+    try { r.stop(); } catch { /* egal */ }
+    window.setTimeout(() => { if (!ended) { try { r.abort(); } catch { /* egal */ } } }, 1500);
+  }
+  runStarted = 0;
 }
 
 // App in den Hintergrund (Web-App gewechselt/gesperrt): Mikro sauber beenden statt eine tote Sitzung

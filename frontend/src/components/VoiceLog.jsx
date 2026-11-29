@@ -14,7 +14,7 @@ import { useVoiceChannel, useSilenceTimeout, cleanSpeech, mentionsStopwatch, kic
 import { exerciseLabel } from "../lib/exercises";
 import { formatAmount } from "../lib/amount";
 import ExerciseIcon from "./ExerciseIcon";
-import { spokenDigits, fixHeardNames, resolveAmbiguous } from "../lib/voiceLog";
+import { spokenDigits, fixHeardNames, resolveAmbiguous, pickTranscript } from "../lib/voiceLog";
 import { learnAlias } from "../lib/voiceAlias";
 
 const SpeechRec = typeof window !== "undefined" ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
@@ -84,7 +84,7 @@ export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose,
   useVoiceChannel(listening, lang, (texts, isFinal) => {
     if (stoppedRef.current) return;
     bump();
-    const tr = cleanSpeech(texts[0]);
+    const tr = cleanSpeech(pickTranscript(texts, exercises));
     // Stoppuhr-Befehle regelt das Dashboard-Mikro bzw. die Stoppuhr selbst
     if (!tr || mentionsStopwatch(tr) || (matchVoiceCommand(tr) && !/\d/.test(tr) && !isDone(tr))) return;
     if (isFinal) finalRef.current += ` ${tr}`;

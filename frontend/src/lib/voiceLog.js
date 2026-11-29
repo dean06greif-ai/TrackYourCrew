@@ -157,11 +157,10 @@ export function wordsToDigits(text) {
 // ── Verhörer bei englischen Namen (Dean 2026-11-29: deutsch eingestellt -> „Push Tan“ statt „Push Day“) ──
 // Nur für Wörter, die in den EIGENEN Übungsnamen vorkommen.
 const HEARD_AS = {
-  day: "day|dey|dei|dee|tag|tan|tay|deh|thai",
-  push: "push|pusch|busch|bush|puch",
-  pull: "pull|pul|pool|buhl|bull",
-  leg: "leg|läg|lag|lek",
-  legs: "legs|läks|lags|leks",
+  push: "push|pusch|puch|busch|bush|posch",
+  pull: "pull|pul|puhl|poul|pool|paul|pohl|pol|bull|buhl|full",
+  leg: "leg|läg|lag|lek|lack|leck|lak",
+  legs: "legs|läks|lags|leks|lecks|lex",
   upper: "upper|apper|aper",
   lower: "lower|loher|lowa",
   body: "body|bodi|buddy|botti",
@@ -169,20 +168,57 @@ const HEARD_AS = {
   run: "run|ran|rann",
   gym: "gym|jim|dschim|tschim",
 };
+// „Day“, „Training“, „Workout“ meinen dasselbe (und werden oft als „Tag“/„Tan“ gehört)
+const SESSION = "day|dey|dei|dee|deh|tag|tan|tay|thai|training|trainig|trening|traning|workout|work[\\s-]?out|w[oö]rk[ao]ut|session";
+const SESSION_WORD = /^(day|training|workout|session|tag)$/;
+// Verhörer, die keine normalen Wörter sind: gelten auch ohne „Day/Training“ dahinter
+const ALONE = { push: "pusch|puch|posch", pull: "puhl|poul|pohl", leg: "läg|lek|lak" };
+const escapeRe = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const replaceWords = (text, pattern, name) => text.replace(new RegExp(`(?<![\\p{L}])(?:${pattern})(?![\\p{L}])`, "giu"), name);
+const nameParts = (name) => String(name || "").split(/[\s-]+/).filter(Boolean).flatMap((w) => {
+  // auch zusammengeschriebene Namen („Pushday“, „Legday“) in Wörter zerlegen
+  const m = w.toLowerCase().match(/^(push|pull|leg|legs|upper|lower|core|gym)(day|training)$/);
+  return m ? [m[1], m[2]] : [w];
+});
 export function fixHeardNames(text, exercises) {
   let out = String(text || "");
-  for (const e of exercises || []) {
-    const words = String(e.name || "").split(/[\s-]+/).filter(Boolean);
-    // auch zusammengeschriebene Namen („Pushday“, „Legday“) in Wörter zerlegen
-    const parts = words.flatMap((w) => {
-      const m = w.toLowerCase().match(/^(push|pull|leg|legs|upper|lower|core|gym)(day)$/);
-      return m ? [m[1], m[2]] : [w];
-    });
-    if (!parts.some((w) => HEARD_AS[w.toLowerCase()]) || parts.length < 2) continue;
-    const pattern = parts.map((w) => `(?:${HEARD_AS[w.toLowerCase()] || w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`).join("[\\s-]*");
-    out = out.replace(new RegExp(`(?<![\\p{L}])${pattern}(?![\\p{L}])`, "giu"), e.name);
+  const named = (exercises || []).map((e) => ({ name: String(e.name || ""), parts: nameParts(e.name) }));
+  // 1) mehrteilige Namen zuerst („Push Day“, „Pull Training“)
+  for (const { name, parts } of named) {
+    if (parts.length < 2 || !parts.some((w) => HEARD_AS[w.toLowerCase()])) continue;
+    const pattern = parts.map((w) => {
+      const l = w.toLowerCase();
+      return `(?:${HEARD_AS[l] || (SESSION_WORD.test(l) ? SESSION : escapeRe(w))})`;
+    }).join("[\\s-]*");
+    out = replaceWords(out, pattern, name);
+  }
+  // 2) einteilige Namen („Pull“, „Leg“): mit „Day/Training“ dahinter jeder Verhörer, allein nur eindeutige
+  const taken = new Set(named.filter((x) => x.parts.length > 1).map((x) => x.parts[0].toLowerCase()));
+  for (const { name, parts } of named) {
+    const l = parts[0]?.toLowerCase();
+    if (parts.length !== 1 || !HEARD_AS[l] || taken.has(l)) continue;
+    out = replaceWords(out, `(?:${HEARD_AS[l]})[\\s-]*(?:${SESSION})`, name);
+    if (ALONE[l]) out = replaceWords(out, ALONE[l], name);
   }
   return out;
+}
+
+// Der Browser liefert bis zu 3 Vorschläge: den nehmen, mit dem sich am meisten zuordnen lässt
+// (deutsch eingestellt steht „Pull“ oft erst im zweiten Vorschlag). Nur bei echtem Vorteil wechseln.
+export function pickTranscript(texts, exercises) {
+  const list = (texts || []).filter(Boolean);
+  if (list.length < 2) return list[0] || "";
+  const score = (t) => {
+    const r = parseVoiceLog(t, exercises || [], 6, {});
+    return r.items.length * 2 + r.ambiguous.length - r.unknown.length * 0.5;
+  };
+  let best = list[0];
+  let top = score(best);
+  for (const t of list.slice(1)) {
+    const v = score(t);
+    if (v > top) { best = t; top = v; }
+  }
+  return best;
 }
 
 // Anzeige „Gehört: …“ mit Ziffern statt Zahlwörtern (Dean 2026-11-27): nur Zahlwörter ersetzen,

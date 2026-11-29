@@ -52,6 +52,8 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
 - **Nutzungsstatistik + Wochenbericht (2026-11-27):** `lib/usage.js` (`track("…")`, Seitenzeit), `POST /api/usage`
   (nur Namen aus `usage.EVENTS`/`PAGES`, `db.usage` je Woche+Nutzer, 12 Monate), `backend/usage.py` schickt Montag 0:00 Berlin
   den Bericht der Vorwoche per Telegram (Schleife bei gesetztem TELEGRAM_*, sonst `POST /api/cron/weekly-report`).
+- **Verhörer (de):** `HEARD_AS`/`SESSION` in voiceLog.js (auch einteilige Namen wie „Pull“, „Leg“), `pickTranscript` wählt den
+  besten der 3 Browser-Vorschläge. Safari-Web-App „taub“: stop() statt abort(), sonst Hinweis „Neu laden“ (`tyc:voice-stuck`).
 - **Sprache Nachfrage + Lernen:** nur mit Zahl und plausiblen Kandidaten (`ambiguous` aus `parseVoiceLog`), Prüfen-Ansicht
   fragt „welche Übung?“; nach 2× gleicher Wahl gemerkt (`lib/voiceAlias.js`, localStorage `tyc_voice_alias`).
 - **Sprache Tage:** Tageslisten („Freitag und Sonntag“), „jeden Tag“, Bereiche, „außer …“ (`daysIn`, nur bis heute; Menge je Tag).

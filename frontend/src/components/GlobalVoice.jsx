@@ -8,12 +8,11 @@ import { Microphone, MicrophoneSlash } from "@phosphor-icons/react";
 import { useI18n } from "../i18n";
 import { useMicEnabled } from "../lib/mic";
 import { speechLang, isTimeUnit } from "../lib/stopwatch";
-import { parseVoiceLog, findSpokenExercise } from "../lib/voiceLog";
+import { parseVoiceLog, findSpokenExercise, pickTranscript } from "../lib/voiceLog";
 import { isActivity } from "../lib/activities";
 import { toast } from "sonner";
 import {
-  useVoiceChannel, useSilenceTimeout, useGlobalVoice, setGlobalVoice, cleanSpeech, routeStopwatch, SW_EVENT, kickVoice,
-} from "../lib/voiceHub";
+  useVoiceChannel, useSilenceTimeout, useGlobalVoice, setGlobalVoice, cleanSpeech, routeStopwatch, SW_EVENT, kickVoice, VOICE_STUCK_EVENT } from "../lib/voiceHub";
 
 const GLOBAL_TIMEOUT_MS = 10000;
 const QUIET_MS = 900;
@@ -64,6 +63,16 @@ export function useGlobalVoiceRouter({ exercises, todayIdx, formOpen, panelOpen,
   const props = useRef({});
   props.current = { exercises, todayIdx, formOpen, openForm, onItems, onHeard, onAsk };
   const off = () => setGlobalVoice(false);
+  // Safari-Web-App hört nichts mehr: mit einem Tipp neu laden (danach geht es wieder)
+  useEffect(() => {
+    const h = () => toast(t("voice.stuck"), {
+      id: "voice-stuck", duration: 12000,
+      action: { label: t("voice.reload"), onClick: () => window.location.reload() },
+      actionButtonStyle: { background: "#CCFF00", color: "#0A0A0A", borderRadius: 0, fontWeight: 700, fontSize: 11, textTransform: "uppercase" },
+    });
+    window.addEventListener(VOICE_STUCK_EVENT, h);
+    return () => window.removeEventListener(VOICE_STUCK_EVENT, h);
+  }, [t]);
   const bump = useSilenceTimeout(on && !panelOpen, GLOBAL_TIMEOUT_MS, off);
   useEffect(() => {
     if (on) return undefined;
@@ -131,11 +140,12 @@ export function useGlobalVoiceRouter({ exercises, todayIdx, formOpen, panelOpen,
   useVoiceChannel(on, lang, (texts, isFinal) => {
     bump();
     const v = st.current;
-    const shown = cleanSpeech(texts[0]);
+    const best = pickTranscript(texts, props.current.exercises);
+    const shown = cleanSpeech(best);
     if (shown) props.current.onHeard?.(shown);
     window.clearTimeout(v.quiet);
-    if (isFinal) decide(texts[0], true);
-    else v.quiet = window.setTimeout(() => decide(texts[0], false), QUIET_MS);
+    if (isFinal) decide(best, true);
+    else v.quiet = window.setTimeout(() => decide(best, false), QUIET_MS);
   }, (code) => {
     off();
     // Fehler verständlich melden (z. B. Vivaldi/Brave ohne Spracherkennung, Mikro nicht erlaubt)
