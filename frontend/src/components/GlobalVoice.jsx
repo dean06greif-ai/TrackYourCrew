@@ -17,7 +17,7 @@ import {
 
 const GLOBAL_TIMEOUT_MS = 10000;
 const QUIET_MS = 900;
-const SILENCE_MS = 2500;
+const SILENCE_MS = 1400; // Pause, nach der ausgewertet wird (Dean 2026-11-29: war 2,5 s – zu träge)
 const ASK_MS = 8000;
 
 export function GlobalMicButton({ className = "" }) {

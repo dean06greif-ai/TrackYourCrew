@@ -315,3 +315,36 @@ describe("Nummer davor gewinnt (Dean 2026-11-29)", () => {
     ["dritte Übung 3", "c", 3],
   ])("%s", (say, key, n) => expect(parseVoiceLog(say, L, 2).items.map((i) => [i.key, i.amount])).toEqual([[key, n]]));
 });
+
+describe("mehrere Tage (Dean 2026-11-29)", () => {
+  const L = [
+    { key: "push", name: "Liegestütze", unit: "" },
+    { key: "pd", name: "Push Day", unit: "×", type: "activity" },
+  ];
+  // Heute = Sonntag (6)
+  const days = (say, today = 6, list = L) => parseVoiceLog(say, list, today).items.map((i) => [i.key, i.day]);
+  const pd = (...d) => d.map((x) => ["pd", x]);
+
+  test.each([
+    ["ich habe Freitag und Sonntag Push Day gehabt", pd(4, 6)],
+    ["Montag, Dienstag und am Freitag Push Day", pd(0, 1, 4)],
+    ["ich hatte jeden Tag Push Day", pd(0, 1, 2, 3, 4, 5, 6)],
+    ["von Montag bis Mittwoch Push Day", pd(0, 1, 2)],
+    ["jeden Tag Push Day außer Mittwoch", pd(0, 1, 3, 4, 5, 6)],
+    ["I had push day every day", pd(0, 1, 2, 3, 4, 5, 6)],
+    ["push day on friday and sunday", pd(4, 6)],
+    ["push day monday to wednesday", pd(0, 1, 2)],
+    ["gestern und heute Push Day", pd(5, 6)],
+  ])("%s", (say, want) => expect(days(say)).toEqual(want));
+
+  test("„jeden Tag“ nur bis heute, künftige Tage zählen nicht mit", () => {
+    expect(days("jeden Tag Push Day", 2)).toEqual(pd(0, 1, 2));
+    expect(days("Freitag und Sonntag Push Day", 4)).toEqual(pd(4));
+  });
+
+  test("Menge gilt je genanntem Tag; verschiedene Tage je Satzteil bleiben getrennt", () => {
+    const r = parseVoiceLog("Freitag und Sonntag 20 Liegestütze", L, 6).items;
+    expect(r).toEqual([{ key: "push", amount: 20, day: 4, mode: "day" }, { key: "push", amount: 20, day: 6, mode: "day" }]);
+    expect(parseVoiceLog("gestern 30 Liegestütze und heute 10 Liegestütze", L, 6).items.map((i) => [i.day, i.amount])).toEqual([[5, 30], [6, 10]]);
+  });
+});

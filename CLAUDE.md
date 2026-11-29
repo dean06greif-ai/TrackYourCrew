@@ -52,6 +52,7 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
 - **Nutzungsstatistik + Wochenbericht (2026-11-27):** `lib/usage.js` (`track("…")`, Seitenzeit), `POST /api/usage`
   (nur Namen aus `usage.EVENTS`/`PAGES`, `db.usage` je Woche+Nutzer, 12 Monate), `backend/usage.py` schickt Montag 0:00 Berlin
   den Bericht der Vorwoche per Telegram (Schleife bei gesetztem TELEGRAM_*, sonst `POST /api/cron/weekly-report`).
+- **Sprache Tage:** Tageslisten („Freitag und Sonntag“), „jeden Tag“, Bereiche, „außer …“ (`daysIn`, nur bis heute; Menge je Tag).
 - **Sprache smart (2026-11-29):** Teilwörter („Züge“ -> Klimmzüge, nur wenn eindeutig), „Handstand … Liegestütze“ = HSPU (ohne
   HSPU nichts raten), „Übung 2“/„erste Übung“/„rote Übung“/„Übung Rot“ (4 Sprachen, Nummer = Reihenfolge in den Einstellungen).
 - **Sprache löschen/keine:** „keine Liegestütze heute“ = Tag 0; „lösch alles von heute“ = alle Übungen Tag 0, immer über
@@ -106,7 +107,7 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
   Testmodus erzeugt eigene Schlüssel. Telegram nur für den Admin: Feedback + Fehler (`_alert_admin`, gedrosselt).
 - **Eintragen:** Wochensumme oder pro Tag (Mo–So), optional Live-Speichern, eigene Schrittweiten
   für die +/–-Knöpfe. **Per Sprache** (Mikro im Formular, `components/VoiceLog.jsx`, Erkennung `lib/voiceLog.js`):
-  Übung/Zahl/Einheit/Tag in 4 Sprachen, Ende bei „das war's“ oder 2,5 s Stille, Bestätigung, dann normales Speichern.
+  Übung/Zahl/Einheit/Tag in 4 Sprachen, Ende bei „das war’s“ oder 1,4 s Stille, Bestätigung, dann normales Speichern.
   Mikrofon-Funktionen pro Gerät abschaltbar (`lib/mic.js`, localStorage `tyc_mic`).
   **Eine** Erkennung für alles (`lib/voiceHub.js`: Abnehmer melden sich an, Füllwörter raus). Dashboard-Mikro neben
   „Fortschritt eintragen“ (`components/GlobalVoice.jsx`, 10 s Stille = aus) schaltet Formular- (30 s) und Stoppuhr-Mikro (60 s) mit;

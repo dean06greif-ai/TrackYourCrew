@@ -51,7 +51,7 @@ let kickTimer = 0;
 // Apple (Safari am Mac, alle Browser am iPhone): Erkennung muss direkt im Antippen starten,
 // Endergebnisse kommen oft gar nicht -> Sprechpause zählt als Satzende (Dean 2026-11-26)
 const APPLE = typeof navigator !== "undefined" && /Apple/.test(navigator.vendor || "");
-const SAFARI_QUIET_MS = 1200;
+const SAFARI_QUIET_MS = 900;
 
 const emit = (fn) => subs.forEach((s) => { try { fn(s); } catch { /* ein Abnehmer darf die anderen nicht stören */ } });
 const fail = (code) => {

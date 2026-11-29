@@ -17,7 +17,7 @@ import ExerciseIcon from "./ExerciseIcon";
 import { spokenDigits } from "../lib/voiceLog";
 
 const SpeechRec = typeof window !== "undefined" ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
-const SILENCE_MS = 2500;
+const SILENCE_MS = 1400; // Pause, nach der ausgewertet wird (Dean 2026-11-29: war 2,5 s – zu träge)
 const PANEL_TIMEOUT_MS = 30000; // Eintragen per Sprache: nach 30 s Stille aus (Dean 2026-11-26)
 
 export function VoiceLogButton({ active, onClick }) {

@@ -226,14 +226,59 @@ const DAYS = [
   /^(donnerstag|thursday|jueves|jeudi)$/, /^(freitag|friday|viernes|vendredi)$/, /^(samstag|sonnabend|saturday|sabado|samedi)$/,
   /^(sonntag|sunday|domingo|dimanche)$/,
 ];
-function dayOf(toks, today) {
-  if (toks.some((t) => /^(vorgestern|anteayer|avant-hier)$/.test(t)) || /day before yesterday/.test(toks.join(" "))) return Math.max(0, today - 2);
-  if (toks.some((t) => /^(gestern|yesterday|ayer|hier)$/.test(t))) return Math.max(0, today - 1);
-  if (toks.some((t) => /^(heute|heut|today|tonight|hoy|aujourd'?hui)$/.test(t))) return today;
-  for (let d = 0; d < 7; d++) {
-    if (toks.some((t) => DAYS[d].test(t)) && d <= today) return d;
+// ── Mehrere Tage (Dean 2026-11-29: „Freitag und Sonntag“, „jeden Tag“ hakte nur einen ab) ──
+const DAY_WORD = "(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonnabend|sonntag|monday|tuesday|wednesday|thursday|friday|saturday|sunday|lunes|martes|miercoles|jueves|viernes|sabado|domingo|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|vorgestern|gestern|heute|heut|yesterday|today|anteayer|ayer|hoy|avant-hier|hier|aujourd'?hui)s?";
+// „Freitag und Sonntag“, „Montag, Dienstag und am Freitag“ zusammenhalten, damit „und“ den Satz nicht teilt
+const DAY_LIST = new RegExp(`\\b(${DAY_WORD})\\s*(?:,|\\bund\\b|\\band\\b|\\by\\b|\\bet\\b|\\bsowie\\b|&)\\s*(?:(?:am|on|el|le|auch|also)\\s+)?(?=${DAY_WORD}\\b)`);
+function joinDays(s) {
+  let out = s;
+  while (DAY_LIST.test(out)) out = out.replace(DAY_LIST, "$1 ");
+  return out;
+}
+const EVERY_DAY = /\b(jeden tag|an jedem tag|jedem tag|alle tage|an allen tagen|taglich|die ganze woche|every ?day|each day|daily|all week|cada dia|todos los dias|toda la semana|chaque jour|tous les jours|toute la semaine)\b/;
+const EXCEPT = /\b(ausser|bis auf|except|but not|excepto|salvo|menos|sauf)\b/;
+const RANGE_WORD = /^(bis|to|through|thru|until|till|a|hasta|au|jusqu'?au?|jusque)$/;
+const weekdayOf = (w) => DAYS.findIndex((re) => re.test(String(w || "").replace(/s$/, "")) || re.test(w || ""));
+// -> { days: [0..today], mentioned: true, wenn überhaupt ein Tag genannt wurde (auch ein künftiger) }
+function daysIn(toks, today) {
+  const text = toks.join(" ");
+  const ex = text.search(EXCEPT);
+  const before = ex >= 0 ? text.slice(0, ex) : text;
+  const after = ex >= 0 ? text.slice(ex) : "";
+  const pick = (part) => {
+    const set = new Set();
+    let mentioned = false;
+    const words = part.split(/\s+/).filter(Boolean);
+    if (EVERY_DAY.test(part)) { mentioned = true; for (let d = 0; d <= today; d++) set.add(d); }
+    if (/day before yesterday/.test(part)) { mentioned = true; set.add(Math.max(0, today - 2)); }
+    words.forEach((w, i) => {
+      if (/^(vorgestern|anteayer|avant-hier)$/.test(w)) { mentioned = true; set.add(Math.max(0, today - 2)); }
+      else if (/^(gestern|yesterday|ayer|hier)$/.test(w) && !/before/.test(words[i - 1] || "")) { mentioned = true; set.add(Math.max(0, today - 1)); }
+      else if (/^(heute|heut|today|tonight|hoy|aujourd'?hui)$/.test(w)) { mentioned = true; set.add(today); }
+      const d = weekdayOf(w);
+      if (d < 0) return;
+      mentioned = true;
+      // „von Montag bis Freitag“
+      let j = i - 1;
+      if (RANGE_WORD.test(words[j] || "")) {
+        j -= 1;
+        while (j >= 0 && /^(zum|am|el|le|on)$/.test(words[j])) j -= 1;
+        const from = weekdayOf(words[j]);
+        if (from >= 0 && from <= d) for (let k = from; k <= Math.min(d, today); k++) set.add(k);
+      }
+      if (d <= today) set.add(d);
+    });
+    return { set, mentioned };
+  };
+  const inc = pick(before);
+  if (after) {
+    const out = pick(after);
+    // „außer Mittwoch“ ohne „jeden Tag“ davor: alle bisherigen Tage außer den genannten
+    if (!inc.set.size && out.set.size) for (let d = 0; d <= today; d++) inc.set.add(d);
+    out.set.forEach((d) => inc.set.delete(d));
+    inc.mentioned = inc.mentioned || out.mentioned;
   }
-  return null;
+  return { days: [...inc.set].sort((a, b) => a - b), mentioned: inc.mentioned };
 }
 
 // „keine Liegestütze“ / „no push-ups“ = 0 (Dean 2026-11-27)
@@ -408,17 +453,17 @@ export function parseVoiceLog(text, exercises, today = 0) {
   const done = isDone(text);
   const clean0 = wordsToDigits(stripDone(text));
   const globalToks = clean0.split(/\s+/);
-  const globalDay = dayOf(globalToks, today);
+  const globalDays = daysIn(globalToks, today);
+  const globalDay = globalDays.days.length ? globalDays.days[0] : null;
   // Löschen: Tag (Standard heute) auf 0 – für eine genannte Übung oder alle; ganze Woche wird abgelehnt
   if (DELETE.test(clean0)) {
     if (WEEK.test(clean0) && globalDay == null) return { items: [], unknown: [], done, refused: "week" };
-    const day = globalDay ?? today;
+    const days = globalDays.days.length ? globalDays.days : [today];
     const named = ALL.test(clean0) ? null : findExercise(clean0, globalToks, exercises);
     const list = named ? [named] : exercises;
-    return { items: list.map((e) => ({ key: e.key, amount: 0, day, mode: "day", clear: true })), unknown: [], done, clear: true };
+    return { items: days.flatMap((day) => list.map((e) => ({ key: e.key, amount: 0, day, mode: "day", clear: true }))), unknown: [], done, clear: true };
   }
-  const clean = clean0;
-  const segments = clean
+  const segments = joinDays(clean0)
     .split(/\s*(?:,|;|\bund\b|\band\b|\bdann\b|\bthen\b|\by\b|\bet\b|\bplus\b|\bausserdem\b)\s*/)
     .map((x) => x.trim())
     .filter(Boolean);
@@ -442,9 +487,14 @@ export function parseVoiceLog(text, exercises, today = 0) {
         if (unitFits || namedIn(seg, exHit) || (numIdx >= 0 && !namedIn(seg, actEx))) actEx = null;
       }
     }
+    // Tage dieses Satzteils, sonst die des ganzen Satzes, sonst heute
+    const own = daysIn(toks, today);
+    const named = own.mentioned ? own : globalDays;
+    const days = named.days.length ? named.days : [today]; // nur künftige Tage genannt -> wie bisher heute
     if (actEx) {
-      const day = dayOf(toks, today) ?? globalDay ?? today;
-      if (!items.some((it) => it.key === actEx.key && it.day === day)) items.push({ key: actEx.key, amount: 1, day, mode: "add" });
+      for (const day of days) {
+        if (!items.some((it) => it.key === actEx.key && it.day === day)) items.push({ key: actEx.key, amount: 1, day, mode: "add" });
+      }
       continue;
     }
     // „keine Liegestütze“ ohne Zahl im Satzteil = 0
@@ -466,20 +516,22 @@ export function parseVoiceLog(text, exercises, today = 0) {
     const isKm = eu.kind === "distance";
     amount = isKm ? Math.round(amount * 100) / 100 : Math.round(amount * 10) / 10;
     if (!(amount >= 0)) continue;
-    const segDay = dayOf(toks, today) ?? globalDay;
-    const day = segDay ?? today;
     // „keine Liegestütze (heute)“ = Tagesstand 0
     if (amount === 0) {
-      const prev0 = items.find((it) => it.key === ex.key && it.day === day);
-      if (!prev0) items.push({ key: ex.key, amount: 0, day, mode: "day" });
+      for (const day of days) {
+        if (!items.some((it) => it.key === ex.key && it.day === day)) items.push({ key: ex.key, amount: 0, day, mode: "day" });
+      }
       continue;
     }
     // „insgesamt 120“ = Wochensumme; „heute/gestern … 10 gemacht“ = Stand dieses Tages (Dean 2026-11-26:
     // genau sein, nicht addieren); „noch/weitere 10“ oder ohne Tagesangabe = dazuzählen
-    const mode = TOTAL.test(seg) ? "set" : segDay != null && !ADD.test(seg) ? "day" : "add";
-    const prev = items.find((it) => it.key === ex.key && it.day === day && it.mode === mode);
-    if (prev) prev.amount += amount;
-    else items.push({ key: ex.key, amount, day, mode });
+    // Mehrere Tage: an jedem dieser Tage diese Menge; Wochensumme gibt es nur einmal
+    const mode = TOTAL.test(seg) ? "set" : named.days.length && !ADD.test(seg) ? "day" : "add";
+    for (const day of mode === "set" ? days.slice(0, 1) : days) {
+      const prev = items.find((it) => it.key === ex.key && it.day === day && it.mode === mode);
+      if (prev) prev.amount += amount;
+      else items.push({ key: ex.key, amount, day, mode });
+    }
   }
   return { items, unknown, done };
 }
