@@ -72,15 +72,28 @@
         <meta name="twitter:description" content="Wochenziele, Streaks, Ränge und Live-Board für dich und deine Freunde. Kostenlos." />
         <script>
             // Sprache so früh wie möglich setzen (gespeicherte Wahl, sonst Browser-Sprache),
-            // damit schon die erste Anzeige in der richtigen Sprache ist.
+            // damit schon die erste Anzeige in der richtigen Sprache ist. Passt die App-Sprache zum
+            // Browser, keine Übersetzung durch den Browser anbieten (sonst blitzt erst Englisch auf und
+            // wird dann „übersetzt“). Bei anderen Sprachen (z. B. Italienisch) bleibt Übersetzen möglich.
             (function () {
                 try {
                     var supported = ["en", "de", "es", "fr"];
                     var stored = localStorage.getItem("tyc_lang");
-                    var list = stored ? [stored] : (navigator.languages || [navigator.language || "en"]);
+                    var browser = navigator.languages || [navigator.language || "en"];
+                    var list = stored ? [stored] : browser;
+                    var lang = "";
                     for (var i = 0; i < list.length; i++) {
                         var code = String(list[i] || "").slice(0, 2).toLowerCase();
-                        if (supported.indexOf(code) !== -1) { document.documentElement.lang = code; return; }
+                        if (supported.indexOf(code) !== -1) { lang = code; break; }
+                    }
+                    if (lang) document.documentElement.lang = lang;
+                    var first = String(browser[0] || "").slice(0, 2).toLowerCase();
+                    if (stored || supported.indexOf(first) !== -1) {
+                        document.documentElement.setAttribute("translate", "no");
+                        var m = document.createElement("meta");
+                        m.name = "google";
+                        m.content = "notranslate";
+                        document.head.appendChild(m);
                     }
                 } catch (e) {}
             })();

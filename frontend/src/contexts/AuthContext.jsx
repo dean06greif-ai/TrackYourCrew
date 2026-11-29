@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { api, tokenStore } from "../lib/api";
 import { saveSnapshot, loadSnapshot, isNetworkError, clearOffline } from "../lib/offline";
-import { useI18n, getLang } from "../i18n";
+import { useI18n, getLang, hasStoredLanguage } from "../i18n";
 import { readOAuthCallback, exchangeCode } from "../lib/googleAuth";
 import { Lightning } from "@phosphor-icons/react";
 
@@ -199,6 +199,8 @@ export function AuthProvider({ children }) {
     // Offline (Dean 2026-11-26): ohne Netz mit dem zuletzt bekannten Konto starten, statt den
     // Wake-Screen zu zeigen. Sobald wieder Netz da ist, wird das Konto im Hintergrund neu geprüft.
     const cached = loadSnapshot("me")?.data || null;
+    // Konto-Sprache aus dem letzten Besuch sofort anwenden, damit nichts erst auf Englisch erscheint
+    if (cached?.language && cached.language !== getLang() && !hasStoredLanguage()) setLang(cached.language);
     if (cached && typeof navigator !== "undefined" && navigator.onLine === false) {
       setUser(cached);
       setPrecheck(false);
@@ -300,7 +302,8 @@ export function AuthProvider({ children }) {
       // Sprache: Konto-Sprache gilt auf allen Geräten. Hat das Konto noch keine,
       // wird die aktuelle (gewählte oder erkannte) Sprache gespeichert.
       if (data?.language) {
-        if (data.language !== getLang()) setLang(data.language);
+        // immer merken: dann ist sie beim nächsten Öffnen schon vor dem ersten Bild da
+        setLang(data.language);
       } else {
         api.put("/me/language", { language: getLang() }).catch(() => {});
       }
