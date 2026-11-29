@@ -733,6 +733,8 @@ const t = {
   "voice.listening": "J'écoute …",
   "voice.nothing": "Rien reconnu. Dis un exercice et un nombre, p. ex. « 30 tractions ».",
   "voice.stop": "Terminé",
+  "voice.undo": "Annuler",
+  "voice.undone": "Annulé",
   "voice.unknown": "Non attribué : {text}",
   "voice.weekRefused": "Impossible d'effacer toute la semaine à la voix – seulement un jour.",
   "voice.whichExercise": "Pour quel exercice ?",

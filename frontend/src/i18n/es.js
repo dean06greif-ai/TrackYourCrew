@@ -733,6 +733,8 @@ const t = {
   "voice.listening": "Escuchando …",
   "voice.nothing": "No he entendido nada. Di ejercicio y número, p. ej. «30 dominadas».",
   "voice.stop": "Listo",
+  "voice.undo": "Deshacer",
+  "voice.undone": "Deshecho",
   "voice.unknown": "Sin asignar: {text}",
   "voice.weekRefused": "No se puede borrar toda la semana por voz, solo un día.",
   "voice.whichExercise": "¿Para qué ejercicio?",

@@ -733,6 +733,8 @@ const t = {
   "voice.listening": "Ich höre zu …",
   "voice.nothing": "Nichts erkannt. Nenn Übung und Zahl, z. B. „30 Klimmzüge“.",
   "voice.stop": "Fertig",
+  "voice.undo": "Rückgängig",
+  "voice.undone": "Rückgängig gemacht",
   "voice.unknown": "Nicht zugeordnet: {text}",
   "voice.weekRefused": "Die ganze Woche lässt sich per Sprache nicht löschen – nur ein einzelner Tag.",
   "voice.whichExercise": "Für welche Übung?",

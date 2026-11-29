@@ -733,6 +733,8 @@ const t = {
   "voice.listening": "Listening …",
   "voice.nothing": "Nothing recognised. Say an exercise and a number, e.g. “30 pull-ups”.",
   "voice.stop": "Done",
+  "voice.undo": "Undo",
+  "voice.undone": "Undone",
   "voice.unknown": "Not matched: {text}",
   "voice.weekRefused": "Deleting the whole week by voice isn't possible – only a single day.",
   "voice.whichExercise": "Which exercise?",

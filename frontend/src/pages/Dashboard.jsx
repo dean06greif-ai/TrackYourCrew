@@ -310,6 +310,7 @@ export default function Dashboard() {
   const voiceConfirmOn = useVoiceConfirm();
   const voiceSaveRef = useRef(false);
   const voiceSummaryRef = useRef(null); // was per Sprache eingetragen wurde -> Rückmeldung im Speichern-Toast
+  const undoRef = useRef(null); // Wochenstand vor dem Spracheintrag -> „Rückgängig“
   const scheduleLiveSave = useCallback(() => {
     if (!liveSaveEnabled) return;
     if (liveSaveTimerRef.current) clearTimeout(liveSaveTimerRef.current);
@@ -1193,8 +1194,13 @@ export default function Dashboard() {
         const vRows = voiceSummaryRef.current;
         voiceSummaryRef.current = null;
         if (vRows?.length) {
+          const undo = undoRef.current;
+          undoRef.current = null;
           toast.success(t("log.saved"), {
-            duration: 6000,
+            duration: undo ? 9000 : 6000,
+            // Verhört? Ein Tipp stellt den Stand vor dem Spracheintrag wieder her (Dean 2026-11-29)
+            action: undo ? { label: t("voice.undo"), onClick: () => undoVoiceRef.current?.(undo) } : undefined,
+            actionButtonStyle: { background: "#CCFF00", color: "#0A0A0A", borderRadius: 0, fontWeight: 700, fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase" },
             description: <VoiceSaved rows={vRows} exercises={me?.exercises || []} todayIdx={getTodayIdx()} dayNames={weekdayNames(locale, "long")} t={t} locale={locale} />,
           });
         } else toast.success(t("log.saved"), { duration: 2500 });
@@ -1262,7 +1268,39 @@ export default function Dashboard() {
   };
 
   // opts.silent: ohne Toast und ohne das Formular zu schließen (Workout „Live eintragen“ je Runde)
+  // Spracheintrag zurücknehmen: den Wochenstand von davor speichern
+  const undoVoiceRef = useRef(null);
+  undoVoiceRef.current = async ({ week, days, totals }) => {
+    if (!me || me.week_number !== week) return;
+    const full = {};
+    for (let d = 0; d < 7; d++) {
+      full[d] = {};
+      me.exercises.forEach((ex) => { full[d][ex.key] = Number(days?.[d]?.[ex.key]) || 0; });
+    }
+    // Wochensummen ohne Tagesaufteilung (ältere Einträge) nicht verlieren: Rest auf heute
+    const today = getTodayIdx();
+    me.exercises.forEach((ex) => {
+      const rest = Math.round(((Number(totals?.[ex.key]) || 0) - [0, 1, 2, 3, 4, 5, 6].reduce((a, d) => a + full[d][ex.key], 0)) * 100) / 100;
+      if (rest > 0) full[today][ex.key] = Math.round((full[today][ex.key] + rest) * 100) / 100;
+    });
+    try {
+      const { data } = await api.put("/progress/me", { week_number: week, days: full, base_updated_at: baseUpdatedAtRef.current });
+      if (data?.updated_at) baseUpdatedAtRef.current = data.updated_at;
+      const sums = {};
+      me.exercises.forEach((ex) => { sums[ex.key] = [0, 1, 2, 3, 4, 5, 6].reduce((a, d) => a + full[d][ex.key], 0); });
+      setLogDays(full);
+      setSavedLogDays(JSON.parse(JSON.stringify(full)));
+      setLogForm(sums);
+      setSavedLogForm(sums);
+      toast.success(t("voice.undone"), { duration: 2500 });
+      fetchBoard();
+    } catch (e) {
+      toast.error(e.response?.data?.detail || t("common.error"), { duration: 3000 });
+    }
+  };
+
   const applyVoiceItems = (items, opts = {}) => {
+    if (!opts.silent && me) undoRef.current = { week: me.week_number, days: JSON.parse(JSON.stringify(savedLogDays || logDays || {})), totals: { ...(savedLogForm || logForm || {}) } };
     track("voice_used");
     const round2 = (n) => Math.round(n * 100) / 100;
     const today = getTodayIdx();
