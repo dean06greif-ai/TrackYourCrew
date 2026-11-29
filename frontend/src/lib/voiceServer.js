@@ -32,19 +32,23 @@ const errorCode = (e) => {
   return "network";
 };
 
-const QUIET_END_MS = 850;    // so lange still nach dem Sprechen = Satz zu Ende
+const QUIET_END_MS = 700;    // so lange still nach dem Sprechen = Satz zu Ende (Dean 2026-11-30: schneller)
 const MAX_ROUND_MS = 20000;  // eine Aufnahme höchstens
 const IDLE_ROUND_MS = 8000;  // nichts gesagt: verwerfen und neu (spart das Gratis-Kontingent)
 
 // Startet eine Sitzung: hört, bis stop() kommt, und schickt jeden Satz zum Server.
 // MUSS direkt im Antippen aufgerufen werden (Safari: AudioContext nur dann). Gibt stop() zurück.
-export function startServerSession({ lang, onText, onError, onSent }) {
+// onState("listening" | "speech" | "working"): was gerade passiert – fürs Anzeigen statt eines Beispieltexts
+export function startServerSession({ lang, onText, onError, onSent, onState }) {
   const Ctx = window.AudioContext || window.webkitAudioContext;
   const ctx = Ctx ? new Ctx() : null;
   let stopped = false;
   let stream = null;
   let rec = null;
   let timer = 0;
+  let pending = 0;        // Sätze, die gerade beim Server sind
+  let speakingNow = false;
+  const report = () => onState?.(pending > 0 ? "working" : speakingNow ? "speech" : "listening");
 
   const stop = () => {
     if (stopped) return;
@@ -81,6 +85,8 @@ export function startServerSession({ lang, onText, onError, onSent }) {
       const r = new MediaRecorder(stream);
       rec = r;
       let speech = false;
+      speakingNow = false;
+      report();
       let quietSince = 0;
       let noise = 4;
       const started = Date.now();
@@ -91,15 +97,21 @@ export function startServerSession({ lang, onText, onError, onSent }) {
         round(); // gleich weiter zuhören, während der Server rechnet
         if (speech && blob.size > 1000) {
           onSent?.(blob.size, r.mimeType);
-          transcribe(blob, lang).then((t) => { if (t && !stopped) onText(t); }, (e) => { if (!stopped) onError(errorCode(e)); });
+          pending += 1;
+          report();
+          const done = () => { pending -= 1; if (!stopped) report(); };
+          transcribe(blob, lang).then((t) => { done(); if (t && !stopped) onText(t); }, (e) => { done(); if (!stopped) onError(errorCode(e)); });
         }
       };
-      r.start();
+      r.start(250); // Stücke laufend sammeln: beim Satzende ist die Aufnahme sofort fertig
       timer = window.setInterval(() => {
         const now = Date.now();
         const l = level();
         if (!speech && now - started < 400) { noise = Math.max(noise, Math.min(l, 20)); return; } // Grundrauschen
-        if (l > Math.max(12, noise * 2)) { speech = true; quietSince = 0; } else if (speech && !quietSince) quietSince = now;
+        if (l > Math.max(12, noise * 2)) {
+          if (!speech) { speech = true; speakingNow = true; report(); }
+          quietSince = 0;
+        } else if (speech && !quietSince) quietSince = now;
         const ended = speech && quietSince && now - quietSince > QUIET_END_MS;
         if (ended || now - started > MAX_ROUND_MS || (!speech && now - started > IDLE_ROUND_MS)) {
           window.clearInterval(timer);

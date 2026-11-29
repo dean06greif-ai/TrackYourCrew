@@ -65,6 +65,25 @@ let serverStop = null;   // iPhone: eigene Aufnahme + Erkennung am Server (lib/v
 let onceTimer = 0;
 const ONCE_MS = 6000;
 
+// Was die Erkennung gerade macht – für die Anzeige („Ich höre zu …“, „Erkenne …“) statt eines Beispieltexts
+export const VOICE_STATE_EVENT = "tyc:voice-state";
+let voiceState = ""; // "" | "listening" | "speech" | "working"
+function setVoiceState(st) {
+  if (st === voiceState) return;
+  voiceState = st;
+  try { window.dispatchEvent(new Event(VOICE_STATE_EVENT)); } catch { /* egal */ }
+}
+export function useVoiceState() {
+  const [st, setSt] = useState(voiceState);
+  useEffect(() => {
+    const h = () => setSt(voiceState);
+    window.addEventListener(VOICE_STATE_EVENT, h);
+    h();
+    return () => window.removeEventListener(VOICE_STATE_EVENT, h);
+  }, []);
+  return st;
+}
+
 const emit = (fn) => subs.forEach((s) => { try { fn(s); } catch { /* ein Abnehmer darf die anderen nicht stören */ } });
 const fail = (code) => {
   stopRec();
@@ -192,6 +211,7 @@ async function startRec() {
       lang: String(lang || "de").slice(0, 2),
       onText: (text) => { gotResult = true; emit((s) => s.onResult?.([text], true)); },
       onError: (code) => fail(code),
+      onState: (st) => { if (running) setVoiceState(st); },
     });
     return;
   }
@@ -218,6 +238,7 @@ async function startRec() {
   }
   rec = makeRec(SR);
   resetAudioSession();
+  setVoiceState("listening");
   try { rec.start(); } catch { /* egal */ }
   // Web-App am iPhone, Erkennung schon verbraucht: hört sie nichts, ehrlich sagen statt taub zu bleiben
   window.clearTimeout(onceTimer);
@@ -226,6 +247,7 @@ async function startRec() {
 
 function stopRec() {
   running = false;
+  setVoiceState("");
   window.clearTimeout(restartTimer);
   window.clearTimeout(onceTimer);
   window.clearTimeout(quietTimer);

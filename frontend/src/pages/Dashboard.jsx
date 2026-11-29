@@ -31,7 +31,7 @@ import ChallengeReadyCheck from "../components/ChallengeReadyCheck";
 import MusicButton from "../components/MusicPlayer";
 import { unlockAudio } from "../lib/coachAudio";
 import { isNetworkError, queueEntry, readOutbox, writeOutbox, mergeDays, alreadyApplied, sumsFromDays, saveSnapshot, loadSnapshot, useOnline, useOutboxCount } from "../lib/offline";
-import { useVoiceConfirm, setGlobalVoice } from "../lib/voiceHub";
+import { useVoiceConfirm, setGlobalVoice, useVoiceState } from "../lib/voiceHub";
 import { ActivityLogRow, ActivityDayButton } from "../components/ActivityLog";
 import { isActivity, doneDays } from "../lib/activities";
 import { AutoFitNumberInput, NumInput } from "../components/NumInput";
@@ -301,6 +301,7 @@ export default function Dashboard() {
   const [voiceInitial, setVoiceInitial] = useState(null); // erkannte Einträge zum Prüfen („Erst bestätigen“)
   const [voiceAmbiguous, setVoiceAmbiguous] = useState(null); // unklare Einträge -> „Welche Übung?“
   const [voiceHeard, setVoiceHeard] = useState("");
+  const voiceState = useVoiceState(); // "listening" | "speech" | "working" (iPhone: Server-Erkennung)
   const [voiceAsk, setVoiceAsk] = useState("");
   const voiceConfirmOn = useVoiceConfirm();
   const voiceSaveRef = useRef(false);
@@ -1662,7 +1663,12 @@ export default function Dashboard() {
             </div>
             {globalVoiceOn && (
               <p className="text-[11px] text-ink-3 leading-relaxed" data-testid="global-voice-status">
-                {voiceAsk ? <span className="text-[#CCFF00]">{voiceAsk}</span> : voiceHeard ? <span className="text-ink-2">„{spokenDigits(fixHeardNames(voiceHeard, me?.exercises)).slice(-80)}“</span> : t("voice.globalHint")}
+                {/* statt Beispieltext: was gerade passiert (Dean 2026-11-30) */}
+                {voiceAsk ? <span className="text-[#CCFF00]">{voiceAsk}</span>
+                  : voiceState === "working" ? <span className="text-[#CCFF00] animate-pulse" data-testid="voice-working">{t("voice.stateWorking")}</span>
+                  : voiceHeard ? <span className="text-ink-2">„{spokenDigits(fixHeardNames(voiceHeard, me?.exercises)).slice(-80)}“</span>
+                  : voiceState === "speech" ? <span className="text-ink-2 animate-pulse">{t("voice.stateSpeech")}</span>
+                  : t("voice.listening")}
               </p>
             )}
             {/* Smarter Ziel-Vorschlag (Plan 12f) */}
