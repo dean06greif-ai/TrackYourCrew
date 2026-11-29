@@ -6,7 +6,7 @@
 // nimmt sie die Stimme des Geräts.
 //
 // Aufruf (im Projektordner):
-//   node tools/gen-coach-voice.mjs                 Deans 10 Coach-Stimmen auf Deutsch + Englisch (nur Fehlendes/Geändertes)
+//   node tools/gen-coach-voice.mjs                 Deans 6 Coach-Stimmen auf Deutsch + Englisch (nur Fehlendes/Geändertes)
 //   node tools/gen-coach-voice.mjs --lang de,en,es,fr   auch Spanisch/Französisch
 //   node tools/gen-coach-voice.mjs --packs nova-power,onyx-coach
 //   node tools/gen-coach-voice.mjs --probe         Probe-Satz (de) je Stimme zum Anhören
@@ -34,7 +34,7 @@ const flag = (name) => args.includes(`--${name}`);
 const MODEL = arg("model", "gpt-4o-mini-tts");
 // Deans Favoriten aus der Stil-Probe (2026-11-25), Reihenfolge = Reihenfolge in der Auswahl
 // ash-beast zuerst = voreingestellt (Dean: „Ash als Standard, normal oder hart umschaltbar“)
-const DEFAULT_PACKS = "ash-beast,nova-power,marin-power,ballad-power,fable-power,cedar-power,onyx-coach,ash-coach,cedar-coach,onyx-hart";
+const DEFAULT_PACKS = "ash-beast,nova-power,marin-power,onyx-coach,ash-coach,onyx-hart";
 const HARD_STYLES = ["hart", "beast"]; // diese Pakete bekommen zusätzlich die harten Ansagen (<sprache>-hart)
 const PACKS = arg("packs", DEFAULT_PACKS).split(",").map((s) => s.trim()).filter(Boolean);
 const LANGS = arg("lang", "de,en").split(",").map((s) => s.trim()).filter(Boolean);

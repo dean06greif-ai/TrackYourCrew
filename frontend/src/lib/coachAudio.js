@@ -7,8 +7,9 @@ import { duckOthers, releaseOthers } from "./audioSession";
 let ctx = null;
 const packs = {}; // "<paket>/<sprache>" -> { ready: Promise<boolean>, buffers: Map }
 let indexPromise = null;
-let current = null;
+const active = new Set(); // alle laufenden/eingeplanten Ansagen (zum sofortigen Abbrechen)
 let endAt = 0;
+let seq = 0;
 
 export function getAudioCtx() {
   if (typeof window === "undefined") return null;
@@ -140,9 +141,9 @@ export function playCoachClip(packId, lang, id, interrupt = false) {
   try {
     if (c.state === "suspended") c.resume().catch(() => {});
     const now = c.currentTime;
-    if (interrupt && current) {
-      try { current.stop(); } catch { /* schon zu Ende */ }
-      endAt = now;
+    if (interrupt) {
+      stopCoachClips(); // auch eingeplante, nicht nur die letzte – sonst überlagern sie sich
+      window.speechSynthesis?.cancel?.();
     }
     const startAt = Math.max(now, endAt);
     const src = c.createBufferSource();
@@ -151,8 +152,8 @@ export function playCoachClip(packId, lang, id, interrupt = false) {
     src.start(startAt, clip.offset, clip.dur);
     // iPhone: eigene Musik währenddessen leiser statt gestoppt
     duckOthers();
-    src.onended = () => releaseOthers();
-    current = src;
+    src.onended = () => { active.delete(src); releaseOthers(); };
+    active.add(src);
     endAt = startAt + clip.dur;
     return true;
   } catch {
@@ -161,9 +162,19 @@ export function playCoachClip(packId, lang, id, interrupt = false) {
 }
 
 export function stopCoachClips() {
-  if (current) {
-    try { current.stop(); } catch { /* egal */ }
-  }
-  current = null;
+  for (const src of active) { try { src.stop(); } catch { /* schon zu Ende */ } }
+  active.clear();
+  try { bgEl?.pause(); } catch { /* egal */ }
   endAt = 0;
 }
+
+// Beim Wechsel von Stimme/Sprache (Dean 2026-11-29: Stimmen überlagerten sich): alles Laufende sofort
+// abbrechen. Die zurückgegebene Nummer bleibt nur gültig, bis der nächste Wechsel kommt – so spielt
+// nach mehreren schnellen Wechseln (auch aus mehreren Stoppuhren) nur die letzte Begrüßung.
+export function silenceCoach() {
+  seq += 1;
+  stopCoachClips();
+  try { window.speechSynthesis?.cancel?.(); } catch { /* egal */ }
+  return seq;
+}
+export const isLatestCoach = (n) => n === seq;

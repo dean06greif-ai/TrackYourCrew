@@ -112,7 +112,7 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
   Einstellung „Erst bestätigen“ (localStorage `tyc_voice_confirm`) zeigt vorher die Prüfen-Ansicht.
 - **Speichern:** Profil (Name/Bild) speichert automatisch 0,9 s nach der letzten Änderung (kein Knopf, Dean 2026-11-26); Schalter speichern sofort; Übungen per Leiste unten (Dean 2026-11-26: so lassen).
 - **Sprachcoach (Stoppuhr):** Ansagen mit fester ID in `lib/coachClips.js`; KI-Stimmen als Pakete `<stimme>-<stil>`
-  in `public/coach/<paket>/<lang>/` + `packs.json` (erzeugt mit `node tools/gen-coach-voice.mjs`, Deans 10 Stimmen, Standard `de,en`; `ash-beast` voreingestellt;
+  in `public/coach/<paket>/<lang>/` + `packs.json` (erzeugt mit `node tools/gen-coach-voice.mjs`, Deans 6 Stimmen, Standard `de,en`; `ash-beast` voreingestellt;
   harte Ansagen `coach.hard.*` in `<lang>-hart` bei Stilen hart/beast, Schalter „Hart“; Coach-Sprache wählbar, Standard App-Sprache;
   Probe `--probe [--styles]`; Schlüssel fragt das Skript verdeckt ab), Auswahl in der Stoppuhr, Abspielen `lib/coachAudio.js`;
   ohne Aufnahmen oder bei Wahl „Gerätestimme“ spricht das Gerät.

@@ -8,7 +8,7 @@ import {
   formatClock, secondsToUnit, adjustSeconds, matchVoiceCommand, speechLang, coachCues, coachTargetSeconds,
 } from "../lib/stopwatch";
 import { clipId, cueText } from "../lib/coachClips";
-import { getAudioCtx, unlockAudio, loadPackIndex, loadCoachClips, playCoachClip, stopCoachClips } from "../lib/coachAudio";
+import { getAudioCtx, unlockAudio, loadPackIndex, loadCoachClips, playCoachClip, stopCoachClips, silenceCoach, isLatestCoach } from "../lib/coachAudio";
 import { track } from "../lib/usage";
 import { spokenDigits } from "../lib/voiceLog";
 
@@ -127,6 +127,7 @@ export function speak(text, langTag, interrupt = false) {
     u.rate = 1.12;   // zügig, energisch
     u.pitch = 0.9;   // etwas tiefer, ruhig-neutral
     u.volume = 1;
+    if (interrupt) stopCoachClips(); // Aufnahme und Gerätestimme nie gleichzeitig
     duckDuring(u); // iPhone: eigene Musik leiser statt gestoppt
     window.speechSynthesis.speak(u);
   } catch {
@@ -284,8 +285,10 @@ export default function Stopwatch({ id, unit, color = "#CCFF00", onAdd, goal = 0
   }, [ct, langTag]);
   // Nach jeder Änderung einmal „Coach ist an“ in der neuen Einstellung (Aufnahmen vorher laden)
   const hello = (pack, f) => {
-    if (pack) loadCoachClips(pack, f).then(() => say({ type: "on" }, true));
-    else window.setTimeout(() => say({ type: "on" }, true), 30);
+    const my = silenceCoach();
+    const greet = () => { if (isLatestCoach(my)) say({ type: "on" }, true); };
+    if (pack) loadCoachClips(pack, f).then(greet);
+    else window.setTimeout(greet, 30);
   };
   const pickCoachVoice = (val) => {
     unlockAudio();

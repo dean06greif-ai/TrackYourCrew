@@ -11,7 +11,7 @@ import { exerciseLabel } from "../lib/exercises";
 import { formatAmount } from "../lib/amount";
 import { useMicEnabled } from "../lib/mic";
 import { useVoiceChannel, cleanSpeech, kickVoice } from "../lib/voiceHub";
-import { getAudioCtx, unlockAudio, unlockBackgroundAudio, loadPackIndex, loadCoachClips, playCoachClip } from "../lib/coachAudio";
+import { getAudioCtx, unlockAudio, unlockBackgroundAudio, loadPackIndex, loadCoachClips, playCoachClip, silenceCoach, isLatestCoach } from "../lib/coachAudio";
 import { clipId, cueText } from "../lib/coachClips";
 import { translate, LANGUAGES } from "../i18n";
 import { speak, PACK_KEY, CLANG_KEY, COACH_SYNC, announceCoachSetting } from "./Stopwatch";
@@ -138,8 +138,10 @@ export default function Workout({ open, onClose, exercises = [], onLog }) {
   };
   const hello = (pack, l) => {
     const c = { type: "on" };
-    if (pack) loadCoachClips(pack, l).then(() => { if (!playCoachClip(pack, l, clipId(c), true)) speak(cueText(c, (k, v) => translate(l, k, v)), speechLang(l), true); });
-    else window.setTimeout(() => speak(cueText(c, (k, v) => translate(l, k, v)), speechLang(l), true), 30);
+    const my = silenceCoach(); // nach schnellen Wechseln spielt nur die letzte Begrüßung
+    const device = () => speak(cueText(c, (k, v) => translate(l, k, v)), speechLang(l), true);
+    if (pack) loadCoachClips(pack, l).then(() => { if (isLatestCoach(my) && !playCoachClip(pack, l, clipId(c), true)) device(); });
+    else window.setTimeout(() => { if (isLatestCoach(my)) device(); }, 30);
   };
   const pickVoice = (val) => {
     unlockAudio();
