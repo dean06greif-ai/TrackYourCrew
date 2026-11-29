@@ -85,6 +85,14 @@ function flushPending(newSession) {
   } else if (newSession) committed = "";
 }
 
+// Coach/Workout stellen die iPhone-Audio-Sitzung um („transient“/„ambient“) – damit kommt am Mikro nichts an
+function resetAudioSession() {
+  try {
+    const s = typeof navigator !== "undefined" && navigator.audioSession;
+    if (s && (s.type === "transient" || s.type === "ambient" || s.type === "transient-solo")) s.type = "auto";
+  } catch { /* egal */ }
+}
+
 function makeRec(SR) {
   const r = new SR();
   r.lang = speechLang(lang);
@@ -143,7 +151,8 @@ function makeRec(SR) {
     // Browser beendet nach Pausen von selbst – weiter zuhören
     restartTimer = window.setTimeout(() => {
       if (!running || rec !== r) return;
-      if ((local && !r.processLocally) || r.lang !== speechLang(lang)) { rec = makeRec(SR); try { rec.start(); } catch { /* egal */ } return; }
+      // Apple: eine beendete Sitzung neu starten liefert oft keinen Ton mehr -> immer eine neue
+      if (APPLE || (local && !r.processLocally) || r.lang !== speechLang(lang)) { rec = makeRec(SR); resetAudioSession(); try { rec.start(); } catch { /* egal */ } return; }
       try { r.start(); } catch { /* läuft schon */ }
     }, netFails ? 800 : 250);
   };
@@ -172,6 +181,7 @@ async function startRec() {
     if (!running) return;
   }
   rec = makeRec(SR);
+  resetAudioSession();
   try { rec.start(); } catch { /* egal */ }
 }
 
@@ -183,13 +193,23 @@ function stopRec() {
   committed = "";
   const r = rec;
   rec = null;
+  if (r) r.onresult = r.onerror = r.onend = null; // alte Sitzung meldet nichts mehr
   try { r?.abort(); } catch { /* egal */ }
+}
+
+// App in den Hintergrund (Web-App gewechselt/gesperrt): Mikro sauber beenden statt eine tote Sitzung
+// zu behalten – beim nächsten Antippen startet eine frische
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden" && running) fail("stopped");
+  });
 }
 
 // Im Klick auf einen Mikro-Knopf aufrufen: startet die Erkennung sofort (Safari verlangt das).
 // Meldet sich danach kein Abnehmer an (Knopf ausgeschaltet), wird sie wieder beendet.
 export function kickVoice(appLang) {
   if (appLang) lang = appLang;
+  if (APPLE && running) stopRec(); // Apple: beim Antippen immer neu (Dean 2026-11-29)
   startRec();
   window.clearTimeout(kickTimer);
   kickTimer = window.setTimeout(() => { if (!subs.size) stopRec(); }, 2500);

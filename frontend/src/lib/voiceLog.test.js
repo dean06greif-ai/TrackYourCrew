@@ -1,4 +1,4 @@
-import { parseVoiceLog, wordsToDigits, isDone, spokenDigits, findSpokenExercise } from "./voiceLog";
+import { parseVoiceLog, wordsToDigits, isDone, spokenDigits, findSpokenExercise, fixHeardNames } from "./voiceLog";
 
 const EX = [
   { key: "lauf", name: "Lauf", unit: "km" },
@@ -346,5 +346,26 @@ describe("mehrere Tage (Dean 2026-11-29)", () => {
     const r = parseVoiceLog("Freitag und Sonntag 20 Liegestütze", L, 6).items;
     expect(r).toEqual([{ key: "push", amount: 20, day: 4, mode: "day" }, { key: "push", amount: 20, day: 6, mode: "day" }]);
     expect(parseVoiceLog("gestern 30 Liegestütze und heute 10 Liegestütze", L, 6).items.map((i) => [i.day, i.amount])).toEqual([[5, 30], [6, 10]]);
+  });
+});
+
+describe("Verhörer englischer Namen (Dean 2026-11-29)", () => {
+  const L = [
+    { key: "push", name: "Liegestütze", unit: "" },
+    { key: "pd", name: "Push Day", unit: "×", type: "activity" },
+    { key: "ld", name: "Legday", unit: "×", type: "activity" },
+  ];
+  test.each([
+    ["heute Push Tan gemacht", "pd"],
+    ["ich hatte heute push Tag", "pd"],
+    ["Pusch Day heute", "pd"],
+    ["pushtag", "pd"],
+    ["heute lag day", "ld"],
+  ])("%s", (say, key) => expect(parseVoiceLog(say, L, 2).items.map((i) => i.key)).toEqual([key]));
+
+  test("ohne passende Übung bleibt der Text wie gehört", () => {
+    expect(fixHeardNames("Push Tan", [{ name: "Liegestütze" }])).toBe("Push Tan");
+    expect(fixHeardNames("heute ist ein schöner Tag", L)).toBe("heute ist ein schöner Tag");
+    expect(fixHeardNames("Push Tan heute", L)).toBe("Push Day heute");
   });
 });

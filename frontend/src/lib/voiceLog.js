@@ -153,6 +153,37 @@ export function wordsToDigits(text) {
   return combineAmounts(s).trim();
 }
 
+// ── Verhörer bei englischen Namen (Dean 2026-11-29: deutsch eingestellt -> „Push Tan“ statt „Push Day“) ──
+// Nur für Wörter, die in den EIGENEN Übungsnamen vorkommen.
+const HEARD_AS = {
+  day: "day|dey|dei|dee|tag|tan|tay|deh|thai",
+  push: "push|pusch|busch|bush|puch",
+  pull: "pull|pul|pool|buhl|bull",
+  leg: "leg|läg|lag|lek",
+  legs: "legs|läks|lags|leks",
+  upper: "upper|apper|aper",
+  lower: "lower|loher|lowa",
+  body: "body|bodi|buddy|botti",
+  core: "core|kor|koa|chor",
+  run: "run|ran|rann",
+  gym: "gym|jim|dschim|tschim",
+};
+export function fixHeardNames(text, exercises) {
+  let out = String(text || "");
+  for (const e of exercises || []) {
+    const words = String(e.name || "").split(/[\s-]+/).filter(Boolean);
+    // auch zusammengeschriebene Namen („Pushday“, „Legday“) in Wörter zerlegen
+    const parts = words.flatMap((w) => {
+      const m = w.toLowerCase().match(/^(push|pull|leg|legs|upper|lower|core|gym)(day)$/);
+      return m ? [m[1], m[2]] : [w];
+    });
+    if (!parts.some((w) => HEARD_AS[w.toLowerCase()]) || parts.length < 2) continue;
+    const pattern = parts.map((w) => `(?:${HEARD_AS[w.toLowerCase()] || w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`).join("[\\s-]*");
+    out = out.replace(new RegExp(`(?<![\\p{L}])${pattern}(?![\\p{L}])`, "giu"), e.name);
+  }
+  return out;
+}
+
 // Anzeige „Gehört: …“ mit Ziffern statt Zahlwörtern (Dean 2026-11-27): nur Zahlwörter ersetzen,
 // der Rest bleibt wie gesprochen (Groß-/Kleinschreibung, Satzzeichen). Ein einzelnes „ein/eine/a/un“
 // bleibt ein Wort (Artikel).
@@ -436,7 +467,7 @@ function fuzzyExercise(toks, exercises) {
 
 // Für das Dashboard-Mikro: welche der Übungen wird im Satz genannt? (oder null)
 export function findSpokenExercise(text, exercises) {
-  const seg = wordsToDigits(text); // „Übung eins“ -> „ubung 1“
+  const seg = wordsToDigits(fixHeardNames(text, exercises)); // „Übung eins“ -> „ubung 1“
   const ref = explicitRef(seg, exercises);
   if (ref) return ref.ex;
   return findExercise(seg, seg.split(/\s+/).filter(Boolean), exercises);
@@ -449,7 +480,8 @@ export function findSpokenExercise(text, exercises) {
  * mode: "add" (dazu), "day" (Tagesstand), "set" (Wochensumme)
  * @returns {{items: Array<{key, amount, day, mode}>, unknown: string[], done: boolean}}
  */
-export function parseVoiceLog(text, exercises, today = 0) {
+export function parseVoiceLog(spoken, exercises, today = 0) {
+  const text = fixHeardNames(spoken, exercises);
   const done = isDone(text);
   const clean0 = wordsToDigits(stripDone(text));
   const globalToks = clean0.split(/\s+/);
