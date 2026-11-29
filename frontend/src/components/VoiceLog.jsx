@@ -14,7 +14,8 @@ import { useVoiceChannel, useSilenceTimeout, cleanSpeech, mentionsStopwatch, kic
 import { exerciseLabel } from "../lib/exercises";
 import { formatAmount } from "../lib/amount";
 import ExerciseIcon from "./ExerciseIcon";
-import { spokenDigits, fixHeardNames } from "../lib/voiceLog";
+import { spokenDigits, fixHeardNames, resolveAmbiguous } from "../lib/voiceLog";
+import { learnAlias } from "../lib/voiceAlias";
 
 const SpeechRec = typeof window !== "undefined" ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
 const SILENCE_MS = 1400; // Pause, nach der ausgewertet wird (Dean 2026-11-29: war 2,5 s – zu träge)
@@ -42,12 +43,13 @@ export function VoiceLogButton({ active, onClick }) {
 // autoApply: „fertig“ bzw. Stille trägt direkt ein (Standard); sonst erst Prüfen-Ansicht („Erst bestätigen“).
 // initialItems: schon erkannte Einträge (vom Dashboard-Mikro) -> gleich in der Prüfen-Ansicht.
 // Hört bis 30 s Stille zu, dann onTimeout (bzw. onClose).
-export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose, onTimeout, autoApply = false, initialItems = null }) {
+export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose, onTimeout, autoApply = false, initialItems = null, initialAmbiguous = null }) {
   const { t, lang, locale } = useI18n();
   const [phase, setPhase] = useState(initialItems ? "review" : "listening"); // listening | review | error
   const [heard, setHeard] = useState("");
   const [items, setItems] = useState(initialItems || []);
   const [unknown, setUnknown] = useState([]);
+  const [ask, setAsk] = useState(initialAmbiguous || []); // unklare Einträge -> „Welche Übung?“
   const [error, setError] = useState("");
   const finalRef = useRef("");
   const silenceRef = useRef(0);
@@ -67,9 +69,11 @@ export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose,
     const r = evalRef.current(text ?? finalRef.current);
     setItems(r.items);
     setUnknown(r.unknown);
+    setAsk(r.ambiguous || []);
     if (r.refused === "week") toast.error(t("voice.weekRefused"), { id: "voice-refused", duration: 4000 });
     // Löschen nie direkt, immer erst prüfen
-    if (autoApply && r.items.length && !r.clear) { applyRef.current(r.items); return; }
+    // Unklar -> erst nachfragen, nicht schon eintragen
+    if (autoApply && r.items.length && !r.clear && !r.ambiguous?.length) { applyRef.current(r.items); return; }
     setPhase("review");
   }, [autoApply, t]);
   useEffect(() => () => window.clearTimeout(silenceRef.current), []);
@@ -91,7 +95,7 @@ export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose,
     if (r.done) { finish(all); return; }
     // Stille abwarten: nur wenn schon etwas Brauchbares erkannt wurde
     window.clearTimeout(silenceRef.current);
-    if (r.items.length || r.refused) silenceRef.current = window.setTimeout(() => finish(all), SILENCE_MS);
+    if (r.items.length || r.refused || r.ambiguous?.length) silenceRef.current = window.setTimeout(() => finish(all), SILENCE_MS);
   }, (code) => {
     // Safari beendet manchmal still: dann einfach auswerten, was schon gehört wurde
     if (code === "stopped") { finish(); return; }
@@ -101,6 +105,15 @@ export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose,
   });
 
   const byKey = Object.fromEntries(exercises.map((e) => [e.key, e]));
+  const pick = (ai, ex) => {
+    const a = ask[ai];
+    const next = [...items, ...resolveAmbiguous(a, ex)];
+    learnAlias(a.phrase, ex.key);
+    const rest = ask.filter((_, i) => i !== ai);
+    setItems(next);
+    setAsk(rest);
+    if (!rest.length && autoApply) applyRef.current(next); // „Erst bestätigen“ aus -> direkt eintragen
+  };
   const chip = (it, idx, removable) => {
     const ex = byKey[it.key];
     if (!ex) return null;
@@ -135,10 +148,29 @@ export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose,
       )}
       {phase === "review" && (
         <>
+          {/* Nur wenn wirklich unklar (Dean 2026-11-29): antippen, die App merkt es sich nach zweimal */}
+          {ask.map((a, ai) => (
+            <div key={`${a.phrase}-${ai}`} className="border border-[#FFD700]/40 bg-[#FFD700]/[0.05] p-2.5" data-testid="voice-ask">
+              <p className="text-[11px] text-ink-2 mb-2">
+                {t("voice.which", { text: `${formatAmount(a.amount, "", locale)} ${a.label || ""}`.trim() })}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {a.candidates.map((k) => byKey[k] && (
+                  <button key={k} type="button" onClick={() => pick(ai, byKey[k])} data-testid={`voice-ask-${k}`}
+                    className="flex items-center gap-1.5 border border-[#333] hover:border-[#CCFF00] px-2.5 py-1.5 text-xs text-white">
+                    <span className="w-2 h-2 shrink-0" style={{ background: byKey[k].color || "#CCFF00" }} />{exerciseLabel(byKey[k])}
+                  </button>
+                ))}
+                <button type="button" onClick={() => setAsk((l) => l.filter((_, i) => i !== ai))} className="px-2 py-1.5 text-[10px] uppercase tracking-widest text-ink-3 hover:text-white" data-testid="voice-ask-none">
+                  {t("voice.none")}
+                </button>
+              </div>
+            </div>
+          ))}
           {heard && <p className="text-xs text-ink-3 leading-relaxed">„{spokenDigits(fixHeardNames(heard, exercises))}“</p>}
           {items.length > 0 ? (
             <div className="flex flex-wrap gap-1.5">{items.map((it, i) => chip(it, i, true))}</div>
-          ) : (
+          ) : !ask.length && (
             <p className="text-xs text-ink-2" data-testid="voice-nothing">{t("voice.nothing")}</p>
           )}
           {unknown.length > 0 && <p className="text-[10px] text-ink-3">{t("voice.unknown", { text: unknown.join(", ") })}</p>}

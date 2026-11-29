@@ -12,6 +12,7 @@
 // Ende-Wörter („das war's“, „fertig“, „that's it“ …) beenden die Aufnahme.
 import { detectExerciseKind, normalizeName, exerciseLabel } from "./exercises";
 import { parseUnit } from "./ranks";
+import { learnedAliases } from "./voiceAlias";
 
 const strip = (s) => (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 
@@ -386,7 +387,7 @@ function explicitRef(segment, exercises) {
 
 // Teilwörter: „200 Züge“ -> Klimmzüge, „Stütze“ -> Liegestütze. Nur gegen die eigenen Übungen,
 // mindestens 4 Zeichen, Wortanfang oder -ende, und nur wenn genau eine Übung passt.
-function partialExercise(toks, exercises) {
+function partialHits(toks, exercises) {
   const words = toks.map((t) => normalizeName(t)).filter((w, i) => w.length >= 4 && !NOT_NAME.test(toks[i]) && !spokenUnit(toks[i]));
   const hits = new Set();
   for (const w of words) {
@@ -395,7 +396,11 @@ function partialExercise(toks, exercises) {
       if (n.length > w.length && w.length >= n.length * 0.4 && (n.endsWith(w) || n.startsWith(w))) hits.add(e);
     }
   }
-  return hits.size === 1 ? [...hits][0] : null;
+  return [...hits];
+}
+function partialExercise(toks, exercises) {
+  const hits = partialHits(toks, exercises);
+  return hits.length === 1 ? hits[0] : null;
 }
 
 // Eine Übung des Nutzers zu einer Art/einem Namen finden
@@ -445,19 +450,22 @@ export function fuzzyScore(spoken, name) {
   if (a.length < 3 || b.length < 4) return 0;
   return 1 - lev(a, b) / Math.max(a.length, b.length);
 }
-function fuzzyExercise(toks, exercises) {
+function fuzzyScores(toks, exercises) {
   const words = toks.filter((t) => t && !NOT_NAME.test(t) && !spokenUnit(t));
   const windows = [];
   for (let i = 0; i < words.length; i++) {
     for (let n = 1; n <= 3 && i + n <= words.length; n++) windows.push(words.slice(i, i + n).join(""));
   }
-  if (!windows.length) return null;
-  const scored = exercises.map((e) => {
+  if (!windows.length) return [];
+  return exercises.map((e) => {
     const names = [e.name, exerciseLabel(e)].filter(Boolean);
     let best = 0;
     for (const w of windows) for (const nm of names) best = Math.max(best, fuzzyScore(w, nm));
     return { e, best };
   }).sort((x, y) => y.best - x.best);
+}
+function fuzzyExercise(toks, exercises) {
+  const scored = fuzzyScores(toks, exercises);
   const top = scored[0];
   if (!top || top.best < 0.7) return null;
   // eindeutig: die zweitbeste Übung muss klar schlechter passen
@@ -480,8 +488,54 @@ export function findSpokenExercise(text, exercises) {
  * mode: "add" (dazu), "day" (Tagesstand), "set" (Wochensumme)
  * @returns {{items: Array<{key, amount, day, mode}>, unknown: string[], done: boolean}}
  */
-export function parseVoiceLog(spoken, exercises, today = 0) {
-  const text = fixHeardNames(spoken, exercises);
+// ── Nachfragen (Dean 2026-11-29): nur wenn wirklich unklar ──
+// Begriffe aus dem Satzteil, die eine Übung meinen könnten (ohne Zahlen, Einheiten, Tage, Füllwörter)
+const NOISE = /^(ich|habe|hab|hatte|gemacht|geschafft|getan|war|bin|und|noch|mal|heute|heut|gestern|vorgestern|insgesamt|wiederholungen|wdh|stuck|satz|satze|reps?|sets?|times|did|done|i|have|had|today|yesterday|he|hecho|hoy|ayer|fait|ai|j'?ai|aujourd'?hui|hier|the|die|der|das|den|dem|ein|eine|einen|am|im|in|an|mit|with|of|of the|de|la|el|le|un|une|ubung|ubungen|exercise|exercice|ejercicio)$/;
+export function nameWords(toks) {
+  return toks.filter((t) => t && !/^\d/.test(t) && !NOISE.test(t) && !spokenUnit(t) && weekdayOf(t) < 0).slice(0, 3);
+}
+const WEAK = 0.5; // ähnlich genug, um zu fragen (unter 0.7 würde nichts eingetragen)
+function candidatesFor(toks, list, su) {
+  const words = nameWords(toks);
+  if (words.length) {
+    const parts = partialHits(words, list);           // „Züge“ bei Klimmzügen und Latzügen
+    if (parts.length >= 2) return parts.slice(0, 3);
+    const scored = fuzzyScores(words, list);
+    const close = scored.filter((x) => x.best >= WEAK && scored[0].best - x.best < 0.15);
+    if (close.length) return close.slice(0, 3).map((x) => x.e);
+  }
+  if (su) {                                           // „5 km“ bei mehreren Strecken-Übungen
+    const fitting = list.filter((e) => (parseUnit(e.unit) || {}).kind === su.kind);
+    if (fitting.length >= 2) return fitting.slice(0, 3);
+  }
+  return [];
+}
+
+// Menge in die Einheit der Übung umrechnen und als Einträge je Tag liefern
+function entriesFor(ex, { amount: raw, su, days, mode }) {
+  const eu = parseUnit(ex.unit) || {};
+  let amount = su && eu.kind === su.kind && eu.toBase ? (raw * su.toBase) / eu.toBase : raw;
+  amount = eu.kind === "distance" ? Math.round(amount * 100) / 100 : Math.round(amount * 10) / 10;
+  if (!(amount >= 0)) return [];
+  if (amount === 0) return days.map((day) => ({ key: ex.key, amount: 0, day, mode: "day" }));
+  return (mode === "set" ? days.slice(0, 1) : days).map((day) => ({ key: ex.key, amount, day, mode }));
+}
+export const resolveAmbiguous = (amb, ex) => entriesFor(ex, amb);
+
+// Gelernte Verhörer (lib/voiceAlias) durch den Übungsnamen ersetzen
+function applyAliases(text, exercises, aliases) {
+  let out = String(text || "");
+  for (const [phrase, key] of Object.entries(aliases || {})) {
+    const ex = exercises.find((e) => e.key === key);
+    if (!ex) continue;
+    const pat = phrase.split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+");
+    out = strip(out).replace(new RegExp(`(?<![\\p{L}])${pat}(?![\\p{L}])`, "gu"), ex.name);
+  }
+  return out;
+}
+
+export function parseVoiceLog(spoken, exercises, today = 0, aliases = learnedAliases()) {
+  const text = applyAliases(fixHeardNames(spoken, exercises), exercises, aliases);
   const done = isDone(text);
   const clean0 = wordsToDigits(stripDone(text));
   const globalToks = clean0.split(/\s+/);
@@ -501,6 +555,7 @@ export function parseVoiceLog(spoken, exercises, today = 0) {
     .filter(Boolean);
   const items = [];
   const unknown = [];
+  const ambiguous = [];
   for (const seg of segments) {
     const ref = explicitRef(seg, exercises);
     if (ref && !ref.ex) { unknown.push(seg); continue; } // „Übung 6“ / „Übung Lila“ gibt es nicht
@@ -541,29 +596,27 @@ export function parseVoiceLog(spoken, exercises, today = 0) {
       const fitting = exercises.filter((e) => e.type !== "activity" && (parseUnit(e.unit) || {}).kind === su.kind);
       if (fitting.length === 1) ex = fitting[0];
     }
-    if (!ex) { unknown.push(seg); continue; }
-    // in die Einheit der Übung umrechnen
-    const eu = parseUnit(ex.unit) || {};
-    if (su && eu.kind === su.kind && eu.toBase) amount = (amount * su.toBase) / eu.toBase;
-    const isKm = eu.kind === "distance";
-    amount = isKm ? Math.round(amount * 100) / 100 : Math.round(amount * 10) / 10;
-    if (!(amount >= 0)) continue;
-    // „keine Liegestütze (heute)“ = Tagesstand 0
-    if (amount === 0) {
-      for (const day of days) {
-        if (!items.some((it) => it.key === ex.key && it.day === day)) items.push({ key: ex.key, amount: 0, day, mode: "day" });
-      }
-      continue;
-    }
     // „insgesamt 120“ = Wochensumme; „heute/gestern … 10 gemacht“ = Stand dieses Tages (Dean 2026-11-26:
     // genau sein, nicht addieren); „noch/weitere 10“ oder ohne Tagesangabe = dazuzählen
     // Mehrere Tage: an jedem dieser Tage diese Menge; Wochensumme gibt es nur einmal
     const mode = TOTAL.test(seg) ? "set" : named.days.length && !ADD.test(seg) ? "day" : "add";
-    for (const day of mode === "set" ? days.slice(0, 1) : days) {
-      const prev = items.find((it) => it.key === ex.key && it.day === day && it.mode === mode);
-      if (prev) prev.amount += amount;
-      else items.push({ key: ex.key, amount, day, mode });
+    if (!ex) {
+      // Nachfragen nur mit Zahl, nicht bei Nummer/Farbe/Handstand und nur mit plausiblen Kandidaten
+      const cand = !ref && amount > 0 && detectExerciseKind(seg) !== "hspu"
+        ? candidatesFor(toks, exercises.filter((e) => e.type !== "activity"), su) : [];
+      const words = nameWords(toks);
+      // label: so wie gesprochen (mit Umlauten), phrase: normalisiert (zum Lernen)
+      const said = String(spoken || "").split(/\s+/).map((o) => o.replace(/^[„“"'.,!?;:]+|[“"'.,!?;:]+$/g, ""));
+      const label = words.map((w) => said.find((o) => strip(o) === w) || w).join(" ");
+      if (cand.length) ambiguous.push({ phrase: words.join(" "), label, candidates: cand.map((e) => e.key), amount, su, days, mode });
+      else unknown.push(seg);
+      continue;
+    }
+    for (const entry of entriesFor(ex, { amount, su, days, mode })) {
+      const prev = items.find((it) => it.key === entry.key && it.day === entry.day && it.mode === entry.mode);
+      if (!prev) items.push(entry);
+      else if (entry.amount > 0) prev.amount += entry.amount;
     }
   }
-  return { items, unknown, done };
+  return { items, unknown, ambiguous, done };
 }

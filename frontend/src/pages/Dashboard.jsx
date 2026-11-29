@@ -299,6 +299,7 @@ export default function Dashboard() {
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [workoutOpen, setWorkoutOpen] = useState(false);
   const [voiceInitial, setVoiceInitial] = useState(null); // erkannte Einträge zum Prüfen („Erst bestätigen“)
+  const [voiceAmbiguous, setVoiceAmbiguous] = useState(null); // unklare Einträge -> „Welche Übung?“
   const [voiceHeard, setVoiceHeard] = useState("");
   const [voiceAsk, setVoiceAsk] = useState("");
   const voiceConfirmOn = useVoiceConfirm();
@@ -1354,10 +1355,12 @@ export default function Dashboard() {
     formOpen: logging,
     panelOpen: logging && voiceOpen,
     openForm: () => { setLogMode("total"); setLogging(true); },
-    onItems: (items) => {
-      // Löschen geht immer erst über die Prüfen-Ansicht
-      if (voiceConfirmOn || items.some((it) => it.clear)) { setVoiceInitial(items); setLogging(true); setVoiceOpen(true); }
-      else applyVoiceItems(items);
+    onItems: (items, ambiguous) => {
+      // Löschen und Unklares gehen immer erst über die Prüfen-Ansicht
+      if (voiceConfirmOn || ambiguous?.length || items.some((it) => it.clear)) {
+        setVoiceAmbiguous(ambiguous?.length ? ambiguous : null);
+        setVoiceInitial(items); setLogging(true); setVoiceOpen(true);
+      } else applyVoiceItems(items);
     },
     onHeard: setVoiceHeard,
     onAsk: setVoiceAsk,
@@ -1722,10 +1725,11 @@ export default function Dashboard() {
                   todayIdx={getTodayIdx()}
                   dayNames={weekdayNames(locale, "long")}
                   onApply={applyVoiceItems}
-                  onClose={() => { setVoiceOpen(false); setVoiceInitial(null); }}
-                  onTimeout={() => { setVoiceOpen(false); setVoiceInitial(null); setGlobalVoice(false); }}
+                  onClose={() => { setVoiceOpen(false); setVoiceInitial(null); setVoiceAmbiguous(null); }}
+                  onTimeout={() => { setVoiceOpen(false); setVoiceInitial(null); setVoiceAmbiguous(null); setGlobalVoice(false); }}
                   autoApply={!voiceConfirmOn}
                   initialItems={voiceInitial}
+                  initialAmbiguous={voiceAmbiguous}
                 />
               )}
               {logMode === "total" ? (
