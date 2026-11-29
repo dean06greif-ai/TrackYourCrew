@@ -1662,7 +1662,7 @@ export default function Dashboard() {
             </div>
             {globalVoiceOn && (
               <p className="text-[11px] text-ink-3 leading-relaxed" data-testid="global-voice-status">
-                {voiceAsk ? <span className="text-[#CCFF00]">{voiceAsk}</span> : voiceHeard ? <span className="text-ink-2">„{spokenDigits(fixHeardNames(voiceHeard, me?.exercises)).slice(0, 80)}“</span> : t("voice.globalHint")}
+                {voiceAsk ? <span className="text-[#CCFF00]">{voiceAsk}</span> : voiceHeard ? <span className="text-ink-2">„{spokenDigits(fixHeardNames(voiceHeard, me?.exercises)).slice(-80)}“</span> : t("voice.globalHint")}
               </p>
             )}
             {/* Smarter Ziel-Vorschlag (Plan 12f) */}

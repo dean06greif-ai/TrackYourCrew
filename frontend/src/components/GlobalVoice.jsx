@@ -59,7 +59,7 @@ export function useGlobalVoiceRouter({ exercises, todayIdx, formOpen, panelOpen,
   const on = useGlobalVoice();
   const allowed = useMicEnabled();
   useEffect(() => { if (!allowed && on) setGlobalVoice(false); }, [allowed, on]);
-  const st = useRef({ buf: "", quiet: 0, silence: 0, ask: null, askTimer: 0, last: "" });
+  const st = useRef({ buf: "", quiet: 0, silence: 0, ask: null, askTimer: 0, last: "", said: "", saidTimer: 0 });
   const props = useRef({});
   props.current = { exercises, todayIdx, formOpen, openForm, onItems, onHeard, onAsk };
   const off = () => setGlobalVoice(false);
@@ -68,7 +68,7 @@ export function useGlobalVoiceRouter({ exercises, todayIdx, formOpen, panelOpen,
   useEffect(() => {
     if (on) return undefined;
     const v = st.current;
-    v.buf = ""; v.ask = null;
+    v.buf = ""; v.ask = null; v.said = "";
     window.clearTimeout(v.quiet); window.clearTimeout(v.silence); window.clearTimeout(v.askTimer);
     return undefined;
   }, [on]);
@@ -133,7 +133,12 @@ export function useGlobalVoiceRouter({ exercises, todayIdx, formOpen, panelOpen,
     const v = st.current;
     const best = pickTranscript(texts, props.current.exercises);
     const shown = cleanSpeech(best);
-    if (shown) props.current.onHeard?.(shown);
+    // fertige Teile dieses Satzes + aktuelles Stück, damit der Text fortlaufend mitläuft (Dean 2026-11-29);
+    // nach 3 s Pause beginnt die Anzeige neu
+    window.clearTimeout(v.saidTimer);
+    if (shown) props.current.onHeard?.(`${v.said} ${shown}`.trim());
+    if (isFinal && shown) v.said = `${v.said} ${shown}`.trim().slice(-160);
+    v.saidTimer = window.setTimeout(() => { v.said = ""; }, 3000);
     window.clearTimeout(v.quiet);
     if (isFinal) decide(best, true);
     else v.quiet = window.setTimeout(() => decide(best, false), QUIET_MS);

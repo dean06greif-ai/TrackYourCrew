@@ -11,13 +11,17 @@
              rechnete sie z. B. auf 20 px herunter -> unscharf). Ältere Browser/Safari holen sich
              von selbst /favicon.ico (enthält 16–256 px inkl. 20/24/40 für Windows-Skalierung). -->
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
+        <!-- Google-Suche zeigt das Logo neben dem Ergebnis: PNG in Vielfachen von 48 px (Empfehlung von Google) -->
+        <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48" />
+        <link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96" />
+        <link rel="icon" href="/favicon-144.png" type="image/png" sizes="144x144" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <link rel="manifest" href="/manifest.json" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black" />
         <meta name="apple-mobile-web-app-title" content="TrackYourCrew" />
-        <title>TrackYourCrew – Fitness-Tracker mit Freunden | Wochenziele, Streaks & Ränge</title>
+        <title>TrackYourCrew – Fitness-Tracker mit Freunden</title>
         <link rel="canonical" href="https://trackyourcrew.de/" />
         <script>
             // Kanonische Adresse je Seite (/impressum soll nicht als Startseite gelten)
@@ -34,7 +38,15 @@
               "name": "TrackYourCrew",
               "alternateName": ["Track Your Crew", "TYC"],
               "url": "https://trackyourcrew.de/",
-              "inLanguage": ["de", "en", "es", "fr"]
+              "inLanguage": ["de", "en", "es", "fr"],
+              "publisher": { "@id": "https://trackyourcrew.de/#organization" }
+            },
+            {
+              "@type": "Organization",
+              "@id": "https://trackyourcrew.de/#organization",
+              "name": "TrackYourCrew",
+              "url": "https://trackyourcrew.de/",
+              "logo": "https://trackyourcrew.de/icon-512.png"
             },
             {
               "@type": "WebApplication",

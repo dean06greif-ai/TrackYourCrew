@@ -142,7 +142,9 @@ function makeRec(SR) {
     if (e.error === "network") {
       // leise neu versuchen, wenn möglich direkt am Gerät statt online
       netFails += 1;
-      if (!local && "processLocally" in r && SR.available) {
+      // „am Gerät“ erkennt schlechter und Wort für Wort (Dean 2026-11-29: „zwinken“ statt „Klimmzüge“) –
+      // nur als Notlösung nach wiederholten Netzfehlern
+      if (!local && netFails >= 2 && "processLocally" in r && SR.available) {
         try {
           const tag = speechLang(lang);
           let st = await SR.available({ langs: [tag], processLocally: true });
@@ -198,6 +200,7 @@ async function startRec() {
   running = true;
   gotResult = false;
   restarted = false;
+  local = false; // jedes Antippen erst wieder online versuchen
   committed = "";
   pending = null;
   if (!APPLE) {
