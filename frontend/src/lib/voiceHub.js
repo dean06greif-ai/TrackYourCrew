@@ -165,7 +165,10 @@ function makeRec(SR) {
     restartTimer = window.setTimeout(() => {
       if (!running || rec !== r) return;
       // Web-App am iPhone: ein Neustart wäre taub -> sauber beenden, Gehörtes ist schon gemeldet
-      if (iosWebApp() && spent) { fail("stopped"); return; }
+      if (iosWebApp() && spent) {
+        if (serverVoiceReady()) { rec = null; running = false; startRec(); return; } // nahtlos mit Groq weiter
+        fail("stopped"); return;
+      }
       restarted = true;
       // Apple: eine beendete Sitzung neu starten liefert oft keinen Ton mehr -> immer eine neue
       if (APPLE || (local && !r.processLocally) || r.lang !== speechLang(lang)) { rec = makeRec(SR); resetAudioSession(); try { rec.start(); } catch { /* egal */ } return; }
@@ -177,9 +180,9 @@ function makeRec(SR) {
 
 async function startRec() {
   if (running) return;
-  // iPhone mit eingerichteter Server-Erkennung: selbst aufnehmen (klappt beliebig oft). Muss vor jedem await
-  // stehen, damit es noch im Antippen läuft.
-  if (iosWebApp() && serverVoiceReady() && window.isSecureContext && navigator.mediaDevices?.getUserMedia) {
+  // iPhone mit eingerichteter Server-Erkennung: das erste Mal die schnelle iPhone-Erkennung (die hört genau einmal),
+  // danach selbst aufnehmen (klappt beliebig oft; Dean 2026-11-29). Muss vor jedem await stehen (Antippen).
+  if (iosWebApp() && spent && serverVoiceReady() && window.isSecureContext && navigator.mediaDevices?.getUserMedia) {
     running = true;
     gotResult = false;
     serverStop = startServerSession({

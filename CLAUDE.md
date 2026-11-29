@@ -56,9 +56,10 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
   besten der 3 Browser-Vorschläge. iPhone (bei Dean jeder Browser + Home-Bildschirm-App): Erkennung hört nur EINMAL pro App-Start (iOS-Fehler, WebKit 225298; Deans Tests
   2026-11-29, Trick mit stummer Tonspur hilft nicht). `iosWebApp`/`spent` in voiceHub.js: kein tauber Neustart, später Hinweis `sw.err.ios-once`. Automatisches Neuladen und Unterfenster (iframe)
   ausprobiert und verworfen (Dean: nervt, hilft nur manchmal). Solange das Mikro an bleibt, hört es beliebig oft.
-  **Lösung: Server-Erkennung** (`lib/voiceServer.js` + `backend/transcribe.py`): mit `GROQ_API_KEY` nimmt das iPhone selbst auf
-  (MediaRecorder, Satzende = 1,1 s Stille), `POST /api/voice/transcribe` -> Groq Whisper (gratis), nichts gespeichert, Zähler `db.voice_usage`
-  (80/Nutzer/Tag, 1800 gesamt). Ohne Schlüssel bleibt es bei der Browser-Erkennung. Datenschutz nennt Groq.
+  **Lösung: Server-Erkennung** (`lib/voiceServer.js` + `backend/transcribe.py`): erstes Mal iPhone-Erkennung (schnell), danach mit `GROQ_API_KEY` eigene Aufnahme
+  (MediaRecorder ohne Filter, Satzende = 0,85 s Stille), `POST /api/voice/transcribe` -> Groq `whisper-large-v3` (gratis, Hinweis = Beispielsatz
+  in App-Sprache + Übungsnamen, sonst rutscht Whisper in fremde Sprachen), nichts gespeichert, Zähler `db.voice_usage`
+  (80/Nutzer/Tag, 1800 gesamt). Ohne Schlüssel bleibt es bei der Browser-Erkennung. Datenschutz nennt Groq. Mikrotest 12 = Groq mit Zeiten.
   Echte Lösung nur über eigene Erkennung am Server (Kosten/Datenschutz – Dean entscheiden lassen). Testseite `/mikrotest` (`pages/MicTest.jsx`,
   Text nur Deutsch, Link bei den Mikro-Einstellungen).
 - **Sprache Nachfrage + Lernen:** nur mit Zahl und plausiblen Kandidaten (`ambiguous` aus `parseVoiceLog`), Prüfen-Ansicht

@@ -52,6 +52,7 @@ def test_text_kommt_zurueck_mit_sprache_und_uebungsnamen(auth, user, db, monkeyp
     call = FakeGroq.calls[0]
     assert call["data"]["language"] == "de"
     assert "Klimmzüge" in call["data"]["prompt"] and "Push Day" in call["data"]["prompt"]
+    assert call["data"]["prompt"].startswith("Heute habe ich")  # deutscher Beispielsatz zieht Whisper ins Deutsche
     assert call["files"]["file"][0] == "audio.m4a" and call["files"]["file"][2] == "audio/mp4"
     assert call["headers"]["Authorization"] == "Bearer test-key"
     # nichts von der Aufnahme gespeichert, nur der Zähler
@@ -88,6 +89,27 @@ def test_stille_mit_hinweistext_wird_verworfen(auth, user, db, monkeypatch):
     run(db.user_goals.update_one({"user_id": user["user_id"]}, {"$set": {"exercises": [{"name": "Klimmzüge"}]}}, upsert=True))
     FakeGroq.text = "Klimmzüge."
     assert auth.post("/api/voice/transcribe", content=AUDIO).json() == {"text": ""}
+
+
+def test_beispielsatz_in_app_sprache(auth, monkeypatch):
+    _setup(monkeypatch)
+    auth.post("/api/voice/transcribe?lang=fr", content=AUDIO)
+    auth.post("/api/voice/transcribe?lang=xx", content=AUDIO)
+    assert FakeGroq.calls[0]["data"]["prompt"].startswith("Aujourd'hui")
+    assert "language" not in FakeGroq.calls[1]["data"] and FakeGroq.calls[1]["data"]["prompt"].startswith("Heute")
+
+
+def test_hinweis_als_antwort_wird_verworfen(auth, monkeypatch):
+    _setup(monkeypatch)
+    FakeGroq.text = "Heute habe ich 30 Liegestütze und 10 Klimmzüge gemacht, gestern 5 km gelaufen."
+    assert auth.post("/api/voice/transcribe", content=AUDIO).json() == {"text": ""}
+
+
+def test_teile_des_beispielsatzes_sind_echte_eingaben(auth, monkeypatch):
+    _setup(monkeypatch)
+    for said in ["10 Klimmzüge", "30 Liegestütze", "gestern 5 km gelaufen"]:
+        FakeGroq.text = said
+        assert auth.post("/api/voice/transcribe", content=AUDIO).json() == {"text": said}
 
 
 def test_patch_everywhere_kennt_das_modul(monkeypatch):

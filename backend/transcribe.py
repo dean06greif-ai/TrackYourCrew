@@ -18,7 +18,7 @@ from fastapi import Depends, HTTPException, Request
 from core import User, api_router, db, get_current_user
 
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
-GROQ_MODEL = os.environ.get("GROQ_STT_MODEL", "whisper-large-v3-turbo")
+GROQ_MODEL = os.environ.get("GROQ_STT_MODEL", "whisper-large-v3")  # genauer als -turbo, bei Groq trotzdem schnell
 GROQ_URL = "https://api.groq.com/openai/v1/audio/transcriptions"
 VOICE_USER_DAILY = 80     # je Nutzer und Tag
 VOICE_TOTAL_DAILY = 1800  # alle zusammen (Groq gratis: ~2000 Anfragen am Tag)
@@ -40,12 +40,30 @@ async def _count(key: str) -> int:
     return int((doc or {}).get("n", 1))
 
 
-async def _hint(user_id: str) -> str:
-    """Namen der eigenen Übungen als Hinweis für Whisper („Klimmzüge“, „Push Day“ …)."""
+# Beispielsatz in der App-Sprache: Whisper richtet sich stark nach dem Hinweis und rutscht bei kurzen Sätzen
+# sonst gern in eine fremde Sprache (Dean 2026-11-29: „Halló, hversu mig?“ statt Deutsch)
+SAMPLE = {
+    "de": "Heute habe ich 30 Liegestütze und 10 Klimmzüge gemacht, gestern 5 km gelaufen.",
+    "en": "Today I did 30 push-ups and 10 pull-ups, yesterday I ran 5 km.",
+    "es": "Hoy he hecho 30 flexiones y 10 dominadas, ayer corrí 5 km.",
+    "fr": "Aujourd'hui j'ai fait 30 pompes et 10 tractions, hier j'ai couru 5 km.",
+}
+NAMES_WORD = {"de": "Übungen", "en": "Exercises", "es": "Ejercicios", "fr": "Exercices"}
+
+
+async def _names(user_id: str) -> list:
     g = await db.user_goals.find_one({"user_id": user_id}, {"_id": 0, "exercises": 1}) or {}
     names = [str(e.get("name") or "").strip() for e in g.get("exercises") or []]
-    names = [n for n in names if n][:12]
-    return ", ".join(names)[:400]
+    return [n for n in names if n][:12]
+
+
+def _hint(lang: str, names: list) -> str:
+    """Beispielsatz + Namen der eigenen Übungen („Klimmzüge“, „Push Day“ …) als Hinweis für Whisper."""
+    lang = lang if lang in LANGS else "de"
+    text = SAMPLE[lang]
+    if names:
+        text += f" {NAMES_WORD[lang]}: " + ", ".join(names) + "."
+    return text[:500]
 
 
 @api_router.get("/voice/server")
@@ -69,9 +87,8 @@ async def transcribe(request: Request, lang: str = "de", user: User = Depends(ge
     form = {"model": GROQ_MODEL, "response_format": "json", "temperature": "0"}
     if lang in LANGS:
         form["language"] = lang
-    hint = await _hint(user.user_id)
-    if hint:
-        form["prompt"] = hint
+    names = await _names(user.user_id)
+    form["prompt"] = _hint(lang, names)
     try:
         async with httpx.AsyncClient(timeout=20.0) as hc:
             r = await hc.post(
@@ -89,7 +106,11 @@ async def transcribe(request: Request, lang: str = "de", user: User = Depends(ge
         log.warning(f"Groq antwortet {r.status_code}")
         raise HTTPException(status_code=502, detail="Spracherkennung gerade nicht erreichbar")
     text = str((r.json() or {}).get("text") or "").strip()
-    # Whisper „hört“ in Stille gern den Hinweis oder Floskeln: das nicht als Eintrag durchreichen
-    if hint and text.strip(" .").lower() == hint.lower():
+    # Whisper „hört“ in Stille gern den Hinweis selbst: das nicht als Eintrag durchreichen
+    # (nur ganz gleich, nicht Teile davon – „10 Klimmzüge“ steht auch im Beispielsatz und ist trotzdem echt)
+    def norm(x):
+        return x.strip().strip(".!?,").strip().lower()
+    low = norm(text)
+    if low and low in {norm(form["prompt"]), norm(SAMPLE.get(lang, SAMPLE["de"]))} | {n.lower() for n in names}:
         text = ""
     return {"text": text[:500]}

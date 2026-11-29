@@ -32,13 +32,13 @@ const errorCode = (e) => {
   return "network";
 };
 
-const QUIET_END_MS = 1100;   // so lange still nach dem Sprechen = Satz zu Ende
+const QUIET_END_MS = 850;    // so lange still nach dem Sprechen = Satz zu Ende
 const MAX_ROUND_MS = 20000;  // eine Aufnahme höchstens
 const IDLE_ROUND_MS = 8000;  // nichts gesagt: verwerfen und neu (spart das Gratis-Kontingent)
 
 // Startet eine Sitzung: hört, bis stop() kommt, und schickt jeden Satz zum Server.
 // MUSS direkt im Antippen aufgerufen werden (Safari: AudioContext nur dann). Gibt stop() zurück.
-export function startServerSession({ lang, onText, onError }) {
+export function startServerSession({ lang, onText, onError, onSent }) {
   const Ctx = window.AudioContext || window.webkitAudioContext;
   const ctx = Ctx ? new Ctx() : null;
   let stopped = false;
@@ -57,7 +57,7 @@ export function startServerSession({ lang, onText, onError }) {
 
   (async () => {
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true }); // ohne Filter: so klang es in Test 7 sauber
     } catch (e) {
       if (!stopped) onError(e?.name === "NotFoundError" ? "audio-capture" : "not-allowed");
       return;
@@ -90,6 +90,7 @@ export function startServerSession({ lang, onText, onError }) {
         if (stopped) return;
         round(); // gleich weiter zuhören, während der Server rechnet
         if (speech && blob.size > 1000) {
+          onSent?.(blob.size, r.mimeType);
           transcribe(blob, lang).then((t) => { if (t && !stopped) onText(t); }, (e) => { if (!stopped) onError(errorCode(e)); });
         }
       };

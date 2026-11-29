@@ -3,6 +3,7 @@
 // das Protokoll verlässt das Gerät nur über „Kopieren“.
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { startServerSession } from "../lib/voiceServer";
 
 const SR = () => window.SpeechRecognition || window.webkitSpeechRecognition;
 const EVENTS = ["start", "audiostart", "soundstart", "speechstart", "speechend", "soundend", "audioend", "nomatch", "result", "error", "end"];
@@ -194,6 +195,22 @@ export default function MicTest() {
     }
   };
 
+  // Test 12: Erkennung über den Server (Groq), genau wie die App ab dem zweiten Mal – mit Zeiten
+  const serverTest = () => {
+    begin("12 · Groq: einen Satz sagen, dann kurz still sein");
+    let sentAt = 0;
+    let stop = () => {};
+    const end = window.setTimeout(() => { log("(20 s um)"); stop(); finish(); }, 20000);
+    stop = startServerSession({
+      lang: "de",
+      onSent: (size, type) => { sentAt = Date.now(); log(`Satz zu Ende erkannt, schicke ${Math.round(size / 1024)} KB ${type || ""}`); },
+      onText: (text) => { log(`Text nach ${((Date.now() - sentAt) / 1000).toFixed(1)} s: ${text}`); window.clearTimeout(end); stop(); finish(); },
+      onError: (code) => { log(`Fehler: ${code}`); window.clearTimeout(end); stop(); finish(); },
+    });
+    stopRef.current = () => { window.clearTimeout(end); stop(); finish(); };
+    log("Aufnahme läuft – sprich jetzt");
+  };
+
   const copy = () => navigator.clipboard?.writeText(lines.join("\n")).then(() => log("kopiert"), () => log("Kopieren ging nicht"));
   const btn = "border border-[#333] hover:border-[#CCFF00] px-4 py-3 text-xs uppercase tracking-widest text-white disabled:opacity-40";
 
@@ -213,6 +230,7 @@ export default function MicTest() {
           <button type="button" className={`${btn} col-span-2`} disabled={busy} data-testid="mic-test-7" onClick={record}>7 · Eigene Aufnahme 3×</button>
           <button type="button" className={`${btn} col-span-2`} disabled={busy} data-testid="mic-test-8" onClick={() => recognise("8 · Erste Version: Mikro auf/zu, dann Erkennung (2×)", { continuous: true, recording: false, rounds: 2, gum: "close" })}>8 · Erste Version (2×)</button>
           <button type="button" className={`${btn} col-span-2`} disabled={busy} data-testid="mic-test-9" onClick={() => recognise("9 · Mikro offen lassen + Erkennung (2×)", { continuous: true, recording: false, rounds: 2, gum: "open" })}>9 · Mikro offen + Erkennung (2×)</button>
+          <button type="button" className={`${btn} col-span-2`} disabled={busy} data-testid="mic-test-12" onClick={serverTest}>12 · Groq (Server)</button>
           <button type="button" className={btn} disabled={busy} data-testid="mic-test-10" onClick={() => { try { window.sessionStorage.setItem(KEEP, JSON.stringify(lines)); } catch { /* egal */ } window.location.reload(); }}>10 · Seite neu laden</button>
           <button type="button" className={btn} disabled={busy} data-testid="mic-test-11" onClick={() => recognise("11 · Unterfenster (2×)", { continuous: false, recording: false, rounds: 2, inFrame: true })}>11 · Unterfenster (2×)</button>
         </div>
