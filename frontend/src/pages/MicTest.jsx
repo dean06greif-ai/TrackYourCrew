@@ -7,6 +7,7 @@ import { Link } from "react-router-dom";
 const SR = () => window.SpeechRecognition || window.webkitSpeechRecognition;
 const EVENTS = ["start", "audiostart", "soundstart", "speechstart", "speechend", "soundend", "audioend", "nomatch", "result", "error", "end"];
 
+const KEEP = "tyc_mictest";
 function deviceInfo() {
   return [
     `Home-Bildschirm-App: ${navigator.standalone === true || window.matchMedia?.("(display-mode: standalone)").matches ? "ja" : "nein"}`,
@@ -19,7 +20,14 @@ function deviceInfo() {
 }
 
 export default function MicTest() {
-  const [lines, setLines] = useState(deviceInfo);
+  const [lines, setLines] = useState(() => {
+    // Test 10: Protokoll übersteht das Neuladen
+    try {
+      const saved = window.sessionStorage.getItem(KEEP);
+      if (saved) { window.sessionStorage.removeItem(KEEP); return [...JSON.parse(saved), "", "── Seite neu geladen ──"]; }
+    } catch { /* egal */ }
+    return deviceInfo();
+  });
   const [busy, setBusy] = useState(false);
   const [clip, setClip] = useState(null); // letzte Aufnahme aus Test 7 zum Anhören
   const stopRef = useRef(null);
@@ -44,7 +52,7 @@ export default function MicTest() {
   // muss direkt im Antippen starten (Safari)
   // rounds > 1: nach dem Ende von selbst (ohne Antippen) neu starten – genau wie die App (Test 5)
   // gum (Test 8/9, wie die erste Version): vor jedem Start selbst das Mikro öffnen – "close" gleich wieder zu, "open" bis zum Ende offen
-  const recognise = (title, { continuous, recording, rounds = 1, unlock = false, gum = null }) => {
+  const recognise = (title, { continuous, recording, rounds = 1, unlock = false, gum = null, inFrame = false }) => {
     begin(title);
     const Rec = SR();
     if (!Rec) { log("keine Spracherkennung"); finish(); return; }
@@ -52,7 +60,19 @@ export default function MicTest() {
     const run = (round, stream = null) => {
       const tag = rounds > 1 ? `[${round}] ` : "";
       try {
-        const r = new Rec();
+        // Test 11: Erkennung aus einem frischen, unsichtbaren Unterfenster (iframe), das danach entfernt wird
+        let frame = null;
+        let Ctor = Rec;
+        if (inFrame) {
+          frame = document.createElement("iframe");
+          frame.allow = "microphone";
+          frame.style.display = "none";
+          document.body.appendChild(frame);
+          Ctor = frame.contentWindow.webkitSpeechRecognition || frame.contentWindow.SpeechRecognition;
+          log(`${tag}frisches Unterfenster: ${Ctor ? "Erkennung da" : "keine Erkennung"}`);
+          if (!Ctor) { frame.remove(); finish(); return; }
+        }
+        const r = new Ctor();
         r.lang = "de-DE";
         r.continuous = continuous;
         r.interimResults = true;
@@ -66,6 +86,7 @@ export default function MicTest() {
             if (name !== "end") return;
             window.clearTimeout(timer);
             stream?.getTracks().forEach((t) => t.stop());
+            if (frame) window.setTimeout(() => frame.remove(), 0);
             if (round < rounds) { window.setTimeout(() => go(round + 1), 250); return; }
             if (navigator.audioSession) navigator.audioSession.type = "auto";
             finish();
@@ -192,6 +213,8 @@ export default function MicTest() {
           <button type="button" className={`${btn} col-span-2`} disabled={busy} data-testid="mic-test-7" onClick={record}>7 · Eigene Aufnahme 3×</button>
           <button type="button" className={`${btn} col-span-2`} disabled={busy} data-testid="mic-test-8" onClick={() => recognise("8 · Erste Version: Mikro auf/zu, dann Erkennung (2×)", { continuous: true, recording: false, rounds: 2, gum: "close" })}>8 · Erste Version (2×)</button>
           <button type="button" className={`${btn} col-span-2`} disabled={busy} data-testid="mic-test-9" onClick={() => recognise("9 · Mikro offen lassen + Erkennung (2×)", { continuous: true, recording: false, rounds: 2, gum: "open" })}>9 · Mikro offen + Erkennung (2×)</button>
+          <button type="button" className={btn} disabled={busy} data-testid="mic-test-10" onClick={() => { try { window.sessionStorage.setItem(KEEP, JSON.stringify(lines)); } catch { /* egal */ } window.location.reload(); }}>10 · Seite neu laden</button>
+          <button type="button" className={btn} disabled={busy} data-testid="mic-test-11" onClick={() => recognise("11 · Unterfenster (2×)", { continuous: false, recording: false, rounds: 2, inFrame: true })}>11 · Unterfenster (2×)</button>
         </div>
         {clip && <audio controls src={clip} className="w-full" data-testid="mic-test-clip" />}
         <button type="button" onClick={copy} className="w-full bg-[#CCFF00] text-black font-bold py-3 text-xs uppercase tracking-widest" data-testid="mic-test-copy">Kopieren</button>
