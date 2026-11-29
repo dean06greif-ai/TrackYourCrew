@@ -51,15 +51,20 @@ export default function MicTest() {
       r.lang = "de-DE";
       r.continuous = continuous;
       r.interimResults = true;
+      let timer = 0;
       EVENTS.forEach((name) => {
         r[`on${name}`] = (e) => {
           if (name === "result") log(`result: ${Array.from(e.results).map((x) => x[0].transcript).join(" | ")}`);
           else if (name === "error") log(`error: ${e.error} ${e.message || ""}`);
           else log(name);
-          if (name === "end") finish();
+          if (name === "end") {
+            window.clearTimeout(timer);
+            if (navigator.audioSession) navigator.audioSession.type = "auto";
+            finish();
+          }
         };
       });
-      const timer = window.setTimeout(() => { log("(10 s um, stoppe)"); r.stop(); }, 10000);
+      timer = window.setTimeout(() => { log("(10 s um, stoppe)"); r.stop(); }, 10000);
       stopRef.current = () => { window.clearTimeout(timer); r.onend = null; r.abort(); finish(); };
       r.start();
       log("start() aufgerufen");

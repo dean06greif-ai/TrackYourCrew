@@ -52,6 +52,10 @@ let kickTimer = 0;
 // Endergebnisse kommen oft gar nicht -> Sprechpause zählt als Satzende (Dean 2026-11-26)
 const APPLE = typeof navigator !== "undefined" && /Apple/.test(navigator.vendor || "");
 const SAFARI_QUIET_MS = 900;
+// Home-Bildschirm-App am iPhone: im Dauerbetrieb (continuous) kommt kein Wort an, im Ein-Satz-Betrieb schon
+// (Deans Protokoll von /mikrotest, 2026-11-29). Nach jedem Satz startet onend eine neue Erkennung.
+const oneSentence = () => APPLE && navigator.standalone === true;
+let restarted = false; // läuft gerade eine von selbst (ohne Antippen) gestartete Erkennung?
 
 const emit = (fn) => subs.forEach((s) => { try { fn(s); } catch { /* ein Abnehmer darf die anderen nicht stören */ } });
 const fail = (code) => {
@@ -97,7 +101,7 @@ function makeRec(SR) {
   const r = new SR();
   r.lang = speechLang(lang);
   if (local && "processLocally" in r) r.processLocally = true;
-  r.continuous = true;
+  r.continuous = !oneSentence();
   r.interimResults = true;
   r.maxAlternatives = 3;
   r.onresult = (e) => {
@@ -142,7 +146,7 @@ function makeRec(SR) {
     }
     if (e.error === "aborted" || e.error === "no-speech") return;
     // Safari verweigert einen Neustart ohne Antippen: einfach still beenden (kein „kein Zugriff“)
-    if (e.error === "not-allowed" && gotResult) { flushPending(true); fail("stopped"); return; }
+    if (e.error === "not-allowed" && (gotResult || restarted)) { flushPending(true); fail("stopped"); return; }
     if (["not-allowed", "service-not-allowed", "audio-capture", "language-not-supported"].includes(e.error)) fail(e.error);
   };
   r.onend = () => {
@@ -151,6 +155,7 @@ function makeRec(SR) {
     // Browser beendet nach Pausen von selbst – weiter zuhören
     restartTimer = window.setTimeout(() => {
       if (!running || rec !== r) return;
+      restarted = true;
       // Apple: eine beendete Sitzung neu starten liefert oft keinen Ton mehr -> immer eine neue
       if (APPLE || (local && !r.processLocally) || r.lang !== speechLang(lang)) { rec = makeRec(SR); resetAudioSession(); try { rec.start(); } catch { /* egal */ } return; }
       try { r.start(); } catch { /* läuft schon */ }
@@ -166,6 +171,7 @@ async function startRec() {
   if (!window.isSecureContext) return fail("insecure");
   running = true;
   gotResult = false;
+  restarted = false;
   committed = "";
   pending = null;
   if (!APPLE) {
