@@ -45,7 +45,7 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
 - **Aktivitäten** (seit 2026-11-26, Feld `type: "activity"` an der Übung, `lib/activities.js`): z. B. „Gym 2× pro Woche“.
   Ziel = Mal pro Woche (1–7, `base_value`), Einheit „×“, erledigter Tag = Tageswert 1. Keine Steigerung, kein Abzug,
   kein Formverlust, kein Boost, keine Variante, kein Ziel-Vorschlag, kein Rang; eigene Obergrenze 7. Einstellungen:
-  Umschalter Übungen/Aktivitäten + Glühbirne -> Ideen-Fenster (ACTIVITY_IDEAS / EXERCISE_IDEAS); Karte `card/ActivityRow.jsx` (Kästchen); Eintragen `ActivityLog.jsx`
+  Umschalter Übungen/Aktivitäten + Glühbirne -> Ideen-Fenster (ACTIVITY_IDEAS / EXERCISE_IDEAS); Karte `card/ActivityRow.jsx` (7 Kästchen Mo–So, gefüllt = echter Tag aus `days`, Dean 2026-11-29); Eintragen `ActivityLog.jsx`
   (Tage abhaken); Sprache „heute war ich im Gym“. Ranking/Meilensteine/Prozent/Challenges/Radar/Insights nur Übungen.
 - **Zeitzone (2026-11-27):** Frontend schickt `X-Timezone`, `get_current_user` merkt sie in `users.tz` + `user_goals.tz`;
   `_calc_week_number(sd, tz)` rechnet „heute“ in Ortszeit (Woche endet So 24:00 dort), Start-Montag bleibt UTC.

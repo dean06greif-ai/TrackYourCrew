@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Fire, Flag } from "@phosphor-icons/react";
 import ExerciseIcon from "./ExerciseIcon";
-import { useI18n } from "../i18n";
+import { useI18n, weekdayNames } from "../i18n";
 import PausedPanel from "./PausedPanel";
 import { EmojiSender, ChallengeButton, EmojiBurst } from "./CardActions";
 import { exerciseLabel } from "../lib/exercises";
@@ -563,7 +563,10 @@ export default function UserCard({ entry, isMe, flash, canBoost, onBoost, onCanc
               {activities.length > 0 && (
                 <div className={`${exercises.length ? "space-y-3 pt-4 border-t border-[#1A1A1A]" : "space-y-6"}`} data-testid={`activities-${entry.user_id}`}>
                   {exercises.length > 0 && <p className="text-[9px] uppercase tracking-[0.3em] text-ink-3 -mb-1">{t("settings.tabActivities")}</p>}
-                  {activities.map((a) => <ActivityRow key={a.key} activity={a} value={values?.[a.key]} large={exercises.length === 0} />)}
+                  {activities.map((a, i) => (
+                    <ActivityRow key={a.key} activity={a} value={values?.[a.key]} days={entry.days} large={exercises.length === 0}
+                      todayIdx={(new Date().getDay() + 6) % 7} dayLabels={weekdayNames(locale, "short")} showDays={i === 0} />
+                  ))}
                 </div>
               )}
             </div>
