@@ -1,6 +1,6 @@
 // Aktivität auf der Karte: 7 Kästchen Mo–So – gefüllt ist genau der Tag, an dem es gemacht wurde
 // (Dean 2026-11-29: von links gefüllt sah es aus, als fehlte das Wochenende). Rechts „1/2“ bzw. ✓.
-// Heute ist umrandet, kommende Tage sind gestrichelt. large: Karte nur mit Aktivitäten.
+// Heute dezent in der Aktivitätsfarbe, kommende Tage gestrichelt. Zahl wie bei den Übungen: „0 /1“. large: Karte nur mit Aktivitäten.
 import ExerciseIcon from "../ExerciseIcon";
 import { exerciseLabel } from "../../lib/exercises";
 
@@ -18,12 +18,13 @@ export function ActivityRow({ activity, value, days, todayIdx, dayLabels, showDa
     <div className={`flex ${large ? "justify-between w-full" : "gap-px shrink-0"}`} data-testid={`activity-week-${activity.key}`}>
       {on.map((filled, d) => (
         <span key={d} className={`${slot} flex flex-col items-center gap-1`}>
-          {(showDays || large) && <span className={`text-[9px] uppercase leading-none ${d === todayIdx ? "text-white" : "text-ink-3"}`}>{dayLabels?.[d]}</span>}
+          {(showDays || large) && <span className={`text-[9px] uppercase leading-none ${d === todayIdx ? "text-[#CCFF00] font-bold" : "text-ink-3"}`}>{dayLabels?.[d]}</span>}
           <span
             className={`${box} border ${!filled && d > todayIdx ? "border-dashed" : ""}`}
             style={{
-              background: filled ? color : "transparent",
-              borderColor: filled ? color : d === todayIdx ? "#FFFFFF" : d > todayIdx ? "#2E2E2E" : "#444",
+              // heute: dezent in der Farbe der Aktivität (Dean 2026-11-29: Weiß passte nicht)
+              background: filled ? color : d === todayIdx ? `${color}1A` : "transparent",
+              borderColor: filled ? color : d === todayIdx ? `${color}99` : d > todayIdx ? "#262626" : "#333",
               boxShadow: filled ? `0 0 8px ${color}99` : "none",
             }}
             title={dayLabels?.[d]}
@@ -47,7 +48,7 @@ export function ActivityRow({ activity, value, days, todayIdx, dayLabels, showDa
         <div className="flex items-end justify-between gap-3">
           {name}
           <span className="font-anton leading-none text-3xl shrink-0" data-testid={`activity-count-${activity.key}`}>
-            <span className={done ? "text-[#00FF66]" : "text-white"}>{n}</span>
+            <span className={done ? "text-[#00FF66]" : n > 0 ? "text-white" : "text-ink-2"}>{n}</span>
             <span className="text-ink-2 text-sm tracking-wider"> / {goal}{done ? " ✓" : ""}</span>
           </span>
         </div>
@@ -59,8 +60,15 @@ export function ActivityRow({ activity, value, days, todayIdx, dayLabels, showDa
     <div className="flex items-end justify-between gap-2" data-testid={`activity-row-${activity.key}`}>
       <span className="min-w-0 flex-1 leading-none pb-px">{name}</span>
       {week}
-      <span className={`font-anton text-lg leading-[14px] w-8 shrink-0 text-right ${done ? "text-[#00FF66]" : "text-white"}`} data-testid={`activity-count-${activity.key}`}>
-        {done ? "✓" : `${n}/${goal}`}
+      <span className="font-anton leading-[14px] w-8 shrink-0 text-right whitespace-nowrap" data-testid={`activity-count-${activity.key}`}>
+        {done ? (
+          <span className="text-base leading-[14px] text-[#00FF66]">✓</span>
+        ) : (
+          <>
+            <span className={`text-base leading-[14px] ${n > 0 ? "text-white" : "text-ink-2"}`}>{n}</span>
+            <span className="text-xs leading-[14px] text-ink-3 tracking-wider">/{goal}</span>
+          </>
+        )}
       </span>
     </div>
   );
