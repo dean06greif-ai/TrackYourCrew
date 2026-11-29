@@ -663,6 +663,7 @@ const t = {
   "sw.err.network": "La reconnaissance vocale ne marche pas dans ce navigateur. Elle marche dans Chrome (Android/PC) ou Safari (iPhone).",
   "sw.err.not-allowed": "Le micro est bloqué pour ce site. Autorise-le via le cadenas ou l'icône « aA » dans la barre d'adresse.",
   "sw.err.not-allowed-retry": "Micro non autorisé. Touche à nouveau le micro et choisis « Autoriser ».",
+  "sw.err.server-limit": "Saisie vocale épuisée pour aujourd'hui – réessaie demain ou tape-le.",
   "sw.err.service-not-allowed": "Ce navigateur n'autorise pas la reconnaissance vocale. Essaie Chrome.",
   "sw.getReady": "Prépare-toi",
   "sw.hard": "Dur",

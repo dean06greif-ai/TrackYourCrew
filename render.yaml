@@ -35,6 +35,9 @@ services:
         sync: false
       - key: TELEGRAM_CHAT_ID
         sync: false
+      # Spracheingabe am iPhone über den Server (optional, kostenloses Groq-Konto)
+      - key: GROQ_API_KEY
+        sync: false
       # Erinnerungen per Push (optional): Schlüssel einmalig mit `python tools/gen-vapid.py` erzeugen
       - key: VAPID_PUBLIC_KEY
         sync: false

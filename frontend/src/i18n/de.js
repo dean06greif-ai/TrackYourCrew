@@ -663,6 +663,7 @@ const t = {
   "sw.err.network": "Die Spracherkennung klappt in diesem Browser nicht. In Chrome (Android/PC) oder Safari (iPhone) geht sie.",
   "sw.err.not-allowed": "Mikrofon ist für diese Seite gesperrt. Erlaube es über das Schloss- bzw. „aA“-Symbol in der Adresszeile.",
   "sw.err.not-allowed-retry": "Mikrofon nicht freigegeben. Tippe nochmal aufs Mikro und wähle „Erlauben“.",
+  "sw.err.server-limit": "Spracheingabe für heute aufgebraucht – bitte morgen wieder oder kurz eintippen.",
   "sw.err.service-not-allowed": "Dieser Browser erlaubt keine Spracherkennung. Probier Chrome.",
   "sw.getReady": "Gleich geht's los",
   "sw.hard": "Hart",

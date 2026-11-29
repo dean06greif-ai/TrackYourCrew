@@ -92,12 +92,19 @@ function Privacy() {
         übertragen (bei Chrome z. B. an Google). Wir selbst erhalten keine Aufnahmen, nur das Ergebnis als Text, und
         speichern davon nur die eingetragenen Werte. Die Funktion startet nur, wenn du ein Mikrofon antippst, und ist
         in den Einstellungen abschaltbar. Rechtsgrundlage: Art. 6 Abs. 1 lit. a DSGVO.</P>
+      <P><strong className="text-white">Spracheingabe am iPhone.</strong> Weil die Spracherkennung des iPhones derzeit
+        nur einmal pro Seitenaufruf zuverlässig hört, nimmt die App am iPhone selbst auf: Jeder gesprochene Satz wird als
+        kurze Audioaufnahme über unseren Server an Groq, Inc. (USA) geschickt, dort in Text umgewandelt und der Text
+        an dich zurückgegeben. Zur besseren Erkennung schicken wir die Namen deiner Übungen mit. Wir speichern die
+        Aufnahmen nicht, nur wie oft die Funktion am Tag genutzt wurde (für die Tagesgrenze). Rechtsgrundlage:
+        Art. 6 Abs. 1 lit. a DSGVO.</P>
 
       <H>3. Hosting und Dienstleister</H>
       <L items={[
         "Render Services, Inc. (USA) – Betrieb von Website und Server, Rechenzentrum in Frankfurt am Main.",
         "MongoDB, Inc. (USA) – Datenbank „MongoDB Atlas“.",
         "Google Ireland Ltd. / Google LLC – Anmeldung („Mit Google fortfahren“).",
+        "Groq, Inc. (USA) – Umwandlung von Sprachaufnahmen in Text (nur Spracheingabe am iPhone).",
         "Telegram Messenger Inc. – Zustellung von Feedback, Fehlermeldungen und der wöchentlichen Nutzungsübersicht (nur zusammengefasste Zahlen) an den Betreiber.",
       ]} />
       <P>Mit diesen Anbietern bestehen bzw. gelten Auftragsverarbeitungsbedingungen. Für Übermittlungen in die USA

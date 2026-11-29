@@ -10,9 +10,16 @@ class FakeRec {
 }
 const say = (r, text) => r.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: text }], { isFinal: true })] });
 
+const server = { ready: false, sessions: [] };
 async function hub({ vendor, standalone, maxTouchPoints = 0 }) {
   made.length = 0;
   vi.resetModules();
+  server.sessions = [];
+  vi.doMock("./voiceServer", () => ({
+    prefetchServerVoice: () => null,
+    serverVoiceReady: () => server.ready,
+    startServerSession: (opts) => { const s = { ...opts, stopped: false }; server.sessions.push(s); return () => { s.stopped = true; }; },
+  }));
   vi.stubGlobal("navigator", { vendor, standalone, maxTouchPoints, mediaDevices: { getUserMedia: async () => ({ getTracks: () => [] }) } });
   vi.stubGlobal("window", { SpeechRecognition: FakeRec, isSecureContext: true, setTimeout, clearTimeout, dispatchEvent: () => {} });
   return import("./voiceHub");
@@ -55,6 +62,26 @@ describe("Erkennung in der Web-App am iPhone", () => {
     joinVoice({ onError: (c) => errors.push(c) }, "de");
     vi.advanceTimersByTime(7000);
     expect(errors).toEqual([]);
+  });
+
+  it("mit Server-Erkennung: eigene Aufnahme statt Browser-Erkennung, beliebig oft", async () => {
+    server.ready = true;
+    try {
+      const { joinVoice, kickVoice } = await hub(IOS_APP);
+      for (const text of ["zehn Liegestütze", "zwanzig Klimmzüge"]) {
+        const heard = [];
+        kickVoice("de");
+        const leave = joinVoice({ onResult: (t, fin) => fin && heard.push(t[0]) }, "de");
+        const sess = server.sessions[server.sessions.length - 1];
+        expect(sess.lang).toBe("de");
+        sess.onText(text);
+        expect(heard).toEqual([text]);
+        leave();
+        vi.advanceTimersByTime(3000);
+        expect(sess.stopped).toBe(true);
+      }
+      expect(made).toHaveLength(0); // die Browser-Erkennung wurde nie benutzt
+    } finally { server.ready = false; }
   });
 
   it("gilt auch im iPhone-Browser (nicht nur Home-Bildschirm-App)", async () => {

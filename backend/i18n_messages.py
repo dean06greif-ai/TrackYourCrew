@@ -137,6 +137,16 @@ MESSAGES = {
     "Ungültiger Wochentag": {"en": "Invalid weekday", "es": "Día no válido", "fr": "Jour invalide"},
     "Wert außerhalb des erlaubten Bereichs": {
         "en": "Value out of range", "es": "Valor fuera de rango", "fr": "Valeur hors limites"},
+    "Spracherkennung nicht eingerichtet": {
+        "en": "Speech recognition not set up", "es": "Reconocimiento de voz no configurado",
+        "fr": "Reconnaissance vocale non configurée"},
+    "Aufnahme zu lang": {"en": "Recording too long", "es": "Grabación demasiado larga", "fr": "Enregistrement trop long"},
+    "Sprachlimit für heute erreicht": {
+        "en": "Voice limit reached for today", "es": "Límite de voz alcanzado por hoy",
+        "fr": "Limite vocale atteinte pour aujourd'hui"},
+    "Spracherkennung gerade nicht erreichbar": {
+        "en": "Speech recognition unavailable right now", "es": "Reconocimiento de voz no disponible ahora",
+        "fr": "Reconnaissance vocale indisponible pour le moment"},
     "Zu viele Nachrichten, bitte später nochmal": {
         "en": "Too many messages, please try again later",
         "es": "Demasiados mensajes, inténtalo más tarde",

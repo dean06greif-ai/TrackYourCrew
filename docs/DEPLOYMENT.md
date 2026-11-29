@@ -106,6 +106,15 @@ gleiche Ursache höchstens 1× pro Stunde, höchstens 30 Meldungen pro Tag, ohne
 4. Testen: am Handy Einstellungen → Weitere Einstellungen → „Erinnerung am Handy“ an → „Test“.
    iPhone: geht nur, wenn die Seite zum Home-Bildschirm hinzugefügt wurde (iOS 16.4+).
 
+## 5c. 🎙️ Spracheingabe am iPhone (Groq, kostenlos, 3 Minuten)
+Am iPhone (iOS 27) hört die Spracherkennung des Browsers nur einmal pro Seitenaufruf. Mit einem Groq-Schlüssel
+nimmt die App dort selbst auf und lässt den Text vom Server erkennen.
+1. Auf https://console.groq.com kostenlos anmelden (keine Kreditkarte) → **API Keys** → **Create API Key**.
+2. In Render beim Backend `GROQ_API_KEY` eintragen → speichern (Render startet das Backend neu).
+   Den Schlüssel nirgends sonst teilen, auch nicht im Chat.
+3. Testen: iPhone, Mikro an, etwas sagen, Mikro aus, wieder an, nochmal sagen – beides muss eingetragen werden.
+Grenzen: 80 Aufnahmen je Nutzer und Tag, 1800 insgesamt (Groq gratis ≈ 2000 am Tag). Aufnahmen werden nicht gespeichert.
+
 ## 6. Einschlafen des Backends (Free-Tarif)
 Render Free legt das Backend nach 15 Minuten ohne Anfrage schlafen, das Aufwachen dauert
 30–60 Sekunden. Die Website selbst (statisch) schläft nie. Die Login-Seite weckt das Backend

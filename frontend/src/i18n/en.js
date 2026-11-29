@@ -663,6 +663,7 @@ const t = {
   "sw.err.network": "Speech recognition doesn't work in this browser. It works in Chrome (Android/PC) or Safari (iPhone).",
   "sw.err.not-allowed": "The microphone is blocked for this site. Allow it via the lock or “aA” icon in the address bar.",
   "sw.err.not-allowed-retry": "Microphone not allowed. Tap the mic again and choose “Allow”.",
+  "sw.err.server-limit": "Voice input used up for today – try again tomorrow or type it in.",
   "sw.err.service-not-allowed": "This browser doesn't allow speech recognition. Try Chrome.",
   "sw.getReady": "Get ready",
   "sw.hard": "Hard",

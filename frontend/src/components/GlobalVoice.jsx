@@ -12,7 +12,7 @@ import { parseVoiceLog, findSpokenExercise, pickTranscript } from "../lib/voiceL
 import { isActivity } from "../lib/activities";
 import { toast } from "sonner";
 import {
-  useVoiceChannel, useSilenceTimeout, useGlobalVoice, setGlobalVoice, cleanSpeech, routeStopwatch, SW_EVENT, kickVoice } from "../lib/voiceHub";
+  useVoiceChannel, useSilenceTimeout, useGlobalVoice, setGlobalVoice, cleanSpeech, routeStopwatch, SW_EVENT, kickVoice, prepareVoice } from "../lib/voiceHub";
 
 const GLOBAL_TIMEOUT_MS = 10000;
 const QUIET_MS = 900;
@@ -63,6 +63,7 @@ export function useGlobalVoiceRouter({ exercises, todayIdx, formOpen, panelOpen,
   const props = useRef({});
   props.current = { exercises, todayIdx, formOpen, openForm, onItems, onHeard, onAsk };
   const off = () => setGlobalVoice(false);
+  useEffect(() => { prepareVoice(); }, []); // iPhone: schon wissen, ob der Server erkennt
   const bump = useSilenceTimeout(on && !panelOpen, GLOBAL_TIMEOUT_MS, off);
   useEffect(() => {
     if (on) return undefined;
@@ -140,7 +141,7 @@ export function useGlobalVoiceRouter({ exercises, todayIdx, formOpen, panelOpen,
     off();
     // Fehler verständlich melden (z. B. Vivaldi/Brave ohne Spracherkennung, Mikro nicht erlaubt)
     if (code !== "stopped") {
-      const known = ["insecure", "not-allowed", "not-allowed-retry", "service-not-allowed", "audio-capture", "network", "language-not-supported", "ios-once"];
+      const known = ["insecure", "not-allowed", "not-allowed-retry", "service-not-allowed", "audio-capture", "network", "language-not-supported", "ios-once", "server-limit"];
       toast.error(t(`sw.err.${known.includes(code) ? code : "generic"}`), { id: "voice-error", duration: code === "ios-once" ? 10000 : 6000 });
     }
   });

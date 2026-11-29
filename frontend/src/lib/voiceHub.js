@@ -6,6 +6,7 @@
 // Dazu: der globale Schalter (Mikro neben „Fortschritt eintragen“) und „Erst bestätigen“.
 import { useEffect, useRef, useState } from "react";
 import { speechLang, matchVoiceCommand } from "./stopwatch";
+import { prefetchServerVoice, serverVoiceReady, startServerSession } from "./voiceServer";
 
 const Rec = () => (typeof window !== "undefined" ? window.SpeechRecognition || window.webkitSpeechRecognition : null);
 
@@ -60,6 +61,7 @@ const SAFARI_QUIET_MS = 900;
 const iosWebApp = () => APPLE && (navigator.standalone === true || navigator.maxTouchPoints > 1);
 let spent = false;       // Web-App: in diesem App-Start schon etwas gehört (damit ist die Erkennung verbraucht)
 let restarted = false;   // läuft gerade eine von selbst (ohne Antippen) gestartete Erkennung?
+let serverStop = null;   // iPhone: eigene Aufnahme + Erkennung am Server (lib/voiceServer) statt Browser-Erkennung
 let onceTimer = 0;
 const ONCE_MS = 6000;
 
@@ -175,6 +177,18 @@ function makeRec(SR) {
 
 async function startRec() {
   if (running) return;
+  // iPhone mit eingerichteter Server-Erkennung: selbst aufnehmen (klappt beliebig oft). Muss vor jedem await
+  // stehen, damit es noch im Antippen läuft.
+  if (iosWebApp() && serverVoiceReady() && window.isSecureContext && navigator.mediaDevices?.getUserMedia) {
+    running = true;
+    gotResult = false;
+    serverStop = startServerSession({
+      lang: String(lang || "de").slice(0, 2),
+      onText: (text) => { gotResult = true; emit((s) => s.onResult?.([text], true)); },
+      onError: (code) => fail(code),
+    });
+    return;
+  }
   const SR = Rec();
   if (!SR) return fail("unsupported");
   if (!window.isSecureContext) return fail("insecure");
@@ -208,6 +222,7 @@ function stopRec() {
   window.clearTimeout(restartTimer);
   window.clearTimeout(onceTimer);
   window.clearTimeout(quietTimer);
+  if (serverStop) { const st = serverStop; serverStop = null; st(); }
   pending = null;
   committed = "";
   const r = rec;
@@ -223,6 +238,8 @@ function stopRec() {
   }
 }
 
+export function prepareVoice() { if (iosWebApp()) prefetchServerVoice(); }
+
 // App in den Hintergrund (Web-App gewechselt/gesperrt): Mikro sauber beenden statt eine tote Sitzung
 // zu behalten – beim nächsten Antippen startet eine frische
 if (typeof document !== "undefined") {
@@ -235,6 +252,7 @@ if (typeof document !== "undefined") {
 // Meldet sich danach kein Abnehmer an (Knopf ausgeschaltet), wird sie wieder beendet.
 export function kickVoice(appLang) {
   if (appLang) lang = appLang;
+  if (iosWebApp()) prefetchServerVoice();
   if (APPLE && running) stopRec(); // Apple: beim Antippen immer neu (Dean 2026-11-29)
   startRec();
   window.clearTimeout(kickTimer);
@@ -245,6 +263,7 @@ export function kickVoice(appLang) {
 let idleTimer = 0;
 export function joinVoice(handlers, appLang) {
   const id = nextId++;
+  if (iosWebApp()) prefetchServerVoice();
   subs.set(id, handlers);
   window.clearTimeout(idleTimer);
   if (appLang && appLang !== lang) {

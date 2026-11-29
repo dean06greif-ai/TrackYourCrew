@@ -40,11 +40,11 @@ import server  # noqa: E402
 assert isinstance(server.client, AsyncMongoMockClient), "Tests dürfen nie gegen echtes MongoDB laufen"
 
 from fastapi.testclient import TestClient  # noqa: E402
-import core, goals, social, routes_auth, board, push, stats, usage, keepawake  # noqa: E402
+import core, goals, social, routes_auth, board, push, stats, usage, keepawake, transcribe  # noqa: E402
 
 # Seit der Aufteilung (BACKLOG W1) liegt jeder Name in einem Modul und wird von anderen importiert.
 # Tests ersetzen Werte/Funktionen deshalb überall, wo der Name vorkommt.
-MODULES = [server, core, goals, social, routes_auth, board, push, stats, usage, keepawake]
+MODULES = [server, core, goals, social, routes_auth, board, push, stats, usage, keepawake, transcribe]
 
 
 def patch_everywhere(monkeypatch, name, value):
@@ -63,7 +63,7 @@ def run(coro):
 
 COLLECTIONS = [
     "users", "user_sessions", "user_goals", "progress_entries",
-    "oauth_states", "seen_effects", "migrations", "feedback", "reactions", "emojis", "challenges", "push_subscriptions",
+    "oauth_states", "seen_effects", "migrations", "feedback", "reactions", "emojis", "challenges", "push_subscriptions", "voice_usage",
 ]
 
 
