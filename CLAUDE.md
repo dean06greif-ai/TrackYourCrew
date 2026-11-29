@@ -56,7 +56,8 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
   besten der 3 Browser-Vorschläge. iPhone (bei Dean jeder Browser + Home-Bildschirm-App): Erkennung hört nur EINMAL pro App-Start (iOS-Fehler, WebKit 225298; Deans Tests
   2026-11-29, Trick mit stummer Tonspur hilft nicht). `iosWebApp`/`spent` in voiceHub.js: kein tauber Neustart, später Hinweis `sw.err.ios-once`. Automatisches Neuladen und Unterfenster (iframe)
   ausprobiert und verworfen (Dean: nervt, hilft nur manchmal). Solange das Mikro an bleibt, hört es beliebig oft.
-  **Lösung: Server-Erkennung** (`lib/voiceServer.js` + `backend/transcribe.py`): erstes Mal iPhone-Erkennung (schnell), danach mit `GROQ_API_KEY` eigene Aufnahme
+  **Lösung: Server-Erkennung** (`lib/voiceServer.js` + `backend/transcribe.py`): mit `GROQ_API_KEY` am iPhone VON ANFANG AN eigene Aufnahme (nach der iPhone-Erkennung liefert
+  auch getUserMedia nur Stille – „erst iPhone, dann Groq“ war taub)
   (MediaRecorder ohne Filter, Satzende = 0,85 s Stille), `POST /api/voice/transcribe` -> Groq `whisper-large-v3` (gratis, Hinweis = Beispielsatz
   in App-Sprache + Übungsnamen, sonst rutscht Whisper in fremde Sprachen), nichts gespeichert, Zähler `db.voice_usage`
   (80/Nutzer/Tag, 1800 gesamt). Ohne Schlüssel bleibt es bei der Browser-Erkennung. Datenschutz nennt Groq. Mikrotest 12 = Groq mit Zeiten.

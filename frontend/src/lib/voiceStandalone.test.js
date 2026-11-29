@@ -64,23 +64,11 @@ describe("Erkennung in der Web-App am iPhone", () => {
     expect(errors).toEqual([]);
   });
 
-  it("mit Server-Erkennung: erst iPhone-Erkennung, danach eigene Aufnahme, beliebig oft", async () => {
+  it("mit Server-Erkennung: von Anfang an eigene Aufnahme, beliebig oft, iPhone-Erkennung nie", async () => {
     server.ready = true;
     try {
       const { joinVoice, kickVoice } = await hub(IOS_APP);
-      // erstes Mal: die schnelle iPhone-Erkennung
-      const first = [];
-      kickVoice("de");
-      const leave0 = joinVoice({ onResult: (t, fin) => fin && first.push(t[0]) }, "de");
-      await vi.advanceTimersByTimeAsync(0);
-      expect(made).toHaveLength(1);
-      expect(server.sessions).toHaveLength(0);
-      say(made[0], "fünf Kniebeugen");
-      expect(first).toEqual(["fünf Kniebeugen"]);
-      leave0();
-      vi.advanceTimersByTime(3000);
-      // danach jedes Mal der Server
-      for (const text of ["zehn Liegestütze", "zwanzig Klimmzüge"]) {
+      for (const text of ["fünf Kniebeugen", "zehn Liegestütze", "zwanzig Klimmzüge"]) {
         const heard = [];
         kickVoice("de");
         const leave = joinVoice({ onResult: (t, fin) => fin && heard.push(t[0]) }, "de");
@@ -92,23 +80,7 @@ describe("Erkennung in der Web-App am iPhone", () => {
         vi.advanceTimersByTime(3000);
         expect(sess.stopped).toBe(true);
       }
-      expect(made).toHaveLength(1); // die Browser-Erkennung nur beim ersten Mal
-    } finally { server.ready = false; }
-  });
-
-  it("endet die erste Runde von selbst, geht es nahtlos mit dem Server weiter", async () => {
-    server.ready = true;
-    try {
-      const { joinVoice } = await hub(IOS_APP);
-      const heard = [];
-      joinVoice({ onResult: (t, fin) => fin && heard.push(t[0]), onError: () => heard.push("FEHLER") }, "de");
-      await vi.advanceTimersByTimeAsync(0);
-      say(made[0], "fünf Kniebeugen");
-      made[0].onend();
-      vi.advanceTimersByTime(300);
-      expect(server.sessions).toHaveLength(1);
-      server.sessions[0].onText("zehn Liegestütze");
-      expect(heard).toEqual(["fünf Kniebeugen", "zehn Liegestütze"]);
+      expect(made).toHaveLength(0); // die iPhone-Erkennung wurde nie benutzt (sie würde das Mikro taub machen)
     } finally { server.ready = false; }
   });
 

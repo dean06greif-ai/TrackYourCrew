@@ -182,9 +182,10 @@ function makeRec(SR) {
 
 async function startRec() {
   if (running) return;
-  // iPhone mit eingerichteter Server-Erkennung: das erste Mal die schnelle iPhone-Erkennung (die hört genau einmal),
-  // danach selbst aufnehmen (klappt beliebig oft; Dean 2026-11-29). Muss vor jedem await stehen (Antippen).
-  if (iosWebApp() && spent && serverVoiceReady() && window.isSecureContext && navigator.mediaDevices?.getUserMedia) {
+  // iPhone mit eingerichteter Server-Erkennung: von Anfang an selbst aufnehmen. Die iPhone-Erkennung darf gar nicht
+  // erst laufen: danach liefert auf der Seite auch die eigene Aufnahme nur Stille (Deans Test 4: Pegel 0 nach den
+  // Erkennungstests, Test 7 ohne sie: klarer Ton; „erst iPhone, dann Groq“ war deshalb taub). Vor jedem await (Antippen).
+  if (iosWebApp() && serverVoiceReady() && window.isSecureContext && navigator.mediaDevices?.getUserMedia) {
     running = true;
     gotResult = false;
     serverStop = startServerSession({
