@@ -658,6 +658,7 @@ const t = {
   "sw.err.audio-capture": "No se encontró micrófono.",
   "sw.err.generic": "El reconocimiento de voz no funciona ahora.",
   "sw.err.insecure": "El micrófono solo funciona con https (o localhost); el navegador lo bloquea en direcciones 192.168…",
+  "sw.err.ios-once": "En iPhone, el micro solo funciona una vez por inicio en la app de la pantalla de inicio (fallo de iOS). Cierra la app del todo y ábrela de nuevo, o usa trackyourcrew.de en Safari.",
   "sw.err.language-not-supported": "Este idioma no es compatible con el reconocimiento de voz.",
   "sw.err.network": "El reconocimiento de voz no funciona en este navegador. Funciona en Chrome (Android/PC) o Safari (iPhone).",
   "sw.err.not-allowed": "El micrófono está bloqueado para este sitio. Permítelo con el candado o el icono «aA» de la barra de direcciones.",

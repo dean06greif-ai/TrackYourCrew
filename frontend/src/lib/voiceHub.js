@@ -52,10 +52,15 @@ let kickTimer = 0;
 // Endergebnisse kommen oft gar nicht -> Sprechpause zählt als Satzende (Dean 2026-11-26)
 const APPLE = typeof navigator !== "undefined" && /Apple/.test(navigator.vendor || "");
 const SAFARI_QUIET_MS = 900;
-// Home-Bildschirm-App am iPhone: im Dauerbetrieb (continuous) kommt kein Wort an, im Ein-Satz-Betrieb schon
-// (Deans Protokoll von /mikrotest, 2026-11-29). Nach jedem Satz startet onend eine neue Erkennung.
-const oneSentence = () => APPLE && navigator.standalone === true;
-let restarted = false; // läuft gerade eine von selbst (ohne Antippen) gestartete Erkennung?
+// Home-Bildschirm-App am iPhone: die Erkennung hört nur EINMAL pro App-Start, jede weitere ist taub –
+// egal ob Dauer- oder Ein-Satz-Betrieb, angetippt oder von selbst, auch mit stummer Tonspur davor
+// (bekannter iOS-Fehler, Deans Tests auf /mikrotest, 2026-11-29). Darum: die eine Runde hört dauerhaft zu,
+// danach kein tauber Neustart, und hört eine spätere Runde 6 s lang nichts, kommt ein klarer Hinweis.
+const iosWebApp = () => APPLE && navigator.standalone === true;
+let spent = false;       // Web-App: in diesem App-Start schon etwas gehört (damit ist die Erkennung verbraucht)
+let restarted = false;   // läuft gerade eine von selbst (ohne Antippen) gestartete Erkennung?
+let onceTimer = 0;
+const ONCE_MS = 6000;
 
 const emit = (fn) => subs.forEach((s) => { try { fn(s); } catch { /* ein Abnehmer darf die anderen nicht stören */ } });
 const fail = (code) => {
@@ -101,12 +106,13 @@ function makeRec(SR) {
   const r = new SR();
   r.lang = speechLang(lang);
   if (local && "processLocally" in r) r.processLocally = true;
-  r.continuous = !oneSentence();
+  r.continuous = true;
   r.interimResults = true;
   r.maxAlternatives = 3;
   r.onresult = (e) => {
     netFails = 0;
     gotResult = true;
+    if (iosWebApp()) spent = true;
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const res = e.results[i];
       const raw = Array.from({ length: res.length || 1 }, (_, k) => res[k]?.transcript || "");
@@ -155,6 +161,8 @@ function makeRec(SR) {
     // Browser beendet nach Pausen von selbst – weiter zuhören
     restartTimer = window.setTimeout(() => {
       if (!running || rec !== r) return;
+      // Web-App am iPhone: ein Neustart wäre taub -> sauber beenden, Gehörtes ist schon gemeldet
+      if (iosWebApp() && spent) { fail("stopped"); return; }
       restarted = true;
       // Apple: eine beendete Sitzung neu starten liefert oft keinen Ton mehr -> immer eine neue
       if (APPLE || (local && !r.processLocally) || r.lang !== speechLang(lang)) { rec = makeRec(SR); resetAudioSession(); try { rec.start(); } catch { /* egal */ } return; }
@@ -189,11 +197,15 @@ async function startRec() {
   rec = makeRec(SR);
   resetAudioSession();
   try { rec.start(); } catch { /* egal */ }
+  // Web-App am iPhone, Erkennung schon verbraucht: hört sie nichts, ehrlich sagen statt taub zu bleiben
+  window.clearTimeout(onceTimer);
+  if (iosWebApp() && spent) onceTimer = window.setTimeout(() => { if (running && !gotResult) fail("ios-once"); }, ONCE_MS);
 }
 
 function stopRec() {
   running = false;
   window.clearTimeout(restartTimer);
+  window.clearTimeout(onceTimer);
   window.clearTimeout(quietTimer);
   pending = null;
   committed = "";
