@@ -57,6 +57,37 @@ describe("Erkennung in der Web-App am iPhone", () => {
     expect(errors).toEqual([]);
   });
 
+  it("lädt nach dem Spracheintrag neu, wenn nichts offen ist – sonst nicht", async () => {
+    for (const idle of [true, false]) {
+      const { joinVoice, setVoiceReloadGuard } = await hub(IOS_APP);
+      const reload = vi.fn();
+      window.location = { reload };
+      setVoiceReloadGuard(() => idle);
+      const leave = joinVoice({}, "de");
+      say(made[0], "zehn Liegestütze");
+      leave();
+      vi.advanceTimersByTime(11000);
+      expect(reload).toHaveBeenCalledTimes(idle ? 1 : 0);
+    }
+  });
+
+  it("erneutes Antippen vor dem Neuladen: sofort neu laden statt taub starten", async () => {
+    const { joinVoice, kickVoice, setVoiceReloadGuard } = await hub(IOS_APP);
+    const reload = vi.fn();
+    const store = {};
+    window.location = { reload };
+    window.sessionStorage = { setItem: (k, v) => { store[k] = v; } };
+    setVoiceReloadGuard(() => true);
+    const leave = joinVoice({}, "de");
+    say(made[0], "zehn Liegestütze");
+    leave();
+    vi.advanceTimersByTime(1000);
+    kickVoice("de");
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(store.tyc_voice_resume).toBe("1");
+    expect(made).toHaveLength(1);
+  });
+
   it("gilt auch im iPhone-Browser (nicht nur Home-Bildschirm-App)", async () => {
     const { joinVoice } = await hub({ vendor: "Apple Computer, Inc.", standalone: false, maxTouchPoints: 5 });
     const errors = [];

@@ -103,24 +103,22 @@ function resetAudioSession() {
   } catch { /* egal */ }
 }
 
-// iPhone (iOS 27): nur die erste Erkennung einer Seite hört. Jede Erkennung kommt darum aus einem frischen,
-// unsichtbaren Unterfenster (iframe) – für iOS eine „neue Seite“ (Deans Test 11 auf /mikrotest, 2026-11-29).
-let frame = null;
-function freshCtor(SR) {
-  if (!iosWebApp() || typeof document === "undefined") return SR;
-  try {
-    frame?.remove();
-    frame = document.createElement("iframe");
-    frame.allow = "microphone";
-    frame.style.display = "none";
-    frame.setAttribute("aria-hidden", "true");
-    document.body.appendChild(frame);
-    return frame.contentWindow.webkitSpeechRecognition || frame.contentWindow.SpeechRecognition || SR;
-  } catch { return SR; }
+// iPhone (iOS 27): nur die erste Erkennung einer Seite hört; ein Unterfenster (iframe) half nicht, Neuladen schon
+// (Deans Tests 10/11 auf /mikrotest, 2026-11-29). Darum lädt sich die App nach einem Spracheintrag selbst neu,
+// sobald nichts offen ist (canReload kommt vom Dashboard). Tippt man vorher schon wieder aufs Mikro: sofort neu
+// laden und danach „nochmal tippen“ melden (Safari startet das Mikro nur im Antippen).
+export const VOICE_RESUME_KEY = "tyc_voice_resume";
+const RELOAD_AFTER_MS = 10000; // die Meldung „gespeichert“ (mit Rückgängig) erst ausblenden lassen
+let canReload = () => false;
+let reloadTimer = 0;
+export function setVoiceReloadGuard(fn) { canReload = fn || (() => false); }
+function reloadNow(resume) {
+  try { if (resume) window.sessionStorage.setItem(VOICE_RESUME_KEY, "1"); } catch { /* egal */ }
+  try { window.location.reload(); } catch { /* egal */ }
 }
 
 function makeRec(SR) {
-  const r = new (freshCtor(SR))();
+  const r = new SR();
   r.lang = speechLang(lang);
   if (local && "processLocally" in r) r.processLocally = true;
   r.continuous = true;
@@ -190,6 +188,7 @@ function makeRec(SR) {
 }
 
 async function startRec() {
+  window.clearTimeout(reloadTimer);
   if (running) return;
   const SR = Rec();
   if (!SR) return fail("unsupported");
@@ -224,6 +223,8 @@ function stopRec() {
   window.clearTimeout(restartTimer);
   window.clearTimeout(onceTimer);
   window.clearTimeout(quietTimer);
+  window.clearTimeout(reloadTimer);
+  if (iosWebApp() && spent) reloadTimer = window.setTimeout(() => { if (!running && canReload()) reloadNow(false); }, RELOAD_AFTER_MS);
   pending = null;
   committed = "";
   const r = rec;
@@ -251,6 +252,8 @@ if (typeof document !== "undefined") {
 // Meldet sich danach kein Abnehmer an (Knopf ausgeschaltet), wird sie wieder beendet.
 export function kickVoice(appLang) {
   if (appLang) lang = appLang;
+  // iPhone, Erkennung schon verbraucht: sie wäre taub -> erst neu laden (wenn nichts offen ist)
+  if (iosWebApp() && spent && !running && canReload()) { reloadNow(true); return; }
   if (APPLE && running) stopRec(); // Apple: beim Antippen immer neu (Dean 2026-11-29)
   startRec();
   window.clearTimeout(kickTimer);

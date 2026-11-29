@@ -736,6 +736,7 @@ const t = {
   "voice.none": "Aucun",
   "voice.nothing": "Rien reconnu. Dis un exercice et un nombre, p. ex. « 30 tractions ».",
   "voice.stop": "Terminé",
+  "voice.tapAgain": "Le micro est de nouveau prêt – touche-le encore une fois.",
   "voice.undo": "Annuler",
   "voice.undone": "Annulé",
   "voice.unknown": "Non attribué : {text}",

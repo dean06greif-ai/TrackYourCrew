@@ -143,6 +143,7 @@ export async function play() {
   a.play().catch(() => set({ playing: false }));
 }
 export function pause() { audio?.pause(); }
+export const isMusicPlaying = () => !!state.playing;
 export function toggle() { if (state.playing) pause(); else play(); }
 export async function choosePlaylist(id) { await loadMusic(); selectPlaylist(id, true); }
 

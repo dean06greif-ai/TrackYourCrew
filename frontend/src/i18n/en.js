@@ -736,6 +736,7 @@ const t = {
   "voice.none": "None of these",
   "voice.nothing": "Nothing recognised. Say an exercise and a number, e.g. “30 pull-ups”.",
   "voice.stop": "Done",
+  "voice.tapAgain": "Mic is ready again – tap it once more.",
   "voice.undo": "Undo",
   "voice.undone": "Undone",
   "voice.unknown": "Not matched: {text}",

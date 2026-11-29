@@ -736,6 +736,7 @@ const t = {
   "voice.none": "Keine davon",
   "voice.nothing": "Nichts erkannt. Nenn Übung und Zahl, z. B. „30 Klimmzüge“.",
   "voice.stop": "Fertig",
+  "voice.tapAgain": "Mikro ist wieder bereit – tippe nochmal drauf.",
   "voice.undo": "Rückgängig",
   "voice.undone": "Rückgängig gemacht",
   "voice.unknown": "Nicht zugeordnet: {text}",

@@ -31,7 +31,8 @@ import ChallengeReadyCheck from "../components/ChallengeReadyCheck";
 import MusicButton from "../components/MusicPlayer";
 import { unlockAudio } from "../lib/coachAudio";
 import { isNetworkError, queueEntry, readOutbox, writeOutbox, mergeDays, alreadyApplied, sumsFromDays, saveSnapshot, loadSnapshot, useOnline, useOutboxCount } from "../lib/offline";
-import { useVoiceConfirm, setGlobalVoice } from "../lib/voiceHub";
+import { useVoiceConfirm, setGlobalVoice, setVoiceReloadGuard, VOICE_RESUME_KEY } from "../lib/voiceHub";
+import { isMusicPlaying } from "../lib/musicPlayer";
 import { ActivityLogRow, ActivityDayButton } from "../components/ActivityLog";
 import { isActivity, doneDays } from "../lib/activities";
 import { AutoFitNumberInput, NumInput } from "../components/NumInput";
@@ -298,6 +299,21 @@ export default function Dashboard() {
   // Spracheingabe (Dean 2026-11-26): erkannte Einträge zum Tag + zur Wochensumme addieren, dann normal speichern
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [workoutOpen, setWorkoutOpen] = useState(false);
+  // iPhone (iOS 27): das Mikro hört nur einmal je Seitenaufruf -> voiceHub lädt nach einem Spracheintrag neu,
+  // aber nur wenn hier nichts offen ist und keine Musik läuft (Dean 2026-11-29)
+  const idleRef = useRef(() => false);
+  idleRef.current = () => !logging && !workoutOpen && !isMusicPlaying() && !document.querySelector('[role="dialog"]');
+  useEffect(() => {
+    setVoiceReloadGuard(() => idleRef.current());
+    try {
+      if (window.sessionStorage.getItem(VOICE_RESUME_KEY)) {
+        window.sessionStorage.removeItem(VOICE_RESUME_KEY);
+        toast(t("voice.tapAgain"), { id: "voice-resume", duration: 5000 });
+      }
+    } catch { /* egal */ }
+    return () => setVoiceReloadGuard(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [voiceInitial, setVoiceInitial] = useState(null); // erkannte Einträge zum Prüfen („Erst bestätigen“)
   const [voiceAmbiguous, setVoiceAmbiguous] = useState(null); // unklare Einträge -> „Welche Übung?“
   const [voiceHeard, setVoiceHeard] = useState("");
