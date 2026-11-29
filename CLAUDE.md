@@ -164,6 +164,7 @@ weil Frontend und Backend auf verschiedenen Domains laufen und Cross-Site-Cookie
 oft blockiert werden.
 
 Ziel-Deployment: `render.yaml` + `docs/DEPLOYMENT.md` (Website trackyourcrew.de, Backend api.trackyourcrew.de).
+Wachhalten: `backend/keepawake.py` pingt auf Render (`RENDER_EXTERNAL_URL`) 6:00–0:20 Berlin alle 10 Min. sich selbst; aus mit `KEEP_AWAKE=0`.
 Google/Teilen: Titel, Beschreibung, JSON-LD, OG-Tags in `frontend/index.html`, `public/robots.txt` + `sitemap.xml`.
 Impressum/Datenschutz: `/impressum`, `/datenschutz` (`pages/Legal.jsx`, vor dem Login-Gate, Text nur Deutsch),
 Betreiberdaten in `frontend/src/lib/legal.js` (Platzhalter bis Dean sie einträgt). Neuer Drittdienst -> Datenschutztext nachziehen.

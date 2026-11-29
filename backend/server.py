@@ -288,6 +288,7 @@ from stats import (  # noqa: F401
     my_percentiles,
     set_stat_kinds,
 )
+from keepawake import keep_awake_due, keep_awake_loop, keep_awake_url  # noqa: F401
 from usage import (  # noqa: F401
     _weekly_report_loop,
     build_weekly_report,
@@ -329,10 +330,13 @@ async def lifespan(_app):
     app.state.report_task = None
     if TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID and os.environ.get("DISABLE_REMINDER_LOOP") != "1":
         app.state.report_task = asyncio.create_task(_weekly_report_loop())
+    # Render Free: tagsüber wach halten (keepawake.py)
+    url = keep_awake_url()
+    app.state.awake_task = asyncio.create_task(keep_awake_loop(url)) if url else None
     try:
         yield
     finally:
-        for task in (app.state.reminder_task, app.state.report_task, app.state.db_startup_task):
+        for task in (app.state.reminder_task, app.state.report_task, app.state.awake_task, app.state.db_startup_task):
             if task and not task.done():
                 task.cancel()
         client.close()
