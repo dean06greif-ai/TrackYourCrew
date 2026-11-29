@@ -21,6 +21,7 @@ function deviceInfo() {
 export default function MicTest() {
   const [lines, setLines] = useState(deviceInfo);
   const [busy, setBusy] = useState(false);
+  const [clip, setClip] = useState(null); // letzte Aufnahme aus Test 7 zum Anhören
   const stopRef = useRef(null);
   const zero = useRef(0);
   const log = (text) => setLines((l) => [...l, `${((Date.now() - zero.current) / 1000).toFixed(1)}s  ${text}`]);
@@ -122,6 +123,46 @@ export default function MicTest() {
     }
   };
 
+  // Test 7: eigene Aufnahme (wie es eine Server-Erkennung bräuchte), 3 Runden à 3 s, jede mit neuem Mikro-Zugriff.
+  // Zeigt Pegel + Größe je Runde; die letzte Aufnahme lässt sich anhören. Ganz ohne Spracherkennung des iPhones.
+  const record = async () => {
+    begin("7 · Eigene Aufnahme 3×: in allen drei Runden sprechen");
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new Ctx(); // im Antippen anlegen (Safari)
+    try {
+      for (let round = 1; round <= 3; round++) {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const track = stream.getAudioTracks()[0];
+        const an = ctx.createAnalyser();
+        ctx.createMediaStreamSource(stream).connect(an);
+        await ctx.resume();
+        const chunks = [];
+        const rec = window.MediaRecorder ? new MediaRecorder(stream) : null;
+        if (rec) { rec.ondataavailable = (e) => e.data.size && chunks.push(e.data); rec.start(); }
+        log(`[${round}] Aufnahme läuft (${track.label || "Mikro"}, stumm=${track.muted}) – sprich jetzt`);
+        const data = new Uint8Array(an.fftSize);
+        let peak = 0;
+        const end = Date.now() + 3000;
+        while (Date.now() < end) {
+          await new Promise((done) => window.setTimeout(done, 100));
+          an.getByteTimeDomainData(data);
+          for (const v of data) peak = Math.max(peak, Math.abs(v - 128));
+        }
+        if (rec) await new Promise((done) => { rec.onstop = done; rec.stop(); });
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(chunks, { type: rec?.mimeType || "audio/mp4" });
+        log(`[${round}] Pegel ${peak} von 128, ${Math.round(blob.size / 1024)} KB ${rec?.mimeType || "(kein Rekorder)"}`);
+        if (round === 3 && blob.size) setClip((old) => { if (old) URL.revokeObjectURL(old); return URL.createObjectURL(blob); });
+        await new Promise((done) => window.setTimeout(done, 1000));
+      }
+    } catch (e) {
+      log(`Ausnahme: ${e.name} ${e.message}`);
+    } finally {
+      ctx.close().catch(() => {});
+      finish();
+    }
+  };
+
   const copy = () => navigator.clipboard?.writeText(lines.join("\n")).then(() => log("kopiert"), () => log("Kopieren ging nicht"));
   const btn = "border border-[#333] hover:border-[#CCFF00] px-4 py-3 text-xs uppercase tracking-widest text-white disabled:opacity-40";
 
@@ -130,7 +171,7 @@ export default function MicTest() {
       <div className="max-w-xl mx-auto space-y-4">
         <Link to="/settings" className="text-xs uppercase tracking-widest text-ink-2 hover:text-[#CCFF00]">← Zurück</Link>
         <h1 className="font-anton text-3xl tracking-tight uppercase">Mikro-Test</h1>
-        <p className="text-sm text-ink-2 leading-relaxed">Tippe einen Test an, sag „zehn Liegestütze“ und warte, bis „end“ erscheint. Bei 5: einen Satz sagen, warten bis „[2] start“ kommt, dann einen zweiten Satz. Am Schluss „Kopieren“ und mir den Text schicken.</p>
+        <p className="text-sm text-ink-2 leading-relaxed">Tippe einen Test an, sag „zehn Liegestütze“ und warte, bis „end“ erscheint. Bei 7: in allen drei Runden sprechen, danach die Aufnahme anhören. Am Schluss „Kopieren“ und mir den Text schicken.</p>
         <div className="grid grid-cols-2 gap-2">
           <button type="button" className={btn} disabled={busy} data-testid="mic-test-1" onClick={() => recognise("1 · Erkennung", { continuous: true, recording: false })}>1 · Erkennung</button>
           <button type="button" className={btn} disabled={busy} onClick={() => recognise("2 · Ein Satz", { continuous: false, recording: false })}>2 · Ein Satz</button>
@@ -138,7 +179,9 @@ export default function MicTest() {
           <button type="button" className={btn} disabled={busy} data-testid="mic-test-4" onClick={level}>4 · Pegel</button>
           <button type="button" className={`${btn} col-span-2`} disabled={busy} data-testid="mic-test-5" onClick={() => recognise("5 · Zwei Sätze (wie die App)", { continuous: false, recording: false, rounds: 2 })}>5 · Zwei Sätze (wie die App)</button>
           <button type="button" className={`${btn} col-span-2`} disabled={busy} data-testid="mic-test-6" onClick={() => recognise("6 · Zwei Sätze mit Trick", { continuous: false, recording: false, rounds: 2, unlock: true })}>6 · Zwei Sätze mit Trick</button>
+          <button type="button" className={`${btn} col-span-2`} disabled={busy} data-testid="mic-test-7" onClick={record}>7 · Eigene Aufnahme 3×</button>
         </div>
+        {clip && <audio controls src={clip} className="w-full" data-testid="mic-test-clip" />}
         <button type="button" onClick={copy} className="w-full bg-[#CCFF00] text-black font-bold py-3 text-xs uppercase tracking-widest" data-testid="mic-test-copy">Kopieren</button>
         <pre className="text-[11px] leading-relaxed whitespace-pre-wrap break-words border border-[#222] bg-[#121212] p-3" data-testid="mic-test-log">{lines.join("\n")}</pre>
       </div>
