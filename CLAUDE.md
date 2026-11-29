@@ -54,8 +54,8 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
   den Bericht der Vorwoche per Telegram (Schleife bei gesetztem TELEGRAM_*, sonst `POST /api/cron/weekly-report`).
 - **Verhörer (de):** `HEARD_AS`/`SESSION` in voiceLog.js (auch einteilige Namen wie „Pull“, „Leg“), `pickTranscript` wählt den
   besten der 3 Browser-Vorschläge. iPhone (bei Dean jeder Browser + Home-Bildschirm-App): Erkennung hört nur EINMAL pro App-Start (iOS-Fehler, WebKit 225298; Deans Tests
-  2026-11-29, Trick mit stummer Tonspur hilft nicht). `iosWebApp`/`spent` in voiceHub.js: kein tauber Neustart; Neuladen hilft (Test 10), darum lädt die App 10 s nach dem
-  Spracheintrag selbst neu, wenn nichts offen ist (`setVoiceReloadGuard` im Dashboard), sonst Hinweis `sw.err.ios-once`. Raus, sobald Apple es behebt.
+  2026-11-29, Trick mit stummer Tonspur hilft nicht). `iosWebApp`/`spent` in voiceHub.js: kein tauber Neustart, später Hinweis `sw.err.ios-once`. Automatisches Neuladen und Unterfenster (iframe)
+  ausprobiert und verworfen (Dean: nervt, hilft nur manchmal). Solange das Mikro an bleibt, hört es beliebig oft.
   Echte Lösung nur über eigene Erkennung am Server (Kosten/Datenschutz – Dean entscheiden lassen). Testseite `/mikrotest` (`pages/MicTest.jsx`,
   Text nur Deutsch, Link bei den Mikro-Einstellungen).
 - **Sprache Nachfrage + Lernen:** nur mit Zahl und plausiblen Kandidaten (`ambiguous` aus `parseVoiceLog`), Prüfen-Ansicht

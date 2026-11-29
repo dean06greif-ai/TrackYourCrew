@@ -736,7 +736,6 @@ const t = {
   "voice.none": "Ninguno",
   "voice.nothing": "No he entendido nada. Di ejercicio y número, p. ej. «30 dominadas».",
   "voice.stop": "Listo",
-  "voice.tapAgain": "El micro vuelve a estar listo: tócalo otra vez.",
   "voice.undo": "Deshacer",
   "voice.undone": "Deshecho",
   "voice.unknown": "Sin asignar: {text}",
