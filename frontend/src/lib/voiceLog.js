@@ -262,9 +262,74 @@ function namedIn(segment, ex) {
   return false;
 }
 
+// ── „Übung 1“, „zweite Übung“, „Übung Rot“, „die rote Übung“ (Dean 2026-11-29) ──
+// Nummer = Reihenfolge in den Einstellungen (Übungen und Aktivitäten je für sich gezählt).
+const EX_WORD = "(?:ubung|uebung|exercise|ejercicio|exercice|aktivitat|activity|actividad|activite)";
+const ACT_WORD = /^(aktivitat|activity|actividad|activite)/;
+const ORDINALS = [
+  /^(erste[nrs]?|first|1st|primer[oa]?|premiere?)$/, /^(zweite[nrs]?|second|2nd|segund[oa]|deuxieme)$/,
+  /^(dritte[nrs]?|third|3rd|tercer[oa]?|troisieme)$/, /^(vierte[nrs]?|fourth|4th|cuart[oa]|quatrieme)$/,
+  /^(funfte[nrs]?|fifth|5th|quint[oa]|cinquieme)$/, /^(sechste[nrs]?|sixth|6th|sext[oa]|sixieme)$/,
+  /^(siebte[nrs]?|seventh|7th|septim[oa]|septieme)$/,
+];
+// Farbwörter -> Farben der Palette (Reihenfolge = Vorzug, falls mehrere passen)
+const COLOR_WORDS = [
+  { re: /^(rot|rote[nrs]?|red|roj[oa]|rouge)$/, colors: ["#FF3B30"] },
+  { re: /^(gelb|gelbe[nrs]?|yellow|amarill[oa]|jaune|lime|limette|neongelb|neon)$/, colors: ["#CCFF00"] },
+  { re: /^(grun|grune[nrs]?|green|verde|vert|verte)$/, colors: ["#22FF77", "#CCFF00"] },
+  { re: /^(blau|blaue[nrs]?|blue|azul|bleue?|turkis|turkise[nrs]?|cyan|turquoise|hellblau)$/, colors: ["#00F0FF"] },
+  { re: /^(orange|orangene[nrs]?|naranja)$/, colors: ["#FF8800"] },
+  { re: /^(lila|violett|violette[nrs]?|purple|violet|morad[oa])$/, colors: ["#A855F7"] },
+  { re: /^(pink|pinke[nrs]?|rosa|rose|magenta)$/, colors: ["#FF1493"] },
+];
+// -> { ex (oder null, wenn es die Nummer/Farbe nicht gibt), rest (Satz ohne die Angabe) } oder null
+function explicitRef(segment, exercises) {
+  const words = segment.split(/\s+/).filter(Boolean);
+  const isEx = (w) => new RegExp(`^${EX_WORD}(e|en|s)?$`).test(w || "");
+  const listFor = (w) => exercises.filter((e) => (e.type === "activity") === ACT_WORD.test(w));
+  for (let i = 0; i < words.length; i++) {
+    if (!isEx(words[i])) continue;
+    const list = listFor(words[i]);
+    let j = i + 1;
+    if (/^(nummer|number|numero|nr\.?|no)$/.test(words[j] || "")) j += 1;
+    const cut = (from, to) => [...words.slice(0, from), ...words.slice(to + 1)].join(" ");
+    const after = words[j] || "";
+    const byColor = (c) => c.colors.map((hex) => exercises.find((e) => String(e.color || "").toUpperCase() === hex)).find(Boolean) || null;
+    // Erst was davor steht („die erste Übung 3 km“, „die rote Übung 5“): dann ist die Zahl danach die Menge
+    const ord = ORDINALS.findIndex((re) => re.test(words[i - 1] || ""));
+    if (ord >= 0) return { ex: list[ord] || null, rest: cut(i - 1, i) };
+    const beforeColor = COLOR_WORDS.find((c) => c.re.test(words[i - 1] || ""));
+    if (beforeColor) return { ex: byColor(beforeColor), rest: cut(i - 1, i) };
+    // „Übung 2“ (nur 1–7, sonst ist die Zahl eine Menge), „Übung Rot“
+    if (/^[1-7]$/.test(after)) return { ex: list[Number(after) - 1] || null, rest: cut(i, j) };
+    const afterColor = COLOR_WORDS.find((c) => c.re.test(after));
+    if (afterColor) return { ex: byColor(afterColor), rest: cut(i, j) };
+  }
+  return null;
+}
+
+// Teilwörter: „200 Züge“ -> Klimmzüge, „Stütze“ -> Liegestütze. Nur gegen die eigenen Übungen,
+// mindestens 4 Zeichen, Wortanfang oder -ende, und nur wenn genau eine Übung passt.
+function partialExercise(toks, exercises) {
+  const words = toks.map((t) => normalizeName(t)).filter((w, i) => w.length >= 4 && !NOT_NAME.test(toks[i]) && !spokenUnit(toks[i]));
+  const hits = new Set();
+  for (const w of words) {
+    for (const e of exercises) {
+      const n = normalizeName(e.name);
+      if (n.length > w.length && w.length >= n.length * 0.4 && (n.endsWith(w) || n.startsWith(w))) hits.add(e);
+    }
+  }
+  return hits.size === 1 ? [...hits][0] : null;
+}
+
 // Eine Übung des Nutzers zu einer Art/einem Namen finden
 function findExercise(segment, toks, exercises) {
   const ns = normalizeName(segment);
+  // 0) Zusammengesetzte Übung: „Handstand … Liegestütze“ ist HSPU, nie normale Liegestütze
+  if (detectExerciseKind(segment) === "hspu") {
+    const hs = exercises.filter((e) => detectExerciseKind(e.name) === "hspu");
+    return hs.find((e) => !e.variant) || hs[0] || null;
+  }
   // 1) eigener Name (z. B. „Kniebeugen“, „Plank“)
   const byName = exercises.filter((e) => {
     const n = normalizeName(e.name);
@@ -278,8 +343,8 @@ function findExercise(segment, toks, exercises) {
     const byKind = exercises.filter((e) => detectExerciseKind(e.name) === kind);
     if (byKind.length >= 1) return byKind.find((e) => !e.variant) || byKind[0];
   }
-  // 3) unscharf: klingt fast wie eine der EIGENEN Übungen („Liege Stützen“, „Klim Züge“)
-  return fuzzyExercise(toks, exercises);
+  // 3) Teilwort („Züge“), 4) unscharf: klingt fast wie eine der EIGENEN Übungen („Klim Züge“)
+  return partialExercise(toks, exercises) || fuzzyExercise(toks, exercises);
 }
 
 // ── Unscharfe Zuordnung (Dean 2026-11-26) ───────────────────────────────
@@ -326,7 +391,9 @@ function fuzzyExercise(toks, exercises) {
 
 // Für das Dashboard-Mikro: welche der Übungen wird im Satz genannt? (oder null)
 export function findSpokenExercise(text, exercises) {
-  const seg = strip(text);
+  const seg = wordsToDigits(text); // „Übung eins“ -> „ubung 1“
+  const ref = explicitRef(seg, exercises);
+  if (ref) return ref.ex;
   return findExercise(seg, seg.split(/\s+/).filter(Boolean), exercises);
 }
 
@@ -358,13 +425,15 @@ export function parseVoiceLog(text, exercises, today = 0) {
   const items = [];
   const unknown = [];
   for (const seg of segments) {
-    const toks = seg.split(/\s+/);
+    const ref = explicitRef(seg, exercises);
+    if (ref && !ref.ex) { unknown.push(seg); continue; } // „Übung 6“ / „Übung Lila“ gibt es nicht
+    const toks = (ref ? ref.rest : seg).split(/\s+/).filter(Boolean);
     const numIdx = toks.findIndex((t) => /^\d+(\.\d+)?$/.test(t));
     // Aktivität (z. B. „heute war ich im Gym“): keine Zahl nötig, der Tag gilt als erledigt.
     // Passt auch eine Übung: die mit ihrem Namen genannte gewinnt, sonst mit Zahl die Übung
     // (Dean 2026-11-27: „10 Klimmzüge“ ging an die Aktivität „Pull“, weil beides Art „Klimmzug“ ist)
-    let actEx = findExercise(seg, toks, exercises.filter((e) => e.type === "activity"));
-    if (actEx) {
+    let actEx = ref ? (ref.ex.type === "activity" ? ref.ex : null) : findExercise(seg, toks, exercises.filter((e) => e.type === "activity"));
+    if (actEx && !ref) {
       const exHit = findExercise(seg, toks, exercises.filter((e) => e.type !== "activity"));
       if (exHit) {
         // Zahl + passende Einheit (z. B. „5 km“ zur Übung in km) -> immer die Übung
@@ -384,8 +453,9 @@ export function parseVoiceLog(text, exercises, today = 0) {
     let amount = none ? 0 : Number(toks[numIdx]);
     // Einheit direkt hinter der Zahl (oder irgendwo im Satzteil)
     const su = spokenUnit(toks[numIdx + 1] || "") || toks.map(spokenUnit).find(Boolean) || null;
-    let ex = findExercise(seg, toks, exercises.filter((e) => e.type !== "activity"));
-    if (!ex && su) {
+    let ex = ref ? ref.ex : findExercise(seg, toks, exercises.filter((e) => e.type !== "activity"));
+    // Zusammengesetzt erkannt, aber keine solche Übung -> nicht über die Einheit raten
+    if (!ex && su && detectExerciseKind(seg) !== "hspu") {
       const fitting = exercises.filter((e) => e.type !== "activity" && (parseUnit(e.unit) || {}).kind === su.kind);
       if (fitting.length === 1) ex = fitting[0];
     }

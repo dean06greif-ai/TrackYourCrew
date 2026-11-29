@@ -1,4 +1,4 @@
-import { parseVoiceLog, wordsToDigits, isDone, spokenDigits } from "./voiceLog";
+import { parseVoiceLog, wordsToDigits, isDone, spokenDigits, findSpokenExercise } from "./voiceLog";
 
 const EX = [
   { key: "lauf", name: "Lauf", unit: "km" },
@@ -249,4 +249,69 @@ describe("Übung schlägt gleichartige Aktivität – alle üblichen Paare (Dean
     expect(parseVoiceLog(exSay, list, 2).items.map((i) => i.key)).toEqual(["ex"]);
     expect(parseVoiceLog(actSay, list, 2).items.map((i) => i.key)).toEqual(["act"]);
   });
+});
+
+describe("smarte Zuordnung (Dean 2026-11-29)", () => {
+  const L = [
+    { key: "lauf", name: "Lauf", unit: "km", color: "#CCFF00" },
+    { key: "push", name: "Liegestütze", unit: "", color: "#FF3B30" },
+    { key: "pull", name: "Klimmzüge", unit: "", color: "#00F0FF" },
+    { key: "hspu", name: "HSPU", unit: "", color: "#FF8800" },
+    { key: "gym", name: "Gym", unit: "×", type: "activity", color: "#A855F7" },
+  ];
+  const one = (s, list = L) => parseVoiceLog(s, list, 2).items.map((i) => [i.key, i.amount]);
+
+  test.each([
+    ["ich habe heute 200 Züge gemacht", "pull", 200],
+    ["30 Stütze", "push", 30],
+    ["10 HSPU", "hspu", 10],
+    ["10 Handstandpushups", "hspu", 10],
+    ["10 Handstand Liegestütze", "hspu", 10],
+    ["ich habe im Handstand 200 Liegestütze gemacht", "hspu", 200],
+    ["200 Liegestütze im Handstand", "hspu", 200],
+    ["Übung 1 5 km", "lauf", 5],
+    ["Übung zwei 40", "push", 40],
+    ["Übung Nummer 3 12", "pull", 12],
+    ["die erste Übung 3 km", "lauf", 3],
+    ["5 mal Übung Rot", "push", 5],
+    ["die blaue Übung 8", "pull", 8],
+    ["exercise two 15", "push", 15],
+    ["red exercise 9", "push", 9],
+    ["20 ejercicio rojo", "push", 20],
+    ["exercice orange 4", "hspu", 4],
+    ["heute 20 Liegestütze", "push", 20],
+  ])("%s", (say, key, n) => expect(one(say)).toEqual([[key, n]]));
+
+  test("Aktivität per Nummer und Farbe", () => {
+    expect(one("heute Aktivität 1")).toEqual([["gym", 1]]);
+    expect(one("heute die lila Aktivität")).toEqual([["gym", 1]]);
+  });
+
+  test("ohne passende Übung wird nichts geraten", () => {
+    const ohneHspu = L.filter((e) => e.key !== "hspu");
+    expect(one("10 Handstand Liegestütze", ohneHspu)).toEqual([]);
+    expect(one("im Handstand 200 Liegestütze", ohneHspu)).toEqual([]);
+    expect(one("5 mal Übung 6")).toEqual([]);
+    expect(one("5 mal Übung pink")).toEqual([]);
+    // zwei Übungen passen zum Teilwort -> nicht raten
+    expect(one("10 Züge", [...L, { key: "lat", name: "Latzüge", unit: "" }])).toEqual([]);
+  });
+
+  test("Stoppuhr: Übung per Nummer/Farbe", () => {
+    expect(findSpokenExercise("starte die Stoppuhr für Übung eins", L)?.key).toBe("lauf");
+    expect(findSpokenExercise("Stoppuhr für die rote Übung", L)?.key).toBe("push");
+  });
+});
+
+describe("Nummer davor gewinnt (Dean 2026-11-29)", () => {
+  const L = [
+    { key: "a", name: "Lauf", unit: "km", color: "#CCFF00" },
+    { key: "b", name: "Liegestütze", unit: "", color: "#FF3B30" },
+    { key: "c", name: "Klimmzüge", unit: "", color: "#00F0FF" },
+  ];
+  test.each([
+    ["die rote Übung 5", "b", 5],
+    ["the first exercise 2 km", "a", 2],
+    ["dritte Übung 3", "c", 3],
+  ])("%s", (say, key, n) => expect(parseVoiceLog(say, L, 2).items.map((i) => [i.key, i.amount])).toEqual([[key, n]]));
 });
