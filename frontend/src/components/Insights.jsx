@@ -8,6 +8,7 @@ import { exerciseLabel } from "../lib/exercises";
 import HistoryChart from "./HistoryChart";
 import { ChallengeHistory } from "./Challenges";
 import { detectExerciseKind } from "../lib/exercises";
+import { activityStats } from "../lib/activities";
 
 export default function Insights({ open, onClose, meId }) {
   const { t } = useI18n();
@@ -107,6 +108,15 @@ export default function Insights({ open, onClose, meId }) {
                   {data.exercises.filter((ex) => ex.type !== "activity").map((ex) => (
                     <ExerciseInsight key={ex.key} ex={ex} hasDays={data.weeks_tracked > 0} pct={(ex.variant || "").trim() ? null : pct[detectExerciseKind(ex.name)]} />
                   ))}
+                  {/* Aktivitäten (Dean 2026-11-28): an welchen Tagen am häufigsten, wie oft, Wochen geschafft */}
+                  {data.exercises.some((ex) => ex.type === "activity") && (
+                    <>
+                      {data.exercises.some((ex) => ex.type !== "activity") && (
+                        <p className="text-[10px] uppercase tracking-[0.3em] text-ink-3 pt-2">{t("settings.tabActivities")}</p>
+                      )}
+                      {data.exercises.filter((ex) => ex.type === "activity").map((ex) => <ActivityInsight key={ex.key} ex={ex} />)}
+                    </>
+                  )}
                 </>
               )}
               {/* Challenges-Historie (Plan 12e) */}
@@ -304,6 +314,61 @@ function ExerciseInsight({ ex, hasDays = true, pct = null }) {
         <p className="text-[10px] text-ink-3 mt-2">{t("insights.consistencyHint")}</p>
       </div>
       </>)}
+    </div>
+  );
+}
+
+function ActivityInsight({ ex }) {
+  const { t, locale } = useI18n();
+  const short = weekdayNames(locale, "short");
+  const full = weekdayNames(locale, "long");
+  const stats = activityStats(ex);
+  const max = Math.max(...stats.byDay, 1);
+  return (
+    <div className="border border-[#1A1A1A] bg-[#121212] p-5 space-y-4" data-testid={`insight-${ex.key}`}>
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 min-w-0" style={{ color: ex.color }}>
+          <ExerciseIcon icon={ex.icon} size={18} />
+          <h3 className="font-anton text-xl tracking-tight truncate">{exerciseLabel(ex)}</h3>
+        </div>
+        <p className="font-anton text-2xl shrink-0" style={{ color: ex.color }}>
+          {formatNumber(ex.avg_per_week || 0, locale, 1)}<span className="font-sans font-bold text-xs text-ink-3 ml-1">×/{t("common.weekShort")}</span>
+        </p>
+      </div>
+
+      {stats.topDays.length > 0 ? (
+        <div className="border border-[#CCFF00]/40 bg-[#CCFF00]/[0.05] px-3 py-2" data-testid={`top-day-${ex.key}`}>
+          <p className="text-[10px] uppercase tracking-widest text-[#CCFF00] mb-1 flex items-center gap-1.5"><Trophy size={11} weight="fill" /> {t("insights.mostOften")}</p>
+          <p className="font-anton text-base text-white leading-tight">{stats.topDays.map((d) => full[d]).join(" & ")}</p>
+          <p className="text-[10px] text-ink-2 mt-1">{t("insights.timesOfTotal", { n: max, of: stats.total })}</p>
+        </div>
+      ) : (
+        <p className="text-[10px] uppercase tracking-widest text-ink-3">{t("insights.noData")}</p>
+      )}
+
+      {/* Mo–So: wie oft an welchem Tag */}
+      <div className="grid grid-cols-7 gap-1.5 items-end h-24" aria-hidden="true">
+        {stats.byDay.map((n, d) => (
+          <div key={d} className="flex flex-col items-center justify-end h-full gap-1">
+            <span className="text-[10px] tabular-nums text-ink-2">{n || ""}</span>
+            <div className="w-full" style={{ height: n ? `${Math.max(8, (n / max) * 64)}px` : "2px", background: n ? ex.color : "#222", opacity: n && n < max ? 0.55 : 1 }} />
+            <span className={`text-[10px] uppercase ${stats.topDays.includes(d) ? "text-white" : "text-ink-3"}`}>{short[d]}</span>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-3 gap-2 text-center">
+        {[
+          [<>{stats.total}<span className="font-sans font-bold text-sm ml-0.5">×</span></>, t("insights.totalTimes")],
+          [`${stats.weeksMet}/${stats.weeksPast}`, t("archive.weeksDone")],
+          [String(stats.streak), t("insights.weeksInRow")],
+        ].map(([v, label]) => (
+          <div key={label} className="border border-[#1A1A1A] py-2 px-1">
+            <p className="font-anton text-lg leading-none">{v}</p>
+            <p className="text-[9px] uppercase tracking-widest text-ink-3 mt-1 leading-tight">{label}</p>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

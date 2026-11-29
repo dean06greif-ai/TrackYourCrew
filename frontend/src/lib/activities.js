@@ -40,3 +40,24 @@ export const EXERCISE_IDEAS = [
 export function doneDays(days, key) {
   return [0, 1, 2, 3, 4, 5, 6].filter((d) => Number(days?.[d]?.[key]) > 0);
 }
+
+// Auswertung einer Aktivität (aus /insights/me): Häufigkeit je Wochentag, Top-Tage, Wochen geschafft,
+// aktuelle Serie geschaffter Wochen (laufende Woche zählt erst, wenn geschafft; Pausen unterbrechen nicht).
+export function activityStats(ex) {
+  const byDay = Array.from({ length: 7 }, (_, d) => Math.round(Number(ex?.by_weekday?.[d]) || 0));
+  const total = byDay.reduce((a, n) => a + n, 0);
+  const max = Math.max(...byDay);
+  const topDays = max > 0 ? byDay.map((n, d) => (n === max ? d : -1)).filter((d) => d >= 0) : [];
+  const history = ex?.history || [];
+  const met = (h) => h.status === "completed" || (h.status === "current" && h.goal > 0 && h.value >= h.goal);
+  const weeksMet = history.filter(met).length;
+  const weeksPast = history.filter((h) => h.status === "completed" || h.status === "missed" || (h.status === "current" && met(h))).length;
+  let streak = 0;
+  for (let i = history.length - 1; i >= 0; i--) {
+    const h = history[i];
+    if (h.status === "paused" || (h.status === "current" && !met(h))) continue;
+    if (!met(h)) break;
+    streak += 1;
+  }
+  return { byDay, total, topDays, weeksMet, weeksPast, streak };
+}
