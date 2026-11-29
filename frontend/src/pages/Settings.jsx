@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useState, useRef, useMemo, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { ArrowLeft, Lightbulb, FloppyDisk, ArrowCounterClockwise, Lightning, Plus, Trash, X, Camera, User, Flame, Copy, Check, PencilSimple, DotsSixVertical, DotsThreeVertical, Pause, Play, FlagCheckered, CaretDown, ChatCircleText } from "@phosphor-icons/react";
 import { useAuth } from "../contexts/AuthContext";
 import { api, avatarSrc, shrinkImage } from "../lib/api";
@@ -1200,6 +1200,7 @@ export default function Settings() {
                 <div className="flex-1">
                   <p className="font-anton text-xl tracking-tight">{t("settings.mic")}</p>
                   <p className="text-xs text-ink-2 mt-1 leading-relaxed">{t("settings.micText")}</p>
+                  <Link to="/mikrotest" className="inline-block mt-2 text-[11px] uppercase tracking-widest text-ink-2 underline underline-offset-4 hover:text-[#CCFF00]" data-testid="mic-test-link">{t("settings.micTest")}</Link>
                 </div>
               </div>
             )}

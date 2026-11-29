@@ -159,7 +159,7 @@ export function wordsToDigits(text) {
 const HEARD_AS = {
   push: "push|pusch|puch|busch|bush|posch",
   pull: "pull|pul|puhl|poul|pool|paul|pohl|pol|bull|buhl|full",
-  leg: "leg|läg|lag|lek|lack|leck|lak",
+  leg: "leg|läg|lag|lek|lack|leck|lak|black|bleck|bleg",
   legs: "legs|läks|lags|leks|lecks|lex",
   upper: "upper|apper|aper",
   lower: "lower|loher|lowa",
@@ -199,6 +199,12 @@ export function fixHeardNames(text, exercises) {
     if (parts.length !== 1 || !HEARD_AS[l] || taken.has(l)) continue;
     out = replaceWords(out, `(?:${HEARD_AS[l]})[\\s-]*(?:${SESSION})`, name);
     if (ALONE[l]) out = replaceWords(out, ALONE[l], name);
+  }
+  // 3) Aufzählung („Push, Pool und Black Day“): steht schon ein Name da, zählen auch die mehrdeutigen
+  // Verhörer der anderen Übungen (Dean 2026-11-29)
+  const single = named.filter((x) => x.parts.length === 1 && HEARD_AS[x.parts[0].toLowerCase()]);
+  if (single.some((x) => new RegExp(`(?<![\\p{L}])${escapeRe(x.name)}(?![\\p{L}])`, "iu").test(out))) {
+    for (const { name, parts } of single) out = replaceWords(out, HEARD_AS[parts[0].toLowerCase()], name);
   }
   return out;
 }
@@ -557,6 +563,27 @@ function entriesFor(ex, { amount: raw, su, days, mode }) {
   return (mode === "set" ? days.slice(0, 1) : days).map((day) => ({ key: ex.key, amount, day, mode }));
 }
 export const resolveAmbiguous = (amb, ex) => entriesFor(ex, amb);
+// gleiche Art von Menge (Wiederholungen, Strecke, Zeit …)
+const sameKind = (a, b) => (parseUnit(a?.unit) || {}).kind === (parseUnit(b?.unit) || {}).kind;
+
+const NUMBER = /^\d+(\.\d+)?$/;
+// Die Kommas sind nach wordsToDigits weg: „10 Klimmzüge, 20 Liegestütze“ steht in einem Satzteil.
+// Nur trennen, wenn jeder Teil eine eigene Übung nennt – „5 km in 30 Minuten“ bleibt zusammen.
+function splitAmounts(seg, exercises) {
+  const toks = seg.split(/\s+/).filter(Boolean);
+  const nums = toks.map((t, i) => (NUMBER.test(t) ? i : -1)).filter((i) => i >= 0);
+  if (nums.length < 2) return [seg];
+  const list = exercises.filter((e) => e.type !== "activity");
+  const find = (part) => findExercise(part.join(" "), part, list);
+  // „Liegestütze 20 Klimmzüge 10“ (Name zuerst) wird hinter der Zahl getrennt, sonst davor
+  const nameFirst = !!find(toks.slice(0, nums[0]));
+  const cuts = nameFirst
+    ? nums.slice(0, -1).map((i) => i + (spokenUnit(toks[i + 1] || "") ? 2 : 1))
+    : nums.slice(1);
+  const parts = [0, ...cuts].map((from, i) => toks.slice(from, cuts[i] ?? toks.length));
+  const found = parts.map(find);
+  return found.every((ex, i) => ex && ex !== found[i - 1]) ? parts.map((p) => p.join(" ")) : [seg];
+}
 
 // Gelernte Verhörer (lib/voiceAlias) durch den Übungsnamen ersetzen
 function applyAliases(text, exercises, aliases) {
@@ -588,11 +615,18 @@ export function parseVoiceLog(spoken, exercises, today = 0, aliases = learnedAli
   const segments = joinDays(clean0)
     .split(/\s*(?:,|;|\bund\b|\band\b|\bdann\b|\bthen\b|\by\b|\bet\b|\bplus\b|\bausserdem\b)\s*/)
     .map((x) => x.trim())
-    .filter(Boolean);
+    .filter(Boolean)
+    // segDays: Tag vor der Aufzählung gilt auch für die abgetrennten Teile
+    .flatMap((x) => {
+      const segDays = daysIn(x.split(/\s+/), today);
+      return splitAmounts(x, exercises).map((seg) => ({ seg, segDays }));
+    });
   const items = [];
   const unknown = [];
   const ambiguous = [];
-  for (const seg of segments) {
+  const amounts = []; // Zahlen der Reihe nach (für Aufzählungen)
+  const bare = [];    // Namen ohne eigene Zahl
+  for (const { seg, segDays } of segments) {
     const ref = explicitRef(seg, exercises);
     if (ref && !ref.ex) { unknown.push(seg); continue; } // „Übung 6“ / „Übung Lila“ gibt es nicht
     const toks = (ref ? ref.rest : seg).split(/\s+/).filter(Boolean);
@@ -612,17 +646,25 @@ export function parseVoiceLog(spoken, exercises, today = 0, aliases = learnedAli
     }
     // Tage dieses Satzteils, sonst die des ganzen Satzes, sonst heute
     const own = daysIn(toks, today);
-    const named = own.mentioned ? own : globalDays;
+    const named = own.mentioned ? own : segDays.mentioned ? segDays : globalDays;
     const days = named.days.length ? named.days : [today]; // nur künftige Tage genannt -> wie bisher heute
     if (actEx) {
-      for (const day of days) {
-        if (!items.some((it) => it.key === actEx.key && it.day === day)) items.push({ key: actEx.key, amount: 1, day, mode: "add" });
+      // Aufzählung ohne „und“ („Push Pull Leg“): alle genannten Aktivitäten
+      const all = [actEx, ...exercises.filter((e) => e.type === "activity" && e !== actEx && namedIn(seg, e))];
+      for (const a of all) for (const day of days) {
+        if (!items.some((it) => it.key === a.key && it.day === day)) items.push({ key: a.key, amount: 1, day, mode: "add" });
       }
       continue;
     }
     // „keine Liegestütze“ ohne Zahl im Satzteil = 0
     const none = numIdx < 0 && NONE.test(seg);
-    if (numIdx < 0 && !none) continue;
+    if (numIdx < 0 && !none) {
+      // „10 Klimmzüge, Liegestütze und HSPU“: Name ohne Zahl -> Zahl aus der Aufzählung
+      const named2 = exercises.filter((e) => e.type !== "activity" && namedIn(seg, e));
+      const one = named2.length ? named2 : [ref?.ex || findExercise(seg, toks, exercises.filter((e) => e.type !== "activity"))].filter(Boolean);
+      if (one.length) bare.push({ at: amounts.length, list: one, own: daysIn(toks, today) });
+      continue;
+    }
     let amount = none ? 0 : Number(toks[numIdx]);
     // Einheit direkt hinter der Zahl (oder irgendwo im Satzteil)
     const su = spokenUnit(toks[numIdx + 1] || "") || toks.map(spokenUnit).find(Boolean) || null;
@@ -648,10 +690,26 @@ export function parseVoiceLog(spoken, exercises, today = 0, aliases = learnedAli
       else unknown.push(seg);
       continue;
     }
-    for (const entry of entriesFor(ex, { amount, su, days, mode })) {
+    // weitere im selben Teil genannte Übungen („10 Klimmzüge Liegestütze“) bekommen dieselbe Zahl
+    const oneNumber = toks.filter((t) => NUMBER.test(t)).length === 1;
+    const also = oneNumber ? exercises.filter((e) => e !== ex && e.type !== "activity" && namedIn(seg, e) && namedIn(seg, ex) && sameKind(e, ex)) : [];
+    amounts.push({ amount, su, days, mode, kindOf: ex });
+    for (const entry of [ex, ...also].flatMap((e) => entriesFor(e, { amount, su, days, mode }))) {
       const prev = items.find((it) => it.key === entry.key && it.day === entry.day && it.mode === entry.mode);
       if (!prev) items.push(entry);
       else if (entry.amount > 0) prev.amount += entry.amount;
+    }
+  }
+  // Aufzählung auflösen: Zahl davor, sonst danach – nur bei gleicher Art (Wiederholungen nicht auf km)
+  for (const b of bare) {
+    const src = amounts[b.at - 1] || amounts[b.at];
+    if (!src) continue;
+    for (const e of b.list) {
+      if (!sameKind(e, src.kindOf)) continue;
+      const days = b.own.mentioned && b.own.days.length ? b.own.days : src.days;
+      for (const entry of entriesFor(e, { ...src, days })) {
+        if (!items.some((it) => it.key === entry.key && it.day === entry.day)) items.push(entry);
+      }
     }
   }
   return { items, unknown, ambiguous, done };

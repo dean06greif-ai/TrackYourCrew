@@ -11,6 +11,7 @@ const Settings = lazy(() => import("./pages/Settings"));
 import JoinPage from "./pages/JoinPage";
 import { startUsage, setPage } from "./lib/usage";
 const Legal = lazy(() => import("./pages/Legal"));
+const MicTest = lazy(() => import("./pages/MicTest"));
 
 // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
 
@@ -63,6 +64,8 @@ function AppRouter() {
       {/* Impressum/Datenschutz: immer sofort erreichbar, ohne Login und ohne auf den Server zu warten */}
       <Route path="/impressum" element={<Suspense fallback={null}><Legal page="imprint" /></Suspense>} />
       <Route path="/datenschutz" element={<Suspense fallback={null}><Legal page="privacy" /></Suspense>} />
+      {/* Fehlersuche Mikrofon (iPhone-Web-App), ohne Login */}
+      <Route path="/mikrotest" element={<Suspense fallback={null}><MicTest /></Suspense>} />
       <Route path="*" element={<AuthGate>
       <Routes>
         <Route path="/" element={<PublicOnly><Login /></PublicOnly>} />

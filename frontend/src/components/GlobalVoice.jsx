@@ -12,7 +12,7 @@ import { parseVoiceLog, findSpokenExercise, pickTranscript } from "../lib/voiceL
 import { isActivity } from "../lib/activities";
 import { toast } from "sonner";
 import {
-  useVoiceChannel, useSilenceTimeout, useGlobalVoice, setGlobalVoice, cleanSpeech, routeStopwatch, SW_EVENT, kickVoice, VOICE_STUCK_EVENT } from "../lib/voiceHub";
+  useVoiceChannel, useSilenceTimeout, useGlobalVoice, setGlobalVoice, cleanSpeech, routeStopwatch, SW_EVENT, kickVoice } from "../lib/voiceHub";
 
 const GLOBAL_TIMEOUT_MS = 10000;
 const QUIET_MS = 900;
@@ -63,16 +63,6 @@ export function useGlobalVoiceRouter({ exercises, todayIdx, formOpen, panelOpen,
   const props = useRef({});
   props.current = { exercises, todayIdx, formOpen, openForm, onItems, onHeard, onAsk };
   const off = () => setGlobalVoice(false);
-  // Safari-Web-App hört nichts mehr: mit einem Tipp neu laden (danach geht es wieder)
-  useEffect(() => {
-    const h = () => toast(t("voice.stuck"), {
-      id: "voice-stuck", duration: 12000,
-      action: { label: t("voice.reload"), onClick: () => window.location.reload() },
-      actionButtonStyle: { background: "#CCFF00", color: "#0A0A0A", borderRadius: 0, fontWeight: 700, fontSize: 11, textTransform: "uppercase" },
-    });
-    window.addEventListener(VOICE_STUCK_EVENT, h);
-    return () => window.removeEventListener(VOICE_STUCK_EVENT, h);
-  }, [t]);
   const bump = useSilenceTimeout(on && !panelOpen, GLOBAL_TIMEOUT_MS, off);
   useEffect(() => {
     if (on) return undefined;

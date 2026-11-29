@@ -53,9 +53,12 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
   (nur Namen aus `usage.EVENTS`/`PAGES`, `db.usage` je Woche+Nutzer, 12 Monate), `backend/usage.py` schickt Montag 0:00 Berlin
   den Bericht der Vorwoche per Telegram (Schleife bei gesetztem TELEGRAM_*, sonst `POST /api/cron/weekly-report`).
 - **Verhörer (de):** `HEARD_AS`/`SESSION` in voiceLog.js (auch einteilige Namen wie „Pull“, „Leg“), `pickTranscript` wählt den
-  besten der 3 Browser-Vorschläge. Safari-Web-App „taub“: stop() statt abort(), sonst Hinweis „Neu laden“ (`tyc:voice-stuck`).
+  besten der 3 Browser-Vorschläge. Safari-Web-App „taub“ ist **ungelöst** (Neuladen hilft nicht): Testseite `/mikrotest` (`pages/MicTest.jsx`,
+  Text nur Deutsch, Link bei den Mikro-Einstellungen) – erst Deans Protokoll abwarten, nicht weiter raten.
 - **Sprache Nachfrage + Lernen:** nur mit Zahl und plausiblen Kandidaten (`ambiguous` aus `parseVoiceLog`), Prüfen-Ansicht
   fragt „welche Übung?“; nach 2× gleicher Wahl gemerkt (`lib/voiceAlias.js`, localStorage `tyc_voice_alias`).
+- **Sprache Aufzählungen:** „10 Klimmzüge, Liegestütze und HSPU“ (Zahl gilt für alle gleicher Art), mehrere Zahlen ohne „und“
+  trennt `splitAmounts`; mehrere Aktivitäten in einem Satz („Push Pull und Leg Day“).
 - **Sprache Tage:** Tageslisten („Freitag und Sonntag“), „jeden Tag“, Bereiche, „außer …“ (`daysIn`, nur bis heute; Menge je Tag).
 - **Sprache smart (2026-11-29):** Teilwörter („Züge“ -> Klimmzüge, nur wenn eindeutig), „Handstand … Liegestütze“ = HSPU (ohne
   HSPU nichts raten), „Übung 2“/„erste Übung“/„rote Übung“/„Übung Rot“ (4 Sprachen, Nummer = Reihenfolge in den Einstellungen).
