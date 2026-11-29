@@ -658,7 +658,7 @@ const t = {
   "sw.err.audio-capture": "Kein Mikrofon gefunden.",
   "sw.err.generic": "Spracherkennung funktioniert gerade nicht.",
   "sw.err.insecure": "Mikrofon geht nur über https (oder localhost am PC) – über eine 192.168…-Adresse blockt der Browser es.",
-  "sw.err.ios-once": "Am iPhone hört das Mikro in der Home-Bildschirm-App nur einmal pro Start (Fehler von iOS). App ganz schließen und neu öffnen – oder trackyourcrew.de in Safari nutzen.",
+  "sw.err.ios-once": "Das Mikro hört nichts? Am iPhone klappt es gerade nur beim ersten Einschalten (Fehler von iOS). App bzw. Tab ganz schließen und neu öffnen.",
   "sw.err.language-not-supported": "Diese Sprache wird von der Spracherkennung nicht unterstützt.",
   "sw.err.network": "Die Spracherkennung klappt in diesem Browser nicht. In Chrome (Android/PC) oder Safari (iPhone) geht sie.",
   "sw.err.not-allowed": "Mikrofon ist für diese Seite gesperrt. Erlaube es über das Schloss- bzw. „aA“-Symbol in der Adresszeile.",

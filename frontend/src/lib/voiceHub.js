@@ -56,7 +56,8 @@ const SAFARI_QUIET_MS = 900;
 // egal ob Dauer- oder Ein-Satz-Betrieb, angetippt oder von selbst, auch mit stummer Tonspur davor
 // (bekannter iOS-Fehler, Deans Tests auf /mikrotest, 2026-11-29). Darum: die eine Runde hört dauerhaft zu,
 // danach kein tauber Neustart, und hört eine spätere Runde 6 s lang nichts, kommt ein klarer Hinweis.
-const iosWebApp = () => APPLE && navigator.standalone === true;
+// Dean 2026-11-29: bei ihm in JEDEM iPhone-Browser so (Safari, Chrome, Google-App), nicht nur in der Web-App
+const iosWebApp = () => APPLE && (navigator.standalone === true || navigator.maxTouchPoints > 1);
 let spent = false;       // Web-App: in diesem App-Start schon etwas gehört (damit ist die Erkennung verbraucht)
 let restarted = false;   // läuft gerade eine von selbst (ohne Antippen) gestartete Erkennung?
 let onceTimer = 0;

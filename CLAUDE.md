@@ -53,7 +53,7 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
   (nur Namen aus `usage.EVENTS`/`PAGES`, `db.usage` je Woche+Nutzer, 12 Monate), `backend/usage.py` schickt Montag 0:00 Berlin
   den Bericht der Vorwoche per Telegram (Schleife bei gesetztem TELEGRAM_*, sonst `POST /api/cron/weekly-report`).
 - **Verhörer (de):** `HEARD_AS`/`SESSION` in voiceLog.js (auch einteilige Namen wie „Pull“, „Leg“), `pickTranscript` wählt den
-  besten der 3 Browser-Vorschläge. iPhone-Home-Bildschirm-App: Erkennung hört nur EINMAL pro App-Start (iOS-Fehler, WebKit 225298; Deans Tests
+  besten der 3 Browser-Vorschläge. iPhone (bei Dean jeder Browser + Home-Bildschirm-App): Erkennung hört nur EINMAL pro App-Start (iOS-Fehler, WebKit 225298; Deans Tests
   2026-11-29, Trick mit stummer Tonspur hilft nicht). `iosWebApp`/`spent` in voiceHub.js: kein tauber Neustart, später Hinweis `sw.err.ios-once`.
   Echte Lösung nur über eigene Erkennung am Server (Kosten/Datenschutz – Dean entscheiden lassen). Testseite `/mikrotest` (`pages/MicTest.jsx`,
   Text nur Deutsch, Link bei den Mikro-Einstellungen).

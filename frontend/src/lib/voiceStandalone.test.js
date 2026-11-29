@@ -10,10 +10,10 @@ class FakeRec {
 }
 const say = (r, text) => r.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: text }], { isFinal: true })] });
 
-async function hub({ vendor, standalone }) {
+async function hub({ vendor, standalone, maxTouchPoints = 0 }) {
   made.length = 0;
   vi.resetModules();
-  vi.stubGlobal("navigator", { vendor, standalone, mediaDevices: { getUserMedia: async () => ({ getTracks: () => [] }) } });
+  vi.stubGlobal("navigator", { vendor, standalone, maxTouchPoints, mediaDevices: { getUserMedia: async () => ({ getTracks: () => [] }) } });
   vi.stubGlobal("window", { SpeechRecognition: FakeRec, isSecureContext: true, setTimeout, clearTimeout, dispatchEvent: () => {} });
   return import("./voiceHub");
 }
@@ -57,7 +57,18 @@ describe("Erkennung in der Web-App am iPhone", () => {
     expect(errors).toEqual([]);
   });
 
-  it("normales Safari startet nach dem Satz weiter neu", async () => {
+  it("gilt auch im iPhone-Browser (nicht nur Home-Bildschirm-App)", async () => {
+    const { joinVoice } = await hub({ vendor: "Apple Computer, Inc.", standalone: false, maxTouchPoints: 5 });
+    const errors = [];
+    joinVoice({ onError: (c) => errors.push(c) }, "de");
+    say(made[0], "zehn Liegestütze");
+    made[0].onend();
+    vi.advanceTimersByTime(300);
+    expect(made).toHaveLength(1);
+    expect(errors).toEqual(["stopped"]);
+  });
+
+  it("Safari am Mac startet nach dem Satz weiter neu", async () => {
     const { joinVoice } = await hub({ vendor: "Apple Computer, Inc.", standalone: false });
     joinVoice({}, "de");
     await vi.advanceTimersByTimeAsync(0);

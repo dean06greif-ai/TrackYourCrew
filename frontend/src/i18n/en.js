@@ -658,7 +658,7 @@ const t = {
   "sw.err.audio-capture": "No microphone found.",
   "sw.err.generic": "Speech recognition isn't working right now.",
   "sw.err.insecure": "The microphone only works over https (or localhost) – browsers block it on 192.168… addresses.",
-  "sw.err.ios-once": "On iPhone, the mic only works once per launch in the Home Screen app (an iOS bug). Fully close and reopen the app – or use trackyourcrew.de in Safari.",
+  "sw.err.ios-once": "Mic not hearing anything? On iPhone it currently only works the first time you turn it on (an iOS bug). Fully close the app or tab and reopen it.",
   "sw.err.language-not-supported": "This language isn't supported by speech recognition.",
   "sw.err.network": "Speech recognition doesn't work in this browser. It works in Chrome (Android/PC) or Safari (iPhone).",
   "sw.err.not-allowed": "The microphone is blocked for this site. Allow it via the lock or “aA” icon in the address bar.",
