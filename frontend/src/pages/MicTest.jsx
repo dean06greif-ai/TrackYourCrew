@@ -42,7 +42,7 @@ export default function MicTest() {
 
   // muss direkt im Antippen starten (Safari)
   // rounds > 1: nach dem Ende von selbst (ohne Antippen) neu starten – genau wie die App (Test 5)
-  const recognise = (title, { continuous, recording, rounds = 1 }) => {
+  const recognise = (title, { continuous, recording, rounds = 1, unlock = false }) => {
     begin(title);
     const Rec = SR();
     if (!Rec) { log("keine Spracherkennung"); finish(); return; }
@@ -62,7 +62,7 @@ export default function MicTest() {
             else log(`${tag}${name}`);
             if (name !== "end") return;
             window.clearTimeout(timer);
-            if (round < rounds) { window.setTimeout(() => run(round + 1), 250); return; }
+            if (round < rounds) { window.setTimeout(() => go(round + 1), 250); return; }
             if (navigator.audioSession) navigator.audioSession.type = "auto";
             finish();
           };
@@ -76,7 +76,18 @@ export default function MicTest() {
         finish();
       }
     };
-    run(1);
+    // Test 6: vor jedem Start kurz eine stumme Tonspur abspielen + anhalten, dann erst die Erkennung
+    const go = (round) => {
+      if (!unlock) { run(round); return; }
+      const a = new Audio("/sounds/silence.mp3");
+      let done = false;
+      const next = () => { if (done) return; done = true; a.pause(); a.src = ""; run(round); };
+      // erst anhalten, wenn sie wirklich spielt (sonst bricht das Laden ab); spätestens nach 1,5 s weiter
+      a.play().then(() => { log(`[${round}] stumme Tonspur läuft`); window.setTimeout(next, 300); },
+        (e) => { log(`[${round}] Tonspur ging nicht: ${e.name}`); next(); });
+      window.setTimeout(next, 1500);
+    };
+    go(1);
   };
 
   // Kommt überhaupt Ton an? (ohne Spracherkennung)
@@ -126,6 +137,7 @@ export default function MicTest() {
           <button type="button" className={btn} disabled={busy} onClick={() => recognise("3 · Aufnahme-Modus", { continuous: true, recording: true })}>3 · Aufnahme-Modus</button>
           <button type="button" className={btn} disabled={busy} data-testid="mic-test-4" onClick={level}>4 · Pegel</button>
           <button type="button" className={`${btn} col-span-2`} disabled={busy} data-testid="mic-test-5" onClick={() => recognise("5 · Zwei Sätze (wie die App)", { continuous: false, recording: false, rounds: 2 })}>5 · Zwei Sätze (wie die App)</button>
+          <button type="button" className={`${btn} col-span-2`} disabled={busy} data-testid="mic-test-6" onClick={() => recognise("6 · Zwei Sätze mit Trick", { continuous: false, recording: false, rounds: 2, unlock: true })}>6 · Zwei Sätze mit Trick</button>
         </div>
         <button type="button" onClick={copy} className="w-full bg-[#CCFF00] text-black font-bold py-3 text-xs uppercase tracking-widest" data-testid="mic-test-copy">Kopieren</button>
         <pre className="text-[11px] leading-relaxed whitespace-pre-wrap break-words border border-[#222] bg-[#121212] p-3" data-testid="mic-test-log">{lines.join("\n")}</pre>
