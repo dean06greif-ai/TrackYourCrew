@@ -54,10 +54,11 @@ db = server.db
 DEMO_USERS = {
     # Login-Schlüssel bleiben (anton/mia/leo), angezeigt werden internationale Namen (Dean 2026-11-30: Werbebilder).
     # Faktoren >= 1 am Ende ergeben eine Serie (Streak), damit die Karten nicht überall „0“ zeigen.
-    "dean":  {"name": "Dean",  "handle": "DEAN1",  "start_weeks_ago": 8, "skill": [1.05, 1.1, 0.7, 1.0, 1.02, 1.0, 1.05, 1.1, 1.0]},
-    "anton": {"name": "Kai",   "handle": "KAI07",  "start_weeks_ago": 8, "skill": [1.0, 1.0, 1.1, 1.0, 1.05, 1.0, 1.0, 1.0, 1.0]},
-    "mia":   {"name": "Maya",  "handle": "MAYA22", "start_weeks_ago": 5, "skill": [1.2, 1.0, 0.6, 1.0, 1.1, 1.0]},
-    "leo":   {"name": "Noah",  "handle": "NOAH33", "start_weeks_ago": 2, "skill": [1.0, 1.0, 1.0]},
+    # base = Startwerte (Laufen km, Liegestütze, Klimmzüge): Fortgeschrittene statt Anfänger (Dean 2026-11-30)
+    "dean":  {"name": "Dean",  "handle": "DEAN1",  "start_weeks_ago": 8, "base": (18, 420, 70), "skill": [1.05, 1.1, 0.7, 1.0, 1.02, 1.0, 1.05, 1.1, 1.0]},
+    "anton": {"name": "Kai",   "handle": "KAI07",  "start_weeks_ago": 8, "base": (22, 500, 90), "skill": [1.0, 1.0, 1.1, 1.0, 1.05, 1.0, 1.0, 1.0, 1.0]},
+    "mia":   {"name": "Maya",  "handle": "MAYA22", "start_weeks_ago": 5, "base": (20, 460, 75), "skill": [1.2, 1.0, 0.6, 1.0, 1.1, 1.0]},
+    "leo":   {"name": "Noah",  "handle": "NOAH33", "start_weeks_ago": 2, "base": (15, 360, 60), "skill": [1.0, 1.0, 1.0]},
 }
 
 
@@ -79,7 +80,8 @@ async def seed():
         start = _monday_weeks_ago(spec["start_weeks_ago"])
         g = {
             "user_id": uid,
-            "exercises": [dict(e) for e in server.DEFAULT_EXERCISES],
+            "exercises": [dict(e, base_value=spec["base"][i]) if spec.get("base") and i < 3 else dict(e)
+                          for i, e in enumerate(server.DEFAULT_EXERCISES)],
             "boosts": [],
             "weekly_increase": server.BASE_INCREASE,
             "start_date": start.isoformat(),
