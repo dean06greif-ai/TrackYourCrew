@@ -252,6 +252,7 @@ export default function Login() {
         </div>
         <div className="absolute bottom-12 left-8 right-8 max-w-md">
           <p className="text-xs tracking-[0.3em] uppercase text-[#CCFF00] mb-4">
+            {/* Slogan bewusst in jeder Sprache Englisch (Dean 2026-11-30) */}
             {t("login.heroKicker")}
           </p>
           <h2 className="font-anton text-5xl lg:text-6xl leading-none tracking-tight mb-4 uppercase">
