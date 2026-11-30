@@ -1,4 +1,4 @@
-# Slideshow 1 – „A little more. Every week.“ (Englisch)
+# Slideshow 1 – „Push harder. Every single week.“ (Englisch)
 
 Erster TikTok-Beitrag (Fotomodus, 8 Bilder, 1080×1920): `slide-1.png` … `slide-8.png`.
 Botschaft: zuerst **wöchentliche Progression**, dann **mit der Crew**. Nichts versprechen, was die App nicht kann
@@ -6,7 +6,7 @@ Botschaft: zuerst **wöchentliche Progression**, dann **mit der Crew**. Nichts v
 Quelle: `slides.html` (Texte dort ändern, dann neu als Bilder speichern). Aufnahmen aus dem Testmodus (Demo-Nutzer
 Figur Jax als „du“, dazu Kai, Remy, Noah), App auf Englisch. Keine echten Namen in Werbebildern.
 
-1. A little more. Every week. (Hook, Kicker „The weekly progression tracker“)
+1. Push harder. Every single week. (Hook, Kicker „The weekly progression tracker“)
 2. Goals that grow with you
 3. Habits count too (Aktivitäten)
 4. Log it by voice
