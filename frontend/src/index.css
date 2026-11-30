@@ -132,3 +132,17 @@ body {
 .music-bar { animation: music-bar 0.9s ease-in-out infinite; height: 3px; }
 /* „Bewegung reduzieren“: trotzdem bewegen (winzige Anzeige), nur ruhiger */
 @media (prefers-reduced-motion: reduce) { .music-bar { animation-duration: 1.6s; } }
+
+/* Ablaufender Balken im Herausforderungs-Fenster (Dean 2026-11-30): wandernder Lichtschimmer + pulsierende Spitze */
+@keyframes rc-shimmer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+@keyframes rc-spark {
+  0%, 100% { opacity: 1; transform: translate(50%, -50%) scale(1); }
+  50% { opacity: 0.6; transform: translate(50%, -50%) scale(1.6); }
+}
+@keyframes rc-urgent {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}

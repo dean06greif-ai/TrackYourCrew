@@ -97,6 +97,8 @@ export default function ChallengeReadyCheck({ board, meId }) {
   const total = (c.accept_seconds || 60) * 1000;
   const pct = Math.max(0, Math.min(100, (left / total) * 100));
   const urgent = left < 10000;
+  // Farbton: 75 (Neon-Gelbgrün) bei vollem Balken -> 0 (Rot) am Ende
+  const barHue = Math.round(75 * Math.min(1, pct / 70));
   const Icon = c.kind === "team" ? UsersThree : Sword;
 
   const close = () => {
@@ -196,8 +198,31 @@ export default function ChallengeReadyCheck({ board, meId }) {
         {phase !== "accepted" && (
           <>
             {/* ablaufender Balken */}
-            <div className="h-1.5 bg-[#1A1A1A] overflow-hidden" data-testid="rc-bar">
-              <div className="h-full transition-[width] duration-100 ease-linear" style={{ width: `${pct}%`, background: urgent ? "#FF3B30" : "#CCFF00", boxShadow: urgent ? "0 0 12px #FF3B30" : "0 0 12px rgba(204,255,0,.6)" }} />
+            {/* Farbe wandert von Neon über Orange zu Rot, Lichtschimmer läuft durch, die Spitze glüht;
+                in den letzten 10 s pulsiert der Balken (Dean 2026-11-30: „cooler animieren“) */}
+            <div className="relative h-2.5 bg-[#141414] overflow-visible" data-testid="rc-bar">
+              <div
+                className="relative h-full transition-[width] duration-100 ease-linear overflow-hidden"
+                style={{
+                  width: `${pct}%`,
+                  background: `linear-gradient(90deg, hsl(${barHue} 100% 35%), hsl(${barHue} 100% 50%))`,
+                  boxShadow: `0 0 14px hsl(${barHue} 100% 50% / .7)`,
+                  animation: urgent ? "rc-urgent 0.5s ease-in-out infinite" : undefined,
+                }}
+              >
+                <span
+                  aria-hidden
+                  className="absolute inset-y-0 left-0 w-1/3"
+                  style={{ background: "linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent)", animation: `rc-shimmer ${urgent ? 0.7 : 1.6}s linear infinite` }}
+                />
+              </div>
+              {pct > 0 && (
+                <span
+                  aria-hidden
+                  className="absolute top-1/2 w-2.5 h-2.5 rounded-full bg-white pointer-events-none"
+                  style={{ left: `calc(${pct}% - ${pct > 97 ? 6 : 0}px)`, boxShadow: `0 0 10px 3px hsl(${barHue} 100% 60%)`, animation: "rc-spark 0.9s ease-in-out infinite", transition: "left 100ms linear" }}
+                />
+              )}
             </div>
             <div className="p-4 flex items-center gap-3">
               <button type="button" onClick={decline} disabled={phase !== "ask"}
