@@ -105,7 +105,7 @@ function Privacy() {
         "MongoDB, Inc. (USA) – Datenbank „MongoDB Atlas“.",
         "Google Ireland Ltd. / Google LLC – Anmeldung („Mit Google fortfahren“).",
         "Groq, Inc. (USA) – Umwandlung von Sprachaufnahmen in Text (nur Spracheingabe am iPhone).",
-        "ImprovMX – Weiterleitung von E-Mails an kontakt@trackyourcrew.de an das Postfach des Betreibers bei Google (Gmail).",
+        "ImprovMX – Weiterleitung von E-Mails an kontakt@trackyourcrew.de an das Postfach des Betreibers bei Google (Gmail); Brevo SAS (Frankreich) – Versand der Antworten von dieser Adresse.",
         "Telegram Messenger Inc. – Zustellung von Feedback, Fehlermeldungen und der wöchentlichen Nutzungsübersicht (nur zusammengefasste Zahlen) an den Betreiber.",
       ]} />
       <P>Mit diesen Anbietern bestehen bzw. gelten Auftragsverarbeitungsbedingungen. Für Übermittlungen in die USA
