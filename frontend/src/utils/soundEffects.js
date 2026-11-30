@@ -494,35 +494,6 @@ function challengeBar(ctx, out, t, n, urgent) {
   if (urgent) bell(ctx, out, NOTE.D5, t + 2.6, 0.5, 0.05, 0.01);
 }
 
-function synthChallengeLoop() {
-  if (!soundEffects.ensureRunning()) return { stop() {}, setUrgent() {} };
-  const ctx = soundEffects.audioContext;
-  const out = ctx.createGain();
-  out.gain.value = 0.5;
-  out.connect(ctx.destination);
-  let urgent = false;
-  let n = 0;
-  let next = ctx.currentTime + 0.05;
-  const plan = () => {
-    while (next < ctx.currentTime + 0.6) {
-      challengeBar(ctx, out, next, n, urgent);
-      next += urgent ? LOOP_S * 0.85 : LOOP_S;
-      n += 1;
-    }
-  };
-  plan();
-  const iv = window.setInterval(plan, 150);
-  return {
-    setUrgent(v) { urgent = !!v; },
-    stop() {
-      window.clearInterval(iv);
-      try {
-        out.gain.setTargetAtTime(0, ctx.currentTime, 0.08); // kurz ausblenden
-        window.setTimeout(() => { try { out.disconnect(); } catch { /* egal */ } }, 800);
-      } catch { /* egal */ }
-    },
-  };
-}
 
 // Für Hörproben: Schleife für `seconds` vorab einplanen (z. B. OfflineAudioContext)
 export function renderChallengeLoop(ctx, seconds, urgentFrom = Infinity) {
@@ -540,7 +511,7 @@ export function renderChallengeLoop(ctx, seconds, urgentFrom = Infinity) {
 // Kurzer Einzel-Sound beim Erscheinen (für Stellen ohne Schleife)
 export function playChallengePop() {
   const loop = startChallengeLoop();
-  window.setTimeout(() => loop.stop(), LOOP_S * 1000);
+  window.setTimeout(() => loop.stop(), 1600);
 }
 
 // Angenommen: tiefer Schlag + warmer Ton D4 mit Quinte, kurz
@@ -558,24 +529,12 @@ function synthChallengeAccept() {
   bell(ctx, out, NOTE.A4, now + 0.1, 1.1, 0.1, 0.01);
 }
 
-// Abgelehnt/verpasst: gedämpfter Schlag + Ton nach unten
-function synthChallengeDecline() {
-  if (!soundEffects.ensureRunning()) return;
-  const ctx = soundEffects.audioContext;
-  const now = ctx.currentTime;
-  const out = ctx.createGain();
-  out.gain.value = 0.5;
-  out.connect(ctx.destination);
-  drum(ctx, out, now, 0.45, 76);
-  voice(ctx, out, { type: "sine", f0: NOTE.D4, f1: NOTE.A3, t0: now + 0.02, dur: 0.9, vol: 0.12, attack: 0.02 });
-  voice(ctx, out, { type: "sine", f0: NOTE.A3, f1: NOTE.D3, t0: now + 0.15, dur: 1.0, vol: 0.08, attack: 0.03 });
-}
 
 // ── Herausforderung mit den Sounds von Deans Kumpel (public/sounds/, Dean 2026-11-26) ─────
 // Einmal laden + dekodieren; fehlen sie (offline, alter Cache), springen die erzeugten Sounds ein.
 // hum = nur das tiefe Brummen als nahtlose Schleife (WAV, damit beim Wiederholen keine Lücke entsteht).
 // ?v= bei jeder Änderung einer Datei hochzählen (sonst liefert der Service-Worker die alte aus dem Speicher)
-const SFX = { pop: "/sounds/challenge-hum.wav?v=5", accept: "/sounds/challenge-accept.mp3?v=3", decline: "/sounds/challenge-decline.mp3?v=2" };
+const SFX = { accept: "/sounds/challenge-accept.mp3?v=3" };
 const sfxBuffers = {};
 let sfxLoading = null;
 export function preloadChallengeSounds() {
@@ -603,49 +562,150 @@ function playBuffer(ctx, buf, out, t) {
   return src;
 }
 
-// Läuft die ganze Annahme-Phase: tiefes Brummen als Endlos-Schleife. Rückgabe { stop(), setUrgent() }.
-export function startChallengeLoop() {
-  if (!sfxBuffers.pop) {
-    // Datei noch nicht da: kurz warten (max. 1,5 s) statt die ganze Phase den Ersatz-Sound zu spielen
-    let inner = null;
-    let stopped = false;
-    const ready = preloadChallengeSounds();
-    const fallback = window.setTimeout(() => { if (!stopped && !inner) inner = synthChallengeLoop(); }, 1500);
-    ready.then(() => {
-      if (stopped || inner) return;
-      window.clearTimeout(fallback);
-      inner = sfxBuffers.pop ? startChallengeLoop() : synthChallengeLoop();
-    });
-    return {
-      setUrgent(v) { inner?.setUrgent(v); },
-      stop() { stopped = true; window.clearTimeout(fallback); inner?.stop(); },
-    };
-  }
-  const buf = sfxBuffers.pop;
+// ── Zündschnur (Dean 2026-11-30): Warten = brennende Zündschnur, Ablehnen = sie erlischt ─────────
+// Passend zum Balken, der weiß glühend abbrennt. Keine Melodie: Zischen, Knistern, tiefes Brummen.
+let noiseBuf = null;
+function getNoise(ctx) {
+  if (noiseBuf && noiseBuf.sampleRate === ctx.sampleRate) return noiseBuf;
+  const len = ctx.sampleRate * 2;
+  noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  return noiseBuf;
+}
+// einzelnes Knistern: sehr kurzer, heller Rausch-Knack
+function crackle(ctx, out, t, vol) {
+  const src = ctx.createBufferSource();
+  src.buffer = getNoise(ctx);
+  const f = ctx.createBiquadFilter();
+  f.type = "bandpass";
+  f.frequency.value = 2500 + Math.random() * 4500;
+  f.Q.value = 1.2 + Math.random() * 2;
+  const g = ctx.createGain();
+  const dur = 0.006 + Math.random() * 0.018;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol * (0.4 + Math.random() * 0.6), t + 0.001);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f).connect(g).connect(out);
+  src.start(t, Math.random() * 1.5, dur + 0.02);
+}
+// dumpfer Herzschlag (letzte Sekunden)
+function thump(ctx, out, t, vol) {
+  voice(ctx, out, { f0: 70, f1: 46, t0: t, dur: 0.28, vol, attack: 0.004 });
+  voice(ctx, out, { f0: 64, f1: 44, t0: t + 0.18, dur: 0.24, vol: vol * 0.6, attack: 0.004 });
+}
+
+function synthFuseLoop() {
   if (!soundEffects.ensureRunning()) return { stop() {}, setUrgent() {} };
   const ctx = soundEffects.audioContext;
   const out = ctx.createGain();
   out.gain.setValueAtTime(0.0001, ctx.currentTime);
-  out.gain.linearRampToValueAtTime(1, ctx.currentTime + 0.25); // sanft einblenden
+  out.gain.linearRampToValueAtTime(0.55, ctx.currentTime + 0.3); // sanft einblenden
   out.connect(ctx.destination);
-  const src = ctx.createBufferSource();
-  src.buffer = buf;
-  src.loop = true; // Endlos-Schleife ohne Lücke, bis Annehmen/Ablehnen/Ablauf
-  src.connect(out);
-  src.start();
+
+  // Zischen: Rauschen durch Bandpass, Lautstärke flackert unregelmäßig
+  const hiss = ctx.createBufferSource();
+  hiss.buffer = getNoise(ctx);
+  hiss.loop = true;
+  const hf = ctx.createBiquadFilter();
+  hf.type = "bandpass";
+  hf.frequency.value = 4200;
+  hf.Q.value = 0.9;
+  const hg = ctx.createGain();
+  hg.gain.value = 0.05;
+  hiss.connect(hf).connect(hg).connect(out);
+  hiss.start();
+
+  // tiefes Brummen darunter (wie bisher die Spannung), atmet langsam
+  const hum = ctx.createGain();
+  hum.gain.value = 0.06;
+  hum.connect(out);
+  const oscs = [55, 82.4, 110.3].map((f, i) => {
+    const o = ctx.createOscillator();
+    o.type = "sine";
+    o.frequency.value = f;
+    const g = ctx.createGain();
+    g.gain.value = [1, 0.45, 0.2][i];
+    o.connect(g).connect(hum);
+    o.start();
+    return o;
+  });
+  const lfo = ctx.createOscillator();
+  lfo.frequency.value = 0.22;
+  const lfoGain = ctx.createGain();
+  lfoGain.gain.value = 0.025;
+  lfo.connect(lfoGain).connect(hum.gain);
+  lfo.start();
+
+  let urgent = false;
+  let next = ctx.currentTime + 0.05;
+  let beat = ctx.currentTime + 0.1;
+  const plan = () => {
+    const until = ctx.currentTime + 0.35;
+    // Knistern: unregelmäßig, in den letzten Sekunden dichter und lauter
+    while (next < until) {
+      crackle(ctx, out, next, urgent ? 0.42 : 0.28);
+      if (Math.random() < 0.25) crackle(ctx, out, next + 0.012, 0.2); // Doppel-Knack
+      next += (urgent ? 0.035 : 0.06) + Math.random() * (urgent ? 0.07 : 0.16);
+    }
+    // Zischen flackert
+    hg.gain.setTargetAtTime((urgent ? 0.085 : 0.05) * (0.7 + Math.random() * 0.6), ctx.currentTime, 0.05);
+    hf.frequency.setTargetAtTime((urgent ? 5200 : 4200) + Math.random() * 900, ctx.currentTime, 0.08);
+    if (urgent) {
+      while (beat < until) { thump(ctx, out, beat, 0.32); beat += 0.75; }
+    } else beat = ctx.currentTime + 0.1;
+  };
+  plan();
+  const iv = window.setInterval(plan, 120);
   return {
-    setUrgent() { /* bleibt gleichmäßig */ },
-    // weich ausblenden (~0,5 s), damit Annehmen/Ablehnen nahtlos daran anschließt
-    stop(fade = 0.16) {
+    setUrgent(v) { urgent = !!v; },
+    stop(fade = 0.12) {
+      window.clearInterval(iv);
       try {
         const now = ctx.currentTime;
         out.gain.cancelScheduledValues(now);
         out.gain.setValueAtTime(out.gain.value, now);
         out.gain.setTargetAtTime(0, now, fade);
-        window.setTimeout(() => { try { src.stop(); out.disconnect(); } catch { /* egal */ } }, fade * 6000 + 200);
+        window.setTimeout(() => {
+          try { hiss.stop(); lfo.stop(); oscs.forEach((o) => o.stop()); out.disconnect(); } catch { /* egal */ }
+        }, fade * 6000 + 200);
       } catch { /* egal */ }
     },
   };
+}
+
+// Abgelehnt/verpasst: Zündschnur erlischt – Zischen fällt ab („pffff“), weicher tiefer Schlag
+function synthFuseOut() {
+  if (!soundEffects.ensureRunning()) return;
+  const ctx = soundEffects.audioContext;
+  const now = ctx.currentTime;
+  const out = ctx.createGain();
+  out.gain.value = 0.6;
+  out.connect(ctx.destination);
+  const src = ctx.createBufferSource();
+  src.buffer = getNoise(ctx);
+  const f = ctx.createBiquadFilter();
+  f.type = "bandpass";
+  f.Q.value = 0.8;
+  f.frequency.setValueAtTime(5200, now);
+  f.frequency.exponentialRampToValueAtTime(380, now + 0.75);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(0.16, now + 0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
+  src.connect(f).connect(g).connect(out);
+  src.start(now, 0, 1);
+  // zwei letzte Knackser, dann Stille
+  crackle(ctx, out, now + 0.05, 0.3);
+  crackle(ctx, out, now + 0.18, 0.18);
+  // weicher, tiefer Schlag + Ton, der nach unten wegsackt
+  voice(ctx, out, { f0: 92, f1: 48, t0: now + 0.08, dur: 0.7, vol: 0.38, attack: 0.005 });
+  voice(ctx, out, { type: "triangle", f0: 180, f1: 70, t0: now + 0.1, dur: 0.45, vol: 0.06, attack: 0.01 });
+}
+
+// Läuft die ganze Annahme-Phase: brennende Zündschnur (erzeugt). Rückgabe { stop(), setUrgent() }.
+export function startChallengeLoop() {
+  return synthFuseLoop();
 }
 
 export function playChallengeAccept() {
@@ -656,8 +716,5 @@ export function playChallengeAccept() {
 }
 
 export function playChallengeDecline() {
-  if (!sfxBuffers.decline) return synthChallengeDecline();
-  if (!soundEffects.ensureRunning()) return;
-  const ctx = soundEffects.audioContext;
-  playBuffer(ctx, sfxBuffers.decline, ctx.destination, ctx.currentTime + 0.06);
+  synthFuseOut();
 }

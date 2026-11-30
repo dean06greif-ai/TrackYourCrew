@@ -38,9 +38,10 @@ const GROUPS = [
     title: "Herausforderung",
     items: [
       { id: "pop", name: "Einladung erscheint", hint: "einmal", play: playChallengePop },
-      { id: "loop", name: "Warten auf Antwort (Schleife)", hint: "läuft, bis du Stopp drückst", loop: true },
+      { id: "loop", name: "Warten auf Antwort (Zündschnur)", hint: "läuft, bis du Stopp drückst", loop: true },
+      { id: "urgent", name: "Letzte 10 Sekunden", hint: "dichteres Knistern + Herzschlag, Stopp zum Beenden", loop: true, urgent: true },
       { id: "accept", name: "Angenommen", play: playChallengeAccept },
-      { id: "decline", name: "Abgelehnt / abgelaufen", play: playChallengeDecline },
+      { id: "decline", name: "Abgelehnt / abgelaufen (Zündschnur erlischt)", play: playChallengeDecline },
     ],
   },
   {
@@ -57,7 +58,7 @@ const GROUPS = [
 
 export default function SoundTest() {
   const [playing, setPlaying] = useState(null);
-  const [looping, setLooping] = useState(false);
+  const [looping, setLooping] = useState(null); // id der laufenden Schleife
   const loopRef = useRef(null);
   const timer = useRef(0);
 
@@ -68,9 +69,14 @@ export default function SoundTest() {
 
   const run = (item) => {
     if (item.loop) {
-      if (looping) { loopRef.current?.stop(); loopRef.current = null; setLooping(false); return; }
+      const was = looping;
+      loopRef.current?.stop();
+      loopRef.current = null;
+      setLooping(null);
+      if (was === item.id) return;
       loopRef.current = startChallengeLoop();
-      setLooping(true);
+      if (item.urgent) loopRef.current.setUrgent(true);
+      setLooping(item.id);
       return;
     }
     try { item.play(); } catch { /* egal */ }
@@ -94,7 +100,7 @@ export default function SoundTest() {
             <p className="text-[10px] uppercase tracking-[0.3em] text-[#CCFF00] mb-3">{g.title}</p>
             <div className="space-y-2">
               {g.items.map((it) => {
-                const active = it.loop ? looping : playing === it.id;
+                const active = it.loop ? looping === it.id : playing === it.id;
                 return (
                   <button
                     key={it.id}
@@ -104,7 +110,7 @@ export default function SoundTest() {
                     data-testid={`sound-${it.id}`}
                   >
                     <span className={`w-10 h-10 shrink-0 flex items-center justify-center border ${active ? "border-[#CCFF00] text-[#CCFF00]" : "border-[#333] text-ink-2"}`}>
-                      {it.loop && looping ? <Stop size={16} weight="fill" /> : <Play size={16} weight="fill" />}
+                      {it.loop && looping === it.id ? <Stop size={16} weight="fill" /> : <Play size={16} weight="fill" />}
                     </span>
                     <span className="min-w-0">
                       <span className="block font-anton text-lg leading-tight">{it.name}</span>
