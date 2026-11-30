@@ -28,10 +28,14 @@ export default defineConfig({
     // Große, selten geänderte Bibliotheken getrennt: bleiben nach Updates im Browser-Cache
     rollupOptions: {
       output: {
-        manualChunks: {
-          react: ["react", "react-dom", "react-router-dom"],
-          motion: ["framer-motion"],
-          icons: ["@phosphor-icons/react"],
+        // Funktion statt Liste: so landen auch Unterpfade (react-dom/client, scheduler) im richtigen Paket
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return undefined;
+          if (/[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/.test(id)) return "react";
+          if (/[\\/]framer-motion[\\/]|[\\/]motion-(dom|utils)[\\/]/.test(id)) return "motion";
+          if (/[\\/]@phosphor-icons[\\/]/.test(id)) return "icons";
+          if (/[\\/](axios|sonner)[\\/]/.test(id)) return "vendor";
+          return undefined;
         },
       },
     },

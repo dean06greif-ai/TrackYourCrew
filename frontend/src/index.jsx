@@ -2,13 +2,17 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import "@/index.css";
 import App from "@/App";
+import { getLang, loadLang } from "@/i18n";
 
-const root = ReactDOM.createRoot(document.getElementById("root"));
-root.render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
-);
+// Erst die eigene Sprache laden (Englisch ist schon dabei), dann zeichnen – kein kurzes Englisch
+loadLang(getLang()).finally(() => {
+  const root = ReactDOM.createRoot(document.getElementById("root"));
+  root.render(
+    <React.StrictMode>
+      <App />
+    </React.StrictMode>,
+  );
+});
 
 // Service Worker nur im fertigen Build (Plan 10: "Als App installieren").
 if (import.meta.env.PROD && "serviceWorker" in navigator) {

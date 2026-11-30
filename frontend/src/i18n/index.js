@@ -2,12 +2,11 @@
 // - Sprache: gespeicherte Wahl (localStorage "tyc_lang") > Konto-Sprache > Browser-Sprache > Englisch.
 // - t("bereich.schluessel", { name: "Dean" }) ersetzt {name} im Text.
 // - Fehlt ein Text in einer Sprache, wird Englisch angezeigt (nie ein leerer Text).
-// Neue Sprache: Datei in diesem Ordner anlegen (Kopie von en.js) und unten eintragen.
+// - Englisch ist immer da (Rückfall), die anderen Sprachen werden erst bei Bedarf geladen (je ~40 KB,
+//   2026-11-30: schnellerer Start). index.jsx lädt die aktuelle Sprache vor dem ersten Bild.
+// Neue Sprache: Datei in diesem Ordner anlegen (Kopie von en.js) und unten in LOADERS eintragen.
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import en from "./en";
-import de from "./de";
-import es from "./es";
-import fr from "./fr";
 
 export const LANGUAGES = [
   { code: "en", label: "English", flag: "🇬🇧" },
@@ -15,8 +14,32 @@ export const LANGUAGES = [
   { code: "es", label: "Español", flag: "🇪🇸" },
   { code: "fr", label: "Français", flag: "🇫🇷" },
 ];
-const DICTS = { en, de, es, fr };
-const SUPPORTED = Object.keys(DICTS);
+const DICTS = { en };
+const LOADERS = {
+  de: () => import("./de"),
+  es: () => import("./es"),
+  fr: () => import("./fr"),
+};
+const SUPPORTED = ["en", ...Object.keys(LOADERS)];
+const pending = {};
+// Sprache laden (sofort fertig, wenn schon da). Schlägt das Laden fehl (offline), bleibt es bei Englisch.
+export function loadLang(code) {
+  if (DICTS[code] || !LOADERS[code]) return Promise.resolve();
+  pending[code] = pending[code] || LOADERS[code]()
+    .then((m) => { DICTS[code] = m.default; })
+    .catch(() => { delete pending[code]; });
+  return pending[code];
+}
+// Für Komponenten mit eigener Sprache (Coach): lädt sie und zeichnet danach neu
+export function useLangLoaded(code) {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    if (DICTS[code]) return undefined;
+    let alive = true;
+    loadLang(code).then(() => { if (alive) setTick((n) => n + 1); });
+    return () => { alive = false; };
+  }, [code]);
+}
 const STORAGE_KEY = "tyc_lang";
 
 export function normalizeLang(code) {
@@ -70,10 +93,11 @@ export function LanguageProvider({ children }) {
     const n = normalizeLang(code);
     if (!n) return;
     currentLang = n;
-    setLangState(n);
     if (remember) {
       try { window.localStorage.setItem(STORAGE_KEY, n); } catch { /* egal */ }
     }
+    // erst umschalten, wenn die Texte da sind (sonst kurz Englisch)
+    loadLang(n).then(() => { if (currentLang === n) setLangState(n); });
   }, []);
 
   useEffect(() => {

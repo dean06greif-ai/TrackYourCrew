@@ -36,3 +36,28 @@ def test_wochenbericht_einmal_pro_woche(auth, db, monkeypatch):
     txt = sent[0]
     assert "2026-W40" in txt and "Fortschritt gespeichert: 5 · 1" in txt and "Nicht benutzt" in txt
     assert "Dashboard: 10 min" in txt
+
+
+def test_wochenbericht_zeigt_groq_nutzung_und_raeumt_auf(db, monkeypatch):
+    from datetime import timedelta
+    start = datetime(2026, 11, 23, tzinfo=usage.REPORT_TZ)  # Montag
+    end = start + timedelta(days=7)
+    run(db.voice_usage.insert_many([
+        {"_id": "all:2026-11-23", "n": 40, "day": "2026-11-23"},
+        {"_id": "all:2026-11-25", "n": 1500, "day": "2026-11-25"},
+        {"_id": "u1:2026-11-25", "n": 12, "day": "2026-11-25"},
+        {"_id": "all:2026-11-30", "n": 99, "day": "2026-11-30"},   # schon nächste Woche
+        {"_id": "all:2026-08-01", "n": 5, "day": "2026-08-01"},    # alt -> wird gelöscht
+    ]))
+    text = run(usage.build_weekly_report("2026-W48", start, end))
+    assert "Sprache über Groq: 1540 Aufnahmen · stärkster Tag 1500 von 1800" in text
+    assert "nah am Gratis-Limit" in text
+    assert run(db.voice_usage.find_one({"_id": "all:2026-08-01"})) is None
+    assert run(db.voice_usage.find_one({"_id": "all:2026-11-30"})) is not None
+
+
+def test_wochenbericht_ohne_groq_ohne_zeile(db):
+    from datetime import timedelta
+    start = datetime(2026, 11, 23, tzinfo=usage.REPORT_TZ)
+    text = run(usage.build_weekly_report("2026-W48", start, start + timedelta(days=7)))
+    assert "Groq" not in text

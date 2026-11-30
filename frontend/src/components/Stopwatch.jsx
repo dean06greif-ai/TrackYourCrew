@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Timer, Stop, Pause, X, Microphone, MicrophoneSlash, CaretLeft, CaretRight, Check, Play, SpeakerHigh, SpeakerSlash, ArrowCounterClockwise } from "@phosphor-icons/react";
-import { useI18n, translate, LANGUAGES } from "../i18n";
+import { useI18n, translate, LANGUAGES, useLangLoaded } from "../i18n";
 import { useMicEnabled } from "../lib/mic";
 import { duckDuring } from "../lib/audioSession";
 import { useVoiceChannel, useSilenceTimeout, cleanSpeech, useGlobalVoice, setGlobalVoice, SW_EVENT, kickVoice } from "../lib/voiceHub";
@@ -228,6 +228,7 @@ export default function Stopwatch({ id, unit, color = "#CCFF00", onAdd, goal = 0
   const [coachLangPref, setCoachLangPref] = useState(() => readLS(CLANG_KEY));
   const cLang = LANGUAGES.some((l) => l.code === coachLangPref) ? coachLangPref : lang;
   const langTag = speechLang(cLang);
+  useLangLoaded(cLang); // Coach-Sprache ggf. erst laden
   const ct = useCallback((key, vars) => translate(cLang, key, vars), [cLang]);
   // Harte Ansagen (eigene, freche Sätze) – an jeder Stimme umschaltbar
   const [hard, setHard] = useState(() => readLS(HARD_KEY) === "1");

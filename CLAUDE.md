@@ -60,9 +60,9 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
   auch getUserMedia nur Stille – „erst iPhone, dann Groq“ war taub)
   (MediaRecorder ohne Filter, Satzende = 0,85 s Stille), `POST /api/voice/transcribe` -> Groq `whisper-large-v3` (gratis, Hinweis = Beispielsatz
   in App-Sprache + Übungsnamen, sonst rutscht Whisper in fremde Sprachen), nichts gespeichert, Zähler `db.voice_usage`
-  (80/Nutzer/Tag, 1800 gesamt). Ohne Schlüssel bleibt es bei der Browser-Erkennung. Datenschutz nennt Groq. Mikrotest 12 = Groq mit Zeiten.
+  (80/Nutzer/Tag, 1800 gesamt). Ohne Schlüssel bleibt es bei der Browser-Erkennung. Datenschutz nennt Groq. Mikrotest: nur noch „Mikro (3×)“ + „Groq“ (mit Zeiten).
   Echte Lösung nur über eigene Erkennung am Server (Kosten/Datenschutz – Dean entscheiden lassen). Testseite `/mikrotest` (`pages/MicTest.jsx`,
-  Text nur Deutsch, Link bei den Mikro-Einstellungen).
+  Text nur Deutsch, Link bei den Mikro-Einstellungen; Wochenbericht zeigt Groq-Aufnahmen + Warnung nahe Limit).
 - **Sprache Nachfrage + Lernen:** nur mit Zahl und plausiblen Kandidaten (`ambiguous` aus `parseVoiceLog`), Prüfen-Ansicht
   fragt „welche Übung?“; nach 2× gleicher Wahl gemerkt (`lib/voiceAlias.js`, localStorage `tyc_voice_alias`).
 - **Sprache Aufzählungen:** „10 Klimmzüge, Liegestütze und HSPU“ (Zahl gilt für alle gleicher Art), mehrere Zahlen ohne „und“
@@ -138,6 +138,9 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
 
 - **Nachladen (2026-11-29):** Ranking, Auswertung, Onboarding, Tour, Workout, Feedback, Install-Fenster über
   `components/lazyParts.jsx` (`LazyWhen`, `prefetchParts` im Leerlauf, damit offline weiter alles da ist).
+- **Sprachdateien nachladen (2026-11-30):** nur Englisch fest im Paket, de/es/fr per `loadLang` (index.jsx lädt die aktuelle vor dem
+  ersten Bild, `setLang` schaltet erst nach dem Laden um, Coach-Sprache via `useLangLoaded`). Bibliotheken in eigenen Paketen
+  (`manualChunks` in vite.config.js: react, motion, icons, vendor) -> Hauptpaket 706 -> 344 KB.
 - **Rückgängig (2026-11-29):** Meldung nach Spracheintrag hat „Rückgängig“ (`undoVoiceRef` im Dashboard).
 
 ## Aufbau

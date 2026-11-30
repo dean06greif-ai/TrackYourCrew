@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 from fastapi import Depends, HTTPException, Request
 from pydantic import BaseModel
 
+from transcribe import VOICE_TOTAL_DAILY
 from core import CRON_SECRET, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, User, _send_telegram, api_router, db, get_current_user, logger
 
 REPORT_TZ = ZoneInfo("Europe/Berlin")
@@ -98,6 +99,18 @@ async def build_weekly_report(week: str, week_start: datetime, week_end: datetim
         f"🟢 Aktiv diese Woche: {active}" + (f" ({active * 100 // total_users} %)" if total_users else ""),
         f"🔔 Erinnerungen an: {push}",
     ]
+    # Spracheingabe über Groq (iPhone): Aufnahmen der Woche + stärkster Tag gegen das Gratis-Limit
+    first = week_start.astimezone(REPORT_TZ).date()
+    days = [(first + timedelta(days=i)).isoformat() for i in range(7)]
+    per_day = {d["_id"][4:]: int(d.get("n", 0)) async for d in db.voice_usage.find({"_id": {"$in": [f"all:{x}" for x in days]}})}
+    if per_day:
+        top = max(per_day.values())
+        lines.append(f"🎙️ Sprache über Groq: {sum(per_day.values())} Aufnahmen · stärkster Tag {top} von {VOICE_TOTAL_DAILY}")
+        if top >= VOICE_TOTAL_DAILY * 0.8:
+            lines.append("⚠️ Groq nah am Gratis-Limit")
+    # alte Tageszähler aufräumen (nur Zahlen, nach 60 Tagen weg)
+    cutoff = (first - timedelta(days=60)).isoformat()
+    await db.voice_usage.delete_many({"day": {"$lt": cutoff}})
     if active:
         lines += ["", "⏱ Ø Zeit je aktivem Nutzer:"]
         tot_all = 0.0

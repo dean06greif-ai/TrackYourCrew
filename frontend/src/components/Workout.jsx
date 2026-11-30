@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { X, Play, Pause, Stop, Minus, Plus, Microphone, Check, Timer, PencilSimple, SpeakerHigh, SpeakerSlash, Gear } from "@phosphor-icons/react";
 import { api } from "../lib/api";
-import { useI18n } from "../i18n";
+import { useI18n, useLangLoaded } from "../i18n";
 import { speechLang, isTimeUnit, secondsToUnit, formatClock, matchVoiceCommand } from "../lib/stopwatch";
 import { exerciseLabel } from "../lib/exercises";
 import { formatAmount } from "../lib/amount";
@@ -109,6 +109,7 @@ export default function Workout({ open, onClose, exercises = [], onLog }) {
   // KI-Stimme spricht alles (auch Runden/Pausen), Gerätestimme nur, wenn es keine Aufnahme gibt.
   const [cLangPref, setCLangPref] = useState(() => readLS(CLANG_KEY));
   const cLang = LANGUAGES.some((l) => l.code === cLangPref) ? cLangPref : lang;
+  useLangLoaded(cLang); // Coach-Sprache ggf. erst laden
   const ct = useCallback((key, vars) => translate(cLang, key, vars), [cLang]);
   const [voiceChoice, setVoiceChoice] = useState(() => readLS(PACK_KEY));
   const [packIndex, setPackIndex] = useState([]);
