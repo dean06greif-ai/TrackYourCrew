@@ -1997,7 +1997,7 @@ export default function Dashboard() {
               )}
             </button>
           </div>
-          <span className="text-xs uppercase tracking-widest text-ink-2" data-testid="crew-count">{board.users.length} {t("crew.athletes")}</span>
+          <span className="text-xs uppercase tracking-widest text-ink-2" data-testid="crew-count">{board.users.length} {t(board.users.length === 1 ? "crew.athlete" : "crew.athletes")}</span>
         </div>
 
         <AnimatePresence initial={false}>

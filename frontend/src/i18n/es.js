@@ -149,6 +149,7 @@ const t = {
   "crew.addButton": "Añadir",
   "crew.addFailed": "No se pudo añadir",
   "crew.added": "{name} añadido a tu crew",
+  "crew.athlete": "ATLETA",
   "crew.athletes": "ATLETAS",
   "crew.codeLength": "El código debe tener 5 caracteres",
   "crew.copied": "Invitación copiada: solo pégala",

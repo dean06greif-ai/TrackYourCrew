@@ -149,6 +149,7 @@ const t = {
   "crew.addButton": "Hinzufügen",
   "crew.addFailed": "Hinzufügen fehlgeschlagen",
   "crew.added": "{name} zur Crew hinzugefügt",
+  "crew.athlete": "ATHLET",
   "crew.athletes": "ATHLETEN",
   "crew.codeLength": "Hashtag muss 5 Zeichen lang sein",
   "crew.copied": "Einladung kopiert – einfach einfügen",
