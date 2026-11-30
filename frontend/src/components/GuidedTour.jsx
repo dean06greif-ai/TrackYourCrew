@@ -1,40 +1,44 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, ArrowRight, ArrowLeft, Check, Lightning, TrendUp, UsersThree, Microphone, HandTap } from "@phosphor-icons/react";
+import { X, ArrowRight, ArrowLeft, Check, Lightning, TrendUp, UsersThree, Microphone, Gear } from "@phosphor-icons/react";
 import { useAuth } from "../contexts/AuthContext";
 import { useI18n } from "../i18n";
 import { InviteBox } from "./CrewRequests";
-import { TOUR_STEPS, placeCard, TOUR_PAD as PAD, TOUR_GAP as GAP, TOUR_EDGE as EDGE } from "../lib/tour";
+import { TOUR_STEPS, placeCard, overlaps, TOUR_PAD as PAD, TOUR_GAP as GAP, TOUR_EDGE as EDGE } from "../lib/tour";
 
 // Rahmen (4 px) liegt mittig auf der Kante des Ziels und überdeckt so dessen eigenen Rand.
 const HEADER = 84; // feste Kopfzeile im Dashboard: Ziele nicht darunter schieben
 const CARD_GUESS = 230; // Höhe der Erklärkarte, bevor sie gemessen ist
 const NEON = "#CCFF00";
 
-// Finger, der zweimal tippt (Karte umdrehen).
+// Tipp-Anzeige „doppelt tippen“: Fingerpunkt, der zweimal aufleuchtet, mit Wellen und „2×“.
 function DoubleTap({ rect }) {
+  const loop = { duration: 1.4, repeat: Infinity, repeatDelay: 0.9, times: [0, 0.15, 0.35, 0.5, 0.7, 1] };
   return (
     <motion.div
       aria-hidden
       className="absolute pointer-events-none"
-      style={{ left: rect.left + rect.width / 2 - 28, top: rect.top + Math.min(rect.height / 2, 160) - 28 }}
+      style={{ left: rect.left + rect.width / 2 - 40, top: rect.top + Math.min(rect.height * 0.3, 150) - 40, width: 80, height: 80 }}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
+      transition={{ duration: 0.4 }}
       data-testid="tour-doubletap"
     >
+      {[0, 0.35].map((d) => (
+        <motion.span
+          key={d}
+          className="absolute inset-0 m-auto w-10 h-10 rounded-full border-2 border-white"
+          animate={{ scale: [0.4, 1.8], opacity: [0.9, 0] }}
+          transition={{ duration: 0.7, repeat: Infinity, repeatDelay: 1.6, delay: d, ease: "easeOut" }}
+        />
+      ))}
       <motion.span
-        className="absolute left-1 top-1 w-12 h-12 rounded-full border-2 border-white"
-        animate={{ scale: [0.6, 1.5, 0.6, 1.5, 0.6], opacity: [0, 0.9, 0, 0.9, 0] }}
-        transition={{ duration: 1.6, repeat: Infinity, repeatDelay: 0.8, times: [0, 0.2, 0.4, 0.6, 1] }}
+        className="absolute inset-0 m-auto w-5 h-5 rounded-full bg-white shadow-[0_0_16px_rgba(255,255,255,0.9)]"
+        animate={{ scale: [1, 0.7, 1, 0.7, 1, 1], opacity: [0.9, 1, 0.9, 1, 0.9, 0.9] }}
+        transition={loop}
       />
-      <motion.span
-        className="block text-white drop-shadow-[0_0_10px_rgba(0,0,0,0.9)]"
-        animate={{ y: [0, 6, 0, 6, 0], scale: [1, 0.9, 1, 0.9, 1] }}
-        transition={{ duration: 1.6, repeat: Infinity, repeatDelay: 0.8, times: [0, 0.2, 0.4, 0.6, 1] }}
-      >
-        <HandTap size={56} weight="fill" />
-      </motion.span>
+      <span className="absolute left-[58px] top-[10px] font-anton text-lg text-white drop-shadow-[0_0_6px_rgba(0,0,0,0.9)]">2×</span>
     </motion.div>
   );
 }
@@ -47,7 +51,8 @@ export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
   const { user } = useAuth();
   const cfg = TOUR_STEPS[step];
   const welcome = cfg?.id === "welcome";
-  const [rect, setRect] = useState(null);
+  const [base, setBase] = useState(null); // gemessenes Ziel + Scrollstand dabei
+  const [scroll, setScroll] = useState({ x: window.scrollX, y: window.scrollY });
   // Erst zeigen, wenn die Seite zur Ruhe gekommen ist (Formular geöffnet, fertig gescrollt) –
   // sonst springen Rahmen und Karte beim Weiterklicken hin und her (Dean 2026-11-30).
   const [settled, setSettled] = useState(false);
@@ -64,74 +69,96 @@ export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
   const finish = useCallback(() => { onNeedRef.current?.("end"); onEnd(); }, [onEnd]);
   const next = useCallback(() => (last ? finish() : onStep(step + 1)), [last, finish, onStep, step]);
   const back = useCallback(() => { if (step > 0) onStep(step - 1); }, [onStep, step]);
-  // Ziel öffnen lassen, suchen, so ins Bild holen, dass auch die Erklärkarte Platz hat, laufend vermessen.
+  // Ziel öffnen lassen, suchen, so ins Bild holen, dass auch die Erklärkarte Platz hat, vermessen.
+  // Ablauf je Schritt (ruhig, Dean 2026-11-30): alter Rahmen blendet aus -> kurz warten -> Seite
+  // öffnet/scrollt hinter der Abdunklung -> erst wenn alles steht, blenden Rahmen und Karte ein.
+  // Danach folgt der Rahmen dem Scrollen, aber nicht kleinen Bewegungen wie dem Hover der Karte.
   useEffect(() => {
     if (!cfg) return undefined;
-    let scrolled = false;
     let timer = 0;
     let lastKey = "";
     let same = 0;
     let shown = false;
-    const started = Date.now();
+    let scrolled = false;
+    let started = 0;
+    let cur = null; // { r, sx, sy }
     setSettled(!cfg.target);
-    if (cfg.needs) onNeedRef.current?.(cfg.needs);
+    setBase(null);
     const measure = () => {
-      if (!cfg.target) { setRect(null); return; }
+      if (!cfg.target) { setBase(null); return; }
       const els = [...document.querySelectorAll(`[data-tour="${cfg.target}"]`)];
       const el = els.find((e) => e.getClientRects().length && e.getBoundingClientRect().width > 0);
       if (el) {
-        if (!scrolled) {
-          scrolled = true;
-          const r0 = el.getBoundingClientRect();
-          const docTop = r0.top + window.scrollY;
-          if (docTop < HEADER) {
-            window.scrollTo({ top: 0, behavior: "smooth" });
-          } else {
-            const need = r0.height + GAP + (cardHRef.current || CARD_GUESS);
-            const room = window.innerHeight - HEADER - EDGE;
-            // passt Ziel + Karte untereinander: mittig; sonst Ziel nach oben (Karte daneben/darunter)
-            const want = need <= room ? HEADER + (room - need) / 2 : HEADER;
-            window.scrollTo({ top: Math.max(0, docTop - want), behavior: "smooth" });
-          }
-        }
-        let r = el.getBoundingClientRect();
-        // Teile, die über das Ziel hinausragen (z. B. „DU“-Abzeichen), mit in den Rahmen nehmen
+        const raw = el.getBoundingClientRect();
+        let r = { left: raw.left, top: raw.top, width: raw.width, height: raw.height };
+        // Teile, die über das Ziel hinausragen („DU“-Abzeichen): Rahmen ringsum gleich weit vergrößern
+        let ext = 0;
         el.querySelectorAll("[data-tour-extend]").forEach((x) => {
           const b = x.getBoundingClientRect();
           if (!b.width) return;
-          const left = Math.min(r.left, b.left);
-          const top = Math.min(r.top, b.top);
-          r = { left, top, width: Math.max(r.left + r.width, b.left + b.width) - left, height: Math.max(r.top + r.height, b.top + b.height) - top };
+          ext = Math.max(ext, r.left - b.left, r.top - b.top, b.right - (r.left + r.width), b.bottom - (r.top + r.height));
         });
+        if (ext > 0) r = { left: r.left - ext, top: r.top - ext, width: r.width + 2 * ext, height: r.height + 2 * ext };
+        if (!scrolled) {
+          scrolled = true;
+          const card = { w: Math.min(cfg.id === "welcome" ? 400 : 340, window.innerWidth - 2 * EDGE), h: cardHRef.current || CARD_GUESS };
+          const vpNow = { w: window.innerWidth, h: window.innerHeight };
+          const fits = r.top >= HEADER && r.top + r.height <= vpNow.h - EDGE && !overlaps(placeCard(r, card, vpNow), card, r);
+          const docTop = r.top + window.scrollY;
+          if (!fits) {
+            if (docTop < HEADER) window.scrollTo({ top: 0, behavior: "smooth" });
+            else {
+              const need = r.height + GAP + card.h;
+              const room = vpNow.h - HEADER - EDGE;
+              const want = need <= room ? HEADER + (room - need) / 2 : HEADER;
+              window.scrollTo({ top: Math.max(0, docTop - want), behavior: "smooth" });
+            }
+          }
+        }
         const key = `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}`;
         same = key === lastKey ? same + 1 : 0;
-        if (key !== lastKey) {
-          lastKey = key;
-          if (shown) setRect({ left: r.left, top: r.top, width: r.width, height: r.height });
+        lastKey = key;
+        if (!shown) {
+          // 3 gleiche Messungen hintereinander (~0,45 s) = Seite steht -> jetzt einblenden
+          if (same >= 2 || Date.now() - started > 2500) {
+            shown = true;
+            cur = { r, sx: window.scrollX, sy: window.scrollY };
+            setBase(cur);
+            setScroll({ x: window.scrollX, y: window.scrollY });
+            setSettled(true);
+          }
+        } else {
+          const dx = window.scrollX - cur.sx;
+          const dy = window.scrollY - cur.sy;
+          const off = Math.max(Math.abs(r.left - (cur.r.left - dx)), Math.abs(r.top - (cur.r.top - dy)),
+            Math.abs(r.width - cur.r.width), Math.abs(r.height - cur.r.height));
+          if (off > 12) { cur = { r, sx: window.scrollX, sy: window.scrollY }; setBase(cur); }
         }
-        // 3 gleiche Messungen hintereinander (~0,45 s) = Seite steht -> jetzt einblenden
-        if (!shown && (same >= 2 || Date.now() - started > 2500)) {
-          shown = true;
-          setRect({ left: r.left, top: r.top, width: r.width, height: r.height });
-          setSettled(true);
-        }
-      } else if (lastKey !== "none") {
-        lastKey = "none";
+      } else {
         same = 0;
-        if (shown) setRect(null);
+        lastKey = "none";
       }
       timer = window.setTimeout(measure, 150);
     };
-    measure();
+    // erst kurz ausblenden lassen, dann öffnen (Formular, Crew …) und vermessen
+    const startTimer = window.setTimeout(() => {
+      if (cfg.needs) onNeedRef.current?.(cfg.needs);
+      started = Date.now();
+      measure();
+    }, cfg.target ? 260 : 0);
     const onResize = () => setVp({ w: window.innerWidth, h: window.innerHeight });
+    const onScroll = () => setScroll({ x: window.scrollX, y: window.scrollY });
     window.addEventListener("resize", onResize);
+    window.addEventListener("scroll", onScroll, { passive: true });
     // Vorführung „doppelt tippen“: nach zwei Tipps dreht sich die Karte um, beim Verlassen zurück.
     let demoTimer = 0;
-    if (cfg.demo === "doubletap") demoTimer = window.setTimeout(() => onNeedRef.current?.("card-back"), 2600);
+    if (cfg.demo === "doubletap") demoTimer = window.setTimeout(() => onNeedRef.current?.("card-back"), 3200);
     return () => {
       window.clearTimeout(timer);
+      window.clearTimeout(startTimer);
       window.clearTimeout(demoTimer);
       window.removeEventListener("resize", onResize);
+      window.removeEventListener("scroll", onScroll);
       if (cfg.demo === "doubletap") onNeedRef.current?.("card-front");
     };
   }, [cfg]);
@@ -154,11 +181,12 @@ export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
       cardHRef.current = h;
       setCardH(h);
     }
-  }, [step, rect, vp]);
+  }, [step, base, vp]);
 
   if (!cfg) return null;
 
   const cardW = Math.min(welcome ? 400 : 340, vp.w - 2 * EDGE);
+  const rect = base && { left: base.r.left - (scroll.x - base.sx), top: base.r.top - (scroll.y - base.sy), width: base.r.width, height: base.r.height };
   const spot = settled && rect && { left: rect.left - PAD, top: rect.top - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2 };
   const pos = placeCard(spot, { w: cardW, h: cardH || CARD_GUESS }, vp);
 
@@ -172,13 +200,13 @@ export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
             initial={{ opacity: 0, ...spot }}
             animate={{ opacity: 1, ...spot }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.35, ease: "easeOut" }}
             className="absolute border-4 border-white"
             style={{ boxShadow: "0 0 0 9999px rgba(0,0,0,0.68), 0 0 18px 2px rgba(255,255,255,0.6)" }}
             data-testid="tour-spotlight"
           />
         ) : (
-          <motion.div key="dim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/60" />
+          <motion.div key="dim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }} className="absolute inset-0 bg-black/[0.68]" />
         )}
       </AnimatePresence>
 
@@ -188,10 +216,10 @@ export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
         ref={cardRef}
         key={step}
         initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.25 }}
+        animate={{ opacity: settled && cardH ? 1 : 0, y: settled ? 0 : 8 }}
+        transition={{ duration: 0.35, ease: "easeOut" }}
         className="absolute pointer-events-auto bg-[#0E0E0E] border border-[#CCFF00] shadow-[0_10px_40px_rgba(0,0,0,0.7)] p-4"
-        style={{ width: cardW, left: pos.left, top: Math.max(EDGE, pos.top), visibility: cardH && settled ? "visible" : "hidden" }}
+        style={{ width: cardW, left: pos.left, top: Math.max(EDGE, pos.top), pointerEvents: settled ? "auto" : "none" }}
         role="dialog"
         aria-live="polite"
         aria-label={t(`tour.${cfg.id}.title`)}
@@ -212,6 +240,11 @@ export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
           </button>
         </div>
         {welcome && <Lightning size={30} weight="fill" className="mt-2" style={{ color: NEON }} />}
+        {cfg.page === "settings" && (
+          <p className="inline-flex items-center gap-1.5 mt-2 px-2 py-1 border border-[#333] text-[10px] uppercase tracking-widest text-ink-2" data-testid="tour-page-settings">
+            <Gear size={12} weight="bold" /> {t("nav.settings")}
+          </p>
+        )}
         <p className={`font-anton uppercase tracking-tight text-white mt-1 ${welcome ? "text-3xl" : "text-xl"}`}>{t(`tour.${cfg.id}.title`, { name: (user?.name || "").split(" ")[0] })}</p>
         <p className="text-sm text-ink-2 leading-relaxed mt-1">{t(`tour.${cfg.id}.text`)}</p>
         {welcome && (

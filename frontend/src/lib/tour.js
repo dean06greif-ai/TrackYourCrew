@@ -76,3 +76,8 @@ export function placeCard(rect, card, vp) {
   return { left: (vp.w - cw) / 2, top: vp.h - ch - TOUR_EDGE };
 }
 
+
+// Überdeckt die Erklärkarte (an pos, Größe card) das Ziel rect?
+export function overlaps(pos, card, rect) {
+  return pos.left < rect.left + rect.width && pos.left + card.w > rect.left && pos.top < rect.top + rect.height && pos.top + card.h > rect.top;
+}

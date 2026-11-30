@@ -1280,9 +1280,11 @@ export default function Settings() {
 
       {/* Exercises */}
       <section className="max-w-5xl mx-auto px-6 py-10">
+        {/* Tutorial-Schritt „Deine Übungen“: Überschrift + Umschalter zusammen markiert */}
+        <div className="max-w-sm p-3 -mx-3 -mt-3 mb-2" data-tour="settings-exercises">
         <p className="text-xs uppercase tracking-[0.3em] text-[#CCFF00] mb-3">{t("settings.goalsKicker")}</p>
         <h2 className="font-anton text-4xl md:text-5xl leading-none tracking-tight mb-3">{t("settings.goalsTitle")}</h2>
-        <div className="flex items-stretch gap-2 w-full max-w-sm mb-5" data-tour="settings-exercises">
+        <div className="flex items-stretch gap-2 w-full max-w-sm">
         <div className="flex flex-1 border border-[#222]" role="tablist" data-testid="section-tabs">
           {["exercise", "activity"].map((sec) => (
             <button
@@ -1297,6 +1299,7 @@ export default function Settings() {
               {t(sec === "activity" ? "settings.tabActivities" : "settings.tabExercises")}
             </button>
           ))}
+        </div>
         </div>
         </div>
         <p className="text-ink-2 max-w-xl leading-relaxed mb-6 text-pretty">

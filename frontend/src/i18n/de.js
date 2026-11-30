@@ -685,7 +685,7 @@ const t = {
   "tour.crew.title": "Hol deine Crew",
   "tour.done": "Fertig",
   "tour.end": "Tutorial beenden",
-  "tour.exercises.text": "Hier legst du Übungen an – oder Aktivitäten wie „Gym 2× pro Woche“. Keine Idee? Tipp auf die Glühbirne für Vorschläge.",
+  "tour.exercises.text": "Du bist jetzt in den Einstellungen. Hier legst du Übungen an – oder Aktivitäten wie „Gym 2× pro Woche“. Keine Idee? Tipp auf die Glühbirne für Vorschläge.",
   "tour.exercises.title": "Deine Übungen",
   "tour.flip.text": "Hinten wartet dein Rang: von F bis S+ für jede Übung – dazu dein Stärken-Radar.",
   "tour.flip.title": "Doppelt tippen",
