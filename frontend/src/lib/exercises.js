@@ -168,6 +168,37 @@ export const CATALOG = [
     starts: ["walk", "gehen", "marche", "marcher"],
     fuzzy: ["spazieren", "walking", "schritte", "caminar"],
   },
+  // Split-Tage (Dean 2026-11-30): „Push“, „Push Day“, „Pull“, „Leg Day“, „Beine“, „Oberkörper“, „Upper“,
+  // „Unterkörper“, „Ganzkörper“. Nicht bei „Push-ups“/„Pull-ups“/„Push Press“ (die kommen weiter unten).
+  {
+    kind: "pushday", icon: "pushday",
+    words: ["pushday", "pushtag", "pushtraining", "pushworkout", "drucktag"],
+    test: (n) => /^push(es)?$/.test(n),
+  },
+  {
+    kind: "pullday", icon: "pullday",
+    words: ["pullday", "pulltag", "pulltraining", "pullworkout", "zugtag"],
+    test: (n) => /^pull(s)?$/.test(n),
+  },
+  {
+    kind: "legday", icon: "legday",
+    words: ["legday", "legsday", "beintag", "beintraining", "legtraining", "legworkout", "diadepierna", "jourdesjambes"],
+    test: (n) => /^(leg|legs|beine|piernas|jambes)$/.test(n),
+  },
+  {
+    kind: "upper", icon: "upper",
+    words: ["upperbody", "oberkorper", "oberkoerper", "tremsuperior", "torsosuperior", "hautducorps"],
+    test: (n) => /^upper(day|training)?$/.test(n),
+  },
+  {
+    kind: "lower", icon: "lower",
+    words: ["lowerbody", "unterkorper", "unterkoerper", "treninferior", "basducorps"],
+    test: (n) => /^lower(day|training)?$/.test(n),
+  },
+  {
+    kind: "fullbody", icon: "fullbody",
+    words: ["fullbody", "ganzkorper", "ganzkoerper", "cuerpocompleto", "corpsentier", "totalbody"],
+  },
   // Die drei Standard-Übungen zuletzt: ihre Wörter ("push", "pull", "lauf") stecken
   // auch in spezielleren Namen ("Push Press", "Treppenlauf").
   {

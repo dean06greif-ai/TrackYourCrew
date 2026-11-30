@@ -9,9 +9,12 @@ export const typeOf = (ex) => (isActivity(ex) ? "activity" : "exercise");
 // Ideen zum Durchblättern (Name/Text in i18n: idea.<key>.name / idea.<key>.text)
 export const ACTIVITY_IDEAS = [
   { key: "gym", icon: "gym", per: 2 },
-  { key: "push", icon: "gym", per: 2 },
-  { key: "pull", icon: "pullup", per: 1 },
-  { key: "legs", icon: "squat", per: 1 },
+  { key: "push", icon: "pushday", per: 1 },
+  { key: "pull", icon: "pullday", per: 1 },
+  { key: "legs", icon: "legday", per: 1 },
+  { key: "upper", icon: "upper", per: 2 },
+  { key: "lower", icon: "lower", per: 2 },
+  { key: "fullbody", icon: "fullbody", per: 2 },
   { key: "yoga", icon: "yoga", per: 2 },
   { key: "swim", icon: "swim", per: 1 },
   { key: "bike", icon: "bike", per: 2 },

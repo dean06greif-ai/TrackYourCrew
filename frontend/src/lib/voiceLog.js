@@ -647,7 +647,10 @@ export function parseVoiceLog(spoken, exercises, today = 0, aliases = learnedAli
     // Aktivität (z. B. „heute war ich im Gym“): keine Zahl nötig, der Tag gilt als erledigt.
     // Passt auch eine Übung: die mit ihrem Namen genannte gewinnt, sonst mit Zahl die Übung
     // (Dean 2026-11-27: „10 Klimmzüge“ ging an die Aktivität „Pull“, weil beides Art „Klimmzug“ ist)
-    let actEx = ref ? (ref.ex.type === "activity" ? ref.ex : null) : findExercise(seg, toks, exercises.filter((e) => e.type === "activity"));
+    // Aktivität: per Art/Name, sonst die erste, deren Name im Satzteil steht („Push Pull Leg“ – Split-Tage
+    // haben seit 2026-11-30 eigene Arten, „pull“ allein wäre sonst Klimmzüge)
+    const acts = exercises.filter((e) => e.type === "activity");
+    let actEx = ref ? (ref.ex.type === "activity" ? ref.ex : null) : (findExercise(seg, toks, acts) || acts.find((e) => namedIn(seg, e)) || null);
     if (actEx && !ref) {
       const exHit = findExercise(seg, toks, exercises.filter((e) => e.type !== "activity"));
       if (exHit) {

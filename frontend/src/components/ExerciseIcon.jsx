@@ -34,19 +34,19 @@ const PullupSvg = ({ size = 24 }) => (
 // Kniebeuge, seitlich: Oberkörper vorgeneigt, Arme nach vorn, Knie gebeugt (passt auch für Ausfallschritte).
 const SquatSvg = ({ size = 24 }) => (
   <Stroke size={size}>
-    <Head x={19} y={5} />
-    <line x1="18" y1="8.5" x2="12" y2="17" />
-    <line x1="16.5" y1="11" x2="27" y2="11" />
-    <polyline points="12,17 21,19.5 19,28.5" />
-    <line x1="19" y1="28.5" x2="24" y2="28.5" />
+    <Head x={17.5} y={5} />
+    <line x1="16.5" y1="8.5" x2="11.5" y2="17.5" />
+    <line x1="15.5" y1="11" x2="27.5" y2="11" />
+    <polyline points="11.5,17.5 22,17.5 22,28" />
+    <line x1="22" y1="28" x2="26.5" y2="28" />
   </Stroke>
 );
 
 // Handstand: Hände unten, Kopf zwischen den Armen, Beine oben.
 const HandstandSvg = ({ size = 24 }) => (
   <Stroke size={size}>
-    <polyline points="10,29 14,19.5 18,19.5 22,29" />
-    <Head x={16} y={22.6} />
+    <polyline points="8.5,29 13,19 19,19 23.5,29" />
+    <Head x={16} y={23.5} r={2.6} />
     <line x1="16" y1="19.5" x2="16" y2="10" />
     <polyline points="16,10 12.5,3" />
     <polyline points="16,10 19.5,3" />
@@ -70,10 +70,11 @@ const RunSvg = ({ size = 24 }) => (
 // Sit-up / Bauch: aufgerichteter Oberkörper, Knie angewinkelt, Arme zu den Knien.
 const SitupSvg = ({ size = 24 }) => (
   <Stroke size={size}>
-    <Head x={8.5} y={9} />
-    <line x1="9.5" y1="12.5" x2="14.5" y2="23" />
-    <polyline points="14.5,23 21.5,14.5 27,23" />
-    <line x1="10.5" y1="14" x2="19" y2="15" />
+    <Head x={6.5} y={10} />
+    <line x1="8.5" y1="13.5" x2="14.5" y2="22" />
+    <line x1="10" y1="15.5" x2="18" y2="17" />
+    <polyline points="14.5,22 21.5,14 26.5,22" />
+    <line x1="12" y1="25" x2="29" y2="25" />
   </Stroke>
 );
 
@@ -129,13 +130,16 @@ const RowSvg = ({ size = 24 }) => (
 // Klettern: Wand rechts mit Griffen, ein Arm oben, Fuß auf einem Tritt.
 const ClimbSvg = ({ size = 24 }) => (
   <Stroke size={size}>
-    <line x1="28.5" y1="2.5" x2="28.5" y2="29.5" />
-    <Head x={15} y={9} />
-    <line x1="16" y1="12.5" x2="17" y2="20.5" />
-    <polyline points="16.2,14 20.5,9 24.5,4.5" />
-    <polyline points="16.5,15.5 21,17.5 24.5,16" />
-    <polyline points="17,20.5 21.5,22.5 24.5,26.5" />
-    <polyline points="17,20.5 13.5,25.5 14.5,29.5" />
+    <line x1="28.5" y1="2" x2="28.5" y2="30" />
+    <rect x="23.6" y="3.4" width="3.4" height="3" rx="1.2" fill="currentColor" stroke="none" />
+    <rect x="23.6" y="14.4" width="3.4" height="3" rx="1.2" fill="currentColor" stroke="none" />
+    <rect x="23.6" y="23.4" width="3.4" height="3" rx="1.2" fill="currentColor" stroke="none" />
+    <Head x={15} y={9.5} />
+    <line x1="15.5" y1="13" x2="14.5" y2="21" />
+    <polyline points="15.5,14 19.5,9 23.6,5" />
+    <polyline points="15.2,16 19.5,17.5 23.6,16" />
+    <polyline points="14.5,21 19.5,20.5 23.6,25" />
+    <polyline points="14.5,21 11.5,25.5 12.5,29.5" />
   </Stroke>
 );
 
@@ -167,6 +171,81 @@ const KettlebellSvg = ({ size = 24 }) => (
   <Stroke size={size}>
     <path d="M10 15.5 C9 9.5 11 5 16 5 C21 5 23 9.5 22 15.5" />
     <path d="M10.4 28 h11.2 a8.2 8.2 0 1 0 -11.2 0 Z" fill="currentColor" />
+  </Stroke>
+);
+
+// ── Split-Tage für Aktivitäten (Dean 2026-11-30) ──
+// Push Day: Schulterdrücken von vorn, Stange mit gefüllten Scheiben über dem Kopf.
+const PushDaySvg = ({ size = 24 }) => (
+  <Stroke size={size}>
+    <line x1="4" y1="5" x2="28" y2="5" />
+    <rect x="2" y="2" width="3.2" height="6" rx="1" fill="currentColor" />
+    <rect x="26.8" y="2" width="3.2" height="6" rx="1" fill="currentColor" />
+    <polyline points="10,5 11,12 16,14.5 21,12 22,5" />
+    <Head x={16} y={10.6} />
+    <line x1="16" y1="14.5" x2="16" y2="21.5" />
+    <polyline points="16,21.5 12.5,29" />
+    <polyline points="16,21.5 19.5,29" />
+  </Stroke>
+);
+
+// Pull Day: seitlich, zurückgelehnt, zieht ein Seil zu sich (Rudern/Latzug-Gefühl).
+const PullDaySvg = ({ size = 24 }) => (
+  <Stroke size={size}>
+    <Head x={8.5} y={6.5} />
+    <line x1="9.5" y1="10" x2="12.5" y2="19" />
+    <polyline points="10.5,12.5 15.5,15 13.5,13" />
+    <line x1="15.5" y1="15" x2="29" y2="13" strokeDasharray="2.2 2.2" strokeWidth="2" />
+    <polyline points="12.5,19 18,23 17,29" />
+    <polyline points="12.5,19 10,24 6,28.5" />
+  </Stroke>
+);
+
+// Leg Day: von vorn, Langhantel auf den Schultern, tiefe Hocke mit Knien nach außen.
+const LegDaySvg = ({ size = 24 }) => (
+  <Stroke size={size}>
+    <line x1="4" y1="10" x2="28" y2="10" />
+    <rect x="2" y="7" width="3.2" height="6" rx="1" fill="currentColor" />
+    <rect x="26.8" y="7" width="3.2" height="6" rx="1" fill="currentColor" />
+    <Head x={16} y={5.4} r={2.7} />
+    <polyline points="10.5,10 12,14.5 16,13" />
+    <polyline points="21.5,10 20,14.5 16,13" />
+    <line x1="16" y1="11" x2="16" y2="19" />
+    <polyline points="16,19 9.5,22.5 10,29" />
+    <polyline points="16,19 22.5,22.5 22,29" />
+  </Stroke>
+);
+
+// Oberkörper: von vorn, beide Arme angespannt (Doppel-Bizeps).
+const UpperSvg = ({ size = 24 }) => (
+  <Stroke size={size}>
+    <Head x={16} y={6.5} />
+    <polyline points="4.5,8 7,15 12,14 16,11 20,14 25,15 27.5,8" />
+    <line x1="16" y1="11" x2="16" y2="21" />
+    <polyline points="16,21 12.5,29" />
+    <polyline points="16,21 19.5,29" />
+  </Stroke>
+);
+
+// Unterkörper: Ausfallschritt seitlich, Hände an der Hüfte.
+const LowerSvg = ({ size = 24 }) => (
+  <Stroke size={size}>
+    <Head x={14.5} y={4.4} />
+    <line x1="14.5" y1="8" x2="14.5" y2="17" />
+    <polyline points="14.5,10.5 18,13 14.8,15" />
+    <polyline points="14.5,17 22.5,18 22.5,27.5 26.5,27.5" />
+    <polyline points="14.5,17 9.5,24.5 4.5,27.5" />
+  </Stroke>
+);
+
+// Ganzkörper: von vorn, Arme und Beine weit (alles wird trainiert).
+const FullBodySvg = ({ size = 24 }) => (
+  <Stroke size={size}>
+    <Head x={16} y={5.5} />
+    <line x1="16" y1="9" x2="16" y2="19" />
+    <polyline points="4,10.5 16,12.5 28,10.5" />
+    <polyline points="7,28.5 16,19 25,28.5" />
+    <circle cx="16" cy="16" r="14" strokeWidth="1.6" strokeDasharray="2.5 3" />
   </Stroke>
 );
 
@@ -204,6 +283,12 @@ const REGISTRY = {
   yoga: YogaSvg,
   gym: GymSvg,
   kettlebell: KettlebellSvg,
+  pushday: PushDaySvg,
+  pullday: PullDaySvg,
+  legday: LegDaySvg,
+  upper: UpperSvg,
+  lower: LowerSvg,
+  fullbody: FullBodySvg,
   sauna: SaunaSvg,
 };
 
