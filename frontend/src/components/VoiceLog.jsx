@@ -147,7 +147,7 @@ export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose,
             <button type="button" onClick={onClose} className="p-1 text-ink-3 hover:text-white" aria-label={t("common.cancel")} data-testid="voice-cancel"><X size={14} weight="bold" /></button>
           </div>
           <p className="text-xs text-ink-3 leading-relaxed">
-            {heard && <span className="text-ink-2">„{capitalizeSpeech(spokenDigits(fixHeardNames(heard, exercises)))}“ </span>}
+            {heard && <span className="text-ink-2">{t("common.quote", { text: capitalizeSpeech(spokenDigits(fixHeardNames(heard, exercises))) })} </span>}
             {voiceState === "working" ? <span className="text-[#CCFF00] animate-pulse">{t("voice.stateWorking")}</span>
               : !heard && voiceState === "speech" ? <span className="animate-pulse">{t("voice.stateSpeech")}</span>
               : !heard && t("voice.sayIt")}
@@ -176,7 +176,7 @@ export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose,
               </div>
             </div>
           ))}
-          {heard && <p className="text-xs text-ink-3 leading-relaxed">„{capitalizeSpeech(spokenDigits(fixHeardNames(heard, exercises)))}“</p>}
+          {heard && <p className="text-xs text-ink-3 leading-relaxed">{t("common.quote", { text: capitalizeSpeech(spokenDigits(fixHeardNames(heard, exercises))) })}</p>}
           {items.length > 0 ? (
             <div className="flex flex-wrap gap-1.5">{items.map((it, i) => chip(it, i, true))}</div>
           ) : !ask.length && (

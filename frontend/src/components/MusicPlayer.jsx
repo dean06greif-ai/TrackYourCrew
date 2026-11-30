@@ -124,7 +124,7 @@ export default function MusicButton() {
               {/* Credits des laufenden Lieds (CC BY 4.0: Urheber, Titel, Quelle, Lizenz, Bearbeitung) */}
               {track && (
                 <p className="border-t border-[#222] px-3 py-2 text-[10px] leading-relaxed text-ink-3" data-testid="music-credits">
-                  „{track.title}“ – {track.artist}
+                  {t("common.quote", { text: track.title })} – {track.artist}
                   {track.source && <> · <a href={track.source} target="_blank" rel="noopener noreferrer" className="hover:text-white underline-offset-2 hover:underline">{t("music.source")}</a></>}
                   {" · "}<a href={data.license.url} target="_blank" rel="noopener noreferrer" className="hover:text-white underline-offset-2 hover:underline">{data.license.name}</a>
                   {" · "}{t("music.edited")}

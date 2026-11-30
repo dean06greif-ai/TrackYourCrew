@@ -14,8 +14,11 @@ export function ActivityRow({ activity, value, days, todayIdx, dayLabels, showDa
   const slot = large ? "flex-1 max-w-[2.25rem]" : "w-[17px]";
   const box = large ? "w-6 h-6" : "w-3.5 h-3.5";
 
+  // kompakt nur 2 Buchstaben (Mo, Tu, We …): „MON TUE“ passt nicht in die 17-px-Spalten (2026-11-30, Englisch)
   const dayLabel = (d) => (
-    <span className={`text-[9px] uppercase leading-none ${d === todayIdx ? "text-[#CCFF00] font-bold" : "text-ink-3"}`}>{dayLabels?.[d]}</span>
+    <span className={`text-[9px] uppercase leading-none ${d === todayIdx ? "text-[#CCFF00] font-bold" : "text-ink-3"}`}>
+      {large ? dayLabels?.[d] : String(dayLabels?.[d] || "").replace(".", "").slice(0, 2)}
+    </span>
   );
   const week = (
     <div className={`flex ${large ? "justify-between w-full" : "gap-px shrink-0"}`} data-testid={`activity-week-${activity.key}`}>

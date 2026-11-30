@@ -130,6 +130,7 @@ const t = {
   "common.noKeep": "No, keep",
   "common.off": "OFF",
   "common.on": "ON",
+  "common.quote": "“{text}”",
   "common.remove": "Remove",
   "common.reps": "reps",
   "common.retry": "Try again",
