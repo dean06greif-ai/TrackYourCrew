@@ -37,10 +37,13 @@ export function MetricRow({ exercise, value, canBoost, onBoost, onCancelBoost, i
   // Tagesziel „auf Kurs“ (Plan 12b): dezent, nur auf der eigenen Karte und nur wenn heute noch etwas fehlt.
   const day = todayIdx();
   const pace = showPace ? paceToday(goal, value, day, exercise.unit) : 0;
-  // Nur als Hinweis beim Anklicken/Antippen der Übung, nicht beim Drüberfahren (Dean, 2026-11-25).
+  // Hinweis erst nach längerem Drücken (~0,5 s) auf die Übung, nicht beim kurzen Antippen (Dean, 2026-11-30).
   // Klick daneben schließt ihn wieder.
   const [tip, setTip] = useState(false);
   const rowRef = useRef(null);
+  const holdRef = useRef(null);
+  const cancelHold = () => { if (holdRef.current) { clearTimeout(holdRef.current.timer); holdRef.current = null; } };
+  useEffect(() => cancelHold, []);
   useEffect(() => {
     if (!tip) return undefined;
     const close = (e) => { if (rowRef.current && !rowRef.current.contains(e.target)) setTip(false); };
@@ -49,7 +52,21 @@ export function MetricRow({ exercise, value, canBoost, onBoost, onCancelBoost, i
   }, [tip]);
   const tipProps = pace > 0 ? {
     ref: rowRef,
-    onClick: (e) => { if (!e.target.closest("button")) setTip((v) => !v); },
+    onPointerDown: (e) => {
+      if (e.target.closest("button") || (e.pointerType === "mouse" && e.button !== 0)) return;
+      cancelHold();
+      holdRef.current = { x: e.clientX, y: e.clientY, timer: setTimeout(() => { holdRef.current = null; setTip(true); }, 500) };
+    },
+    onPointerMove: (e) => {
+      const h = holdRef.current;
+      if (h && Math.hypot(e.clientX - h.x, e.clientY - h.y) > 10) cancelHold();
+    },
+    onPointerUp: cancelHold,
+    onPointerLeave: cancelHold,
+    onPointerCancel: cancelHold,
+    // Langes Drücken am Handy öffnet sonst das Kontextmenü / markiert Text
+    onContextMenu: (e) => { if (!e.target.closest("button")) e.preventDefault(); },
+    style: { WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none" },
   } : {};
   return (
     <div {...tipProps} className={`relative space-y-2 ${boosted ? "px-3 -mx-3 py-2 -my-2 border border-[#FF8800]/30 bg-[#FF8800]/[0.04]" : ""}`} data-testid={`metric-${exercise.key}`}>

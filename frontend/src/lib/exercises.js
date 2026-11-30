@@ -78,7 +78,7 @@ export const CATALOG = [
     exact: ["hangen", "haengen", "hang"],
     fuzzy: ["deadhang", "hangen"],
   },
-  { kind: "dips", icon: "pushup", words: ["dip", "fondos"], fuzzy: [] },
+  { kind: "dips", icon: "dip", words: ["dip", "fondos"], fuzzy: [] },
   {
     kind: "ohp", icon: "gym",
     words: ["schulterdruck", "schulterdrueck", "shoulderpress", "overheadpress", "militarypress", "pushpress", "pressmilitar", "presshombro", "pressdehombro", "presshombros", "developpemilitaire", "developpeepaules", "uberkopfdruck", "ueberkopfdrueck"],
@@ -96,7 +96,7 @@ export const CATALOG = [
     fuzzy: ["situps", "crunches", "crunch"],
   },
   {
-    kind: "lunge", icon: "squat",
+    kind: "lunge", icon: "lower",
     words: ["ausfallschr", "ausfallschritt", "lunge", "zancada", "fente"],
     fuzzy: ["ausfallschritte", "lunges", "zancadas", "fentes"],
   },

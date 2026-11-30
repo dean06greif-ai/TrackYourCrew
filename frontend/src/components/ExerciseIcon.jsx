@@ -31,14 +31,26 @@ const PullupSvg = ({ size = 24 }) => (
   </Stroke>
 );
 
-// Kniebeuge, seitlich: Oberkörper vorgeneigt, Arme nach vorn, Knie gebeugt (passt auch für Ausfallschritte).
+// Kniebeuge, seitlich: Hüfte hinten, Oberschenkel waagrecht, Arme nach vorn.
 const SquatSvg = ({ size = 24 }) => (
   <Stroke size={size}>
-    <Head x={17.5} y={5} />
-    <line x1="16.5" y1="8.5" x2="11.5" y2="17.5" />
-    <line x1="15.5" y1="11" x2="27.5" y2="11" />
-    <polyline points="11.5,17.5 22,17.5 22,28" />
-    <line x1="22" y1="28" x2="26.5" y2="28" />
+    <Head x={19.5} y={5.5} />
+    <line x1="18" y1="9.2" x2="10.5" y2="18.5" />
+    <line x1="16.8" y1="11.2" x2="27.5" y2="12" />
+    <polyline points="10.5,18.5 21,18.5 18,28 24,28" />
+  </Stroke>
+);
+
+// Dips: Figur gestützt zwischen zwei Holmen (von vorn).
+const DipSvg = ({ size = 24 }) => (
+  <Stroke size={size}>
+    <line x1="7" y1="16" x2="7" y2="30" />
+    <line x1="25" y1="16" x2="25" y2="30" />
+    <Head x={16} y={6.5} />
+    <polyline points="7,16 11.5,10.5 20.5,10.5 25,16" />
+    <line x1="16" y1="10.5" x2="16" y2="20" />
+    <polyline points="16,20 13.5,27" />
+    <polyline points="16,20 18.5,27" />
   </Stroke>
 );
 
@@ -127,19 +139,21 @@ const RowSvg = ({ size = 24 }) => (
   </Stroke>
 );
 
-// Klettern: Wand rechts mit Griffen, ein Arm oben, Fuß auf einem Tritt.
+// Klettern: von hinten an der Wand, Hände und Füße an Griffen.
 const ClimbSvg = ({ size = 24 }) => (
   <Stroke size={size}>
-    <line x1="28.5" y1="2" x2="28.5" y2="30" />
-    <rect x="23.6" y="3.4" width="3.4" height="3" rx="1.2" fill="currentColor" stroke="none" />
-    <rect x="23.6" y="14.4" width="3.4" height="3" rx="1.2" fill="currentColor" stroke="none" />
-    <rect x="23.6" y="23.4" width="3.4" height="3" rx="1.2" fill="currentColor" stroke="none" />
-    <Head x={15} y={9.5} />
-    <line x1="15.5" y1="13" x2="14.5" y2="21" />
-    <polyline points="15.5,14 19.5,9 23.6,5" />
-    <polyline points="15.2,16 19.5,17.5 23.6,16" />
-    <polyline points="14.5,21 19.5,20.5 23.6,25" />
-    <polyline points="14.5,21 11.5,25.5 12.5,29.5" />
+    <g fill="currentColor" stroke="none">
+      <rect x="5" y="2" width="5" height="2.8" rx="1.2" />
+      <rect x="22.5" y="5" width="5" height="2.8" rx="1.2" />
+      <rect x="23.5" y="24.5" width="5" height="2.8" rx="1.2" />
+      <rect x="5" y="28" width="5" height="2.8" rx="1.2" />
+    </g>
+    <Head x={16} y={9.5} />
+    <line x1="16" y1="13" x2="16" y2="20" />
+    <polyline points="16,14 11,11.5 8,5.5" />
+    <polyline points="16,14 21.5,12.5 24.5,8.5" />
+    <polyline points="16,20 10.5,22.5 8,27" />
+    <polyline points="16,20 22,18.5 25.5,23.5" />
   </Stroke>
 );
 
@@ -270,6 +284,7 @@ const REGISTRY = {
   bike: BikeSvg,
   swim: SwimSvg,
   pushup: PushupSvg,
+  dip: DipSvg,
   pullup: PullupSvg,
   squat: SquatSvg,
   situp: SitupSvg,
@@ -300,7 +315,6 @@ const ALIASES = {
   jumprope: "jump",
   burpee: "jump",
   hollow: "situp",
-  dip: "pushup",
   deadhang: "pullup",
   wallsit: "squat",
   mountainclimber: "plank",
@@ -308,7 +322,7 @@ const ALIASES = {
   bench: "gym",
   deadlift: "gym",
   ohp: "gym",
-  lunge: "squat",
+  lunge: "lower",
 };
 
 export const ICON_KEYS = Object.keys(REGISTRY);

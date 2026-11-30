@@ -91,13 +91,9 @@ export default function Settings() {
   // "App auf dem Handy" (Plan 10): Anleitung jederzeit hier erreichbar.
   const [installPlatformName] = useState(() => currentPlatform());
   // "Weitere Einstellungen" auf/zu – merkt sich der Browser
-  const [moreOpen, setMoreOpen] = useState(() => {
-    try { return window.localStorage.getItem("tyc_settings_more") === "1"; } catch { return false; }
-  });
-  const toggleMore = (v) => {
-    setMoreOpen(v);
-    try { window.localStorage.setItem("tyc_settings_more", v ? "1" : "0"); } catch { /* egal */ }
-  };
+  // Beim Öffnen der Einstellungen immer eingeklappt (Dean 2026-11-30)
+  const [moreOpen, setMoreOpen] = useState(false);
+  const toggleMore = setMoreOpen;
   const [installOpen, setInstallOpen] = useState(false);
 
   // Freundschaftsanfragen per Code empfangen (Plan 4b). Speichert sofort.
@@ -1445,7 +1441,20 @@ export default function Settings() {
                   <>
                   <div className="flex items-center gap-3 -mt-2">
                     {/* Label so breit wie der Icon-Knopf: Feld beginnt bündig mit dem Namen */}
-                    <label htmlFor={`variant-${ex.key}`} className="w-[52px] shrink-0 text-[10px] uppercase tracking-wider text-ink-3 overflow-hidden">{t("settings.variant")}</label>
+                    {/* Ohne gespeicherte Variante steht links „− Variante“ und klappt das Feld wieder zu (Dean 2026-11-30) */}
+                    {!(originalExercises.find((x) => x.key === ex.key)?.variant || "").trim() ? (
+                      <button
+                        type="button"
+                        data-no-drag
+                        onClick={() => { updateExercise(idx, { variant: "" }); setVariantOpen((o) => ({ ...o, [ex.key]: false })); }}
+                        className="min-w-[52px] shrink-0 whitespace-nowrap text-left text-[10px] uppercase tracking-widest text-ink-3 hover:text-[#CCFF00] transition-colors"
+                        data-testid={`variant-close-${ex.key}`}
+                      >
+                        {t("settings.variantRemove")}
+                      </button>
+                    ) : (
+                      <label htmlFor={`variant-${ex.key}`} className="w-[52px] shrink-0 text-[10px] uppercase tracking-wider text-ink-3 overflow-hidden">{t("settings.variant")}</label>
+                    )}
                     <input
                       id={`variant-${ex.key}`}
                       type="text"
@@ -1454,21 +1463,10 @@ export default function Settings() {
                       placeholder={t("settings.variantPlaceholder")}
                       maxLength={30}
                       autoFocus={!ex.variant}
+                      aria-label={t("settings.variant")}
                       className="min-w-0 flex-1 h-8 bg-[#0A0A0A] border border-[#222] focus:border-[#CCFF00] outline-none px-2 text-sm text-white placeholder:text-ink-3 transition-colors"
                       data-testid={`input-variant-${ex.key}`}
                     />
-                    {/* „− Variante“ klappt das Feld wieder zu (nur solange die Übung noch keine gespeicherte Variante hat) */}
-                    {!(originalExercises.find((x) => x.key === ex.key)?.variant || "").trim() && (
-                      <button
-                        type="button"
-                        data-no-drag
-                        onClick={() => { updateExercise(idx, { variant: "" }); setVariantOpen((o) => ({ ...o, [ex.key]: false })); }}
-                        className="shrink-0 text-[10px] uppercase tracking-widest text-ink-3 hover:text-[#CCFF00] transition-colors"
-                        data-testid={`variant-close-${ex.key}`}
-                      >
-                        {t("settings.variantRemove")}
-                      </button>
-                    )}
                   </div>
                   {(() => {
                     const c = !fresh && variantChange(ex);
