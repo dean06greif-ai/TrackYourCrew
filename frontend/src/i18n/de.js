@@ -514,7 +514,7 @@ const t = {
   "ranking.rec.weeks": "Meiste geschaffte Wochen",
   "ranking.records": "Rekorde",
   "ranking.title": "CREW-RANKING",
-  "ranking.total": "Crew Ranking",
+  "ranking.total": "Gesamt",
   "ranking.totalDetail": "{weeks} Wochen · Streak {streak}",
   "ranking.totalDetailOne": "1 Woche · Streak {streak}",
   "ranking.totalHow": "10 Punkte für jede Woche, in der du alle Ziele geschafft hast, plus 2 Punkte je Woche deiner laufenden Streak. Pausierte Wochen zählen weder dafür noch dagegen.",

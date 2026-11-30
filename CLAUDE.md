@@ -97,7 +97,7 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
   und „Herausfordern“; `POST /api/emoji`, Live-Event `emoji`, verpasste über `/me/emojis/unseen`, Animation `EmojiBurst`.
 - **Prozent-Vergleiche:** nur echte Daten, je Übungsart erst ab `STATS_MIN_USERS` (50) Nutzern (`/me/stat-kinds`,
   `/me/percentiles`, `hooks/usePercentiles.js`); Werte rechnet der Server aus den Einträgen.
-- **Ranking** (`Ranking.jsx`, Titel/Reiter „Crew Ranking“ seit 2026-11-30): All-Time-Summe je Übungsart in der Crew, aus Board-Daten. Reiter „Rekorde“ (`crewRecords` in lib/score.js): Serien,
+- **Ranking** (`Ranking.jsx`, Titel „Crew Ranking“ seit 2026-11-30, Reiter „Gesamt“ = Punkte für die Crew): All-Time-Summe je Übungsart in der Crew, aus Board-Daten. Reiter „Rekorde“ (`crewRecords` in lib/score.js): Serien,
   geschaffte/verfehlte Wochen (`streak.failed_weeks`), Erfolgsquote. Auswertung zeigt Aktivitäten (`activityStats`); Wochen-Diagramm „Deine Entwicklung“ entfernt (Dean 2026-11-30).
 - **Direkter Google-Login (2026-11-28):** mit `REACT_APP_GOOGLE_CLIENT_ID` (+ Redirect-URI `<website>/auth/callback`)
   Website -> Google -> `/auth/callback` -> `POST /auth/google/exchange` (`lib/googleAuth.js`); ohne Variable alter Weg.

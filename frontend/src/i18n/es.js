@@ -514,7 +514,7 @@ const t = {
   "ranking.rec.weeks": "Más semanas logradas",
   "ranking.records": "Récords",
   "ranking.title": "RANKING DE LA CREW",
-  "ranking.total": "Ranking crew",
+  "ranking.total": "General",
   "ranking.totalDetail": "{weeks} semanas · streak {streak}",
   "ranking.totalDetailOne": "1 semana · streak {streak}",
   "ranking.totalHow": "10 puntos por cada semana en la que cumples todos los objetivos, más 2 puntos por semana de tu streak actual. Las semanas en pausa no cuentan ni a favor ni en contra.",

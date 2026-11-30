@@ -514,7 +514,7 @@ const t = {
   "ranking.rec.weeks": "Most weeks completed",
   "ranking.records": "Records",
   "ranking.title": "CREW RANKING",
-  "ranking.total": "Crew Ranking",
+  "ranking.total": "Overall",
   "ranking.totalDetail": "{weeks} weeks · streak {streak}",
   "ranking.totalDetailOne": "1 week · streak {streak}",
   "ranking.totalHow": "10 points for every week where you hit all goals, plus 2 points per week of your current streak. Paused weeks don't count either way.",
