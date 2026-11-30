@@ -1660,11 +1660,11 @@ export default function Dashboard() {
             </div>
           ) : !logging ? (
             <>
-            <div className="flex items-stretch gap-2">
+            {/* Tutorial markiert Knopf + Mikro zusammen (Dean 2026-11-30) */}
+            <div className="flex items-stretch gap-2 md:w-fit" data-tour="log-button">
             <button
               onClick={() => { setLogging(true); tourEvent("log-open"); }}
               data-testid="open-log-progress"
-              data-tour="log-button"
               className="flex-1 md:flex-none whitespace-nowrap bg-[#CCFF00] text-black font-bold uppercase tracking-wider md:tracking-widest py-4 px-4 md:px-8 flex items-center justify-center gap-2 hover:bg-[#D4FF33] glow-lime transition-all hover:-translate-y-0.5"
             >
               <Plus size={18} weight="bold" /> {t("log.open")}
