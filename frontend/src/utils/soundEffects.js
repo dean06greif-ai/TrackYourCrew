@@ -578,11 +578,10 @@ function crackle(ctx, out, t, vol) {
   const src = ctx.createBufferSource();
   src.buffer = getNoise(ctx);
   const f = ctx.createBiquadFilter();
-  f.type = "bandpass";
-  f.frequency.value = 2500 + Math.random() * 4500;
-  f.Q.value = 1.2 + Math.random() * 2;
+  f.type = "highpass";
+  f.frequency.value = 5000 + Math.random() * 3000;
   const g = ctx.createGain();
-  const dur = 0.006 + Math.random() * 0.018;
+  const dur = 0.0015 + Math.random() * 0.004;
   g.gain.setValueAtTime(0.0001, t);
   g.gain.linearRampToValueAtTime(vol * (0.4 + Math.random() * 0.6), t + 0.001);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -608,12 +607,24 @@ function synthFuseLoop() {
   hiss.buffer = getNoise(ctx);
   hiss.loop = true;
   const hf = ctx.createBiquadFilter();
-  hf.type = "bandpass";
-  hf.frequency.value = 4200;
-  hf.Q.value = 0.9;
+  hf.type = "highpass";
+  hf.frequency.value = 5500;
+  const hf2 = ctx.createBiquadFilter(); // obere Spitze etwas betonen (Wunderkerze)
+  hf2.type = "peaking";
+  hf2.frequency.value = 8500;
+  hf2.Q.value = 1.4;
+  hf2.gain.value = 6;
   const hg = ctx.createGain();
-  hg.gain.value = 0.05;
-  hiss.connect(hf).connect(hg).connect(out);
+  hg.gain.value = 0.11;
+  // schnelles Flirren: Lautstärke zittert mit ~38 Hz
+  const fizz = ctx.createOscillator();
+  fizz.type = "triangle";
+  fizz.frequency.value = 38;
+  const fizzDepth = ctx.createGain();
+  fizzDepth.gain.value = 0.035;
+  fizz.connect(fizzDepth).connect(hg.gain);
+  fizz.start();
+  hiss.connect(hf).connect(hf2).connect(hg).connect(out);
   hiss.start();
 
   // tiefes Brummen darunter (wie bisher die Spannung), atmet langsam
@@ -644,13 +655,12 @@ function synthFuseLoop() {
     const until = ctx.currentTime + 0.35;
     // Knistern: unregelmäßig, in den letzten Sekunden dichter und lauter
     while (next < until) {
-      crackle(ctx, out, next, urgent ? 0.42 : 0.28);
-      if (Math.random() < 0.25) crackle(ctx, out, next + 0.012, 0.2); // Doppel-Knack
-      next += (urgent ? 0.035 : 0.06) + Math.random() * (urgent ? 0.07 : 0.16);
+      crackle(ctx, out, next, urgent ? 0.5 : 0.35);
+      next += (urgent ? 0.05 : 0.09) + Math.random() * (urgent ? 0.1 : 0.22);
     }
-    // Zischen flackert
-    hg.gain.setTargetAtTime((urgent ? 0.085 : 0.05) * (0.7 + Math.random() * 0.6), ctx.currentTime, 0.05);
-    hf.frequency.setTargetAtTime((urgent ? 5200 : 4200) + Math.random() * 900, ctx.currentTime, 0.08);
+    // Zischen gleichmäßig, in den letzten Sekunden lauter und schneller flirrend
+    hg.gain.setTargetAtTime(urgent ? 0.15 : 0.11, ctx.currentTime, 0.2);
+    fizz.frequency.setTargetAtTime(urgent ? 52 : 38, ctx.currentTime, 0.2);
     if (urgent) {
       while (beat < until) { thump(ctx, out, beat, 0.32); beat += 0.75; }
     } else beat = ctx.currentTime + 0.1;
@@ -667,7 +677,7 @@ function synthFuseLoop() {
         out.gain.setValueAtTime(out.gain.value, now);
         out.gain.setTargetAtTime(0, now, fade);
         window.setTimeout(() => {
-          try { hiss.stop(); lfo.stop(); oscs.forEach((o) => o.stop()); out.disconnect(); } catch { /* egal */ }
+          try { hiss.stop(); fizz.stop(); lfo.stop(); oscs.forEach((o) => o.stop()); out.disconnect(); } catch { /* egal */ }
         }, fade * 6000 + 200);
       } catch { /* egal */ }
     },
@@ -685,10 +695,10 @@ function synthFuseOut() {
   const src = ctx.createBufferSource();
   src.buffer = getNoise(ctx);
   const f = ctx.createBiquadFilter();
-  f.type = "bandpass";
-  f.Q.value = 0.8;
-  f.frequency.setValueAtTime(5200, now);
-  f.frequency.exponentialRampToValueAtTime(380, now + 0.75);
+  f.type = "lowpass";
+  f.Q.value = 2;
+  f.frequency.setValueAtTime(11000, now);
+  f.frequency.exponentialRampToValueAtTime(300, now + 0.7);
   const g = ctx.createGain();
   g.gain.setValueAtTime(0.0001, now);
   g.gain.linearRampToValueAtTime(0.16, now + 0.03);
