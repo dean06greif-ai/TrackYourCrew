@@ -398,6 +398,8 @@ export function PyramidPopup({ rank, thresholds, unit, onClose, anchorRef, accen
         ) : (
           <span style={{ color: RANK_COLORS[rank.letter]?.color }}>{tr("rank.top")}</span>
         )}
+        {/* Alle Werte in der Pyramide sind Wochenwerte (Dean 2026-11-30: sonst missverständlich) */}
+        <span className="block mt-1 normal-case tracking-normal text-[10px] text-ink-3" data-testid="pyramid-per-week">{tr("rank.perWeek")}</span>
       </p>
     </motion.div>
   );
