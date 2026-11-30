@@ -8,7 +8,7 @@ import { Microphone, MicrophoneSlash } from "@phosphor-icons/react";
 import { useI18n } from "../i18n";
 import { useMicEnabled } from "../lib/mic";
 import { speechLang, isTimeUnit } from "../lib/stopwatch";
-import { parseVoiceLog, findSpokenExercise, pickTranscript } from "../lib/voiceLog";
+import { parseVoiceLog, findSpokenExercise, pickTranscript, joinSpeech } from "../lib/voiceLog";
 import { isActivity } from "../lib/activities";
 import { toast } from "sonner";
 import {
@@ -136,8 +136,9 @@ export function useGlobalVoiceRouter({ exercises, todayIdx, formOpen, panelOpen,
     // fertige Teile dieses Satzes + aktuelles Stück, damit der Text fortlaufend mitläuft (Dean 2026-11-29);
     // nach 3 s Pause beginnt die Anzeige neu
     window.clearTimeout(v.saidTimer);
-    if (shown) props.current.onHeard?.(`${v.said} ${shown}`.trim());
-    if (isFinal && shown) v.said = `${v.said} ${shown}`.trim().slice(-160);
+    // Satzanfang groß; nach 3 s Pause beginnt ein neuer Satz (nur Anzeige)
+    if (shown) props.current.onHeard?.(joinSpeech(v.said, shown));
+    if (isFinal && shown) v.said = joinSpeech(v.said, shown).slice(-160);
     v.saidTimer = window.setTimeout(() => { v.said = ""; }, 3000);
     window.clearTimeout(v.quiet);
     if (isFinal) decide(best, true);

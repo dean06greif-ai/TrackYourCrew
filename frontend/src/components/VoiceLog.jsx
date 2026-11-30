@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Microphone, X, Check } from "@phosphor-icons/react";
 import { useI18n } from "../i18n";
 import { toast } from "sonner";
-import { parseVoiceLog, isDone } from "../lib/voiceLog";
+import { parseVoiceLog, isDone, joinSpeech, capitalizeSpeech } from "../lib/voiceLog";
 import { matchVoiceCommand } from "../lib/stopwatch";
 import { useMicEnabled } from "../lib/mic";
 import { useVoiceChannel, useSilenceTimeout, cleanSpeech, mentionsStopwatch, kickVoice, useVoiceState } from "../lib/voiceHub";
@@ -53,6 +53,7 @@ export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose,
   const [ask, setAsk] = useState(initialAmbiguous || []); // unklare Einträge -> „Welche Übung?“
   const [error, setError] = useState("");
   const finalRef = useRef("");
+  const shownRef = useRef(""); // dasselbe für die Anzeige (Satzanfang groß)
   const silenceRef = useRef(0);
   const stoppedRef = useRef(!!initialItems);
 
@@ -90,7 +91,9 @@ export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose,
     if (!tr || mentionsStopwatch(tr) || (matchVoiceCommand(tr) && !/\d/.test(tr) && !isDone(tr))) return;
     if (isFinal) finalRef.current += ` ${tr}`;
     const all = `${finalRef.current} ${isFinal ? "" : tr}`.trim();
-    setHeard(all);
+    // Anzeige: Satzanfang groß (ausgewertet wird `all`)
+    if (isFinal) shownRef.current = joinSpeech(shownRef.current, tr);
+    setHeard(isFinal ? shownRef.current : joinSpeech(shownRef.current, tr));
     const r = evalRef.current(all);
     setItems(r.items);
     if (r.done) { finish(all); return; }
@@ -144,7 +147,7 @@ export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose,
             <button type="button" onClick={onClose} className="p-1 text-ink-3 hover:text-white" aria-label={t("common.cancel")} data-testid="voice-cancel"><X size={14} weight="bold" /></button>
           </div>
           <p className="text-xs text-ink-3 leading-relaxed">
-            {heard && <span className="text-ink-2">„{spokenDigits(fixHeardNames(heard, exercises))}“ </span>}
+            {heard && <span className="text-ink-2">„{capitalizeSpeech(spokenDigits(fixHeardNames(heard, exercises)))}“ </span>}
             {voiceState === "working" ? <span className="text-[#CCFF00] animate-pulse">{t("voice.stateWorking")}</span>
               : !heard && voiceState === "speech" ? <span className="animate-pulse">{t("voice.stateSpeech")}</span>
               : !heard && t("voice.sayIt")}
@@ -173,7 +176,7 @@ export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose,
               </div>
             </div>
           ))}
-          {heard && <p className="text-xs text-ink-3 leading-relaxed">„{spokenDigits(fixHeardNames(heard, exercises))}“</p>}
+          {heard && <p className="text-xs text-ink-3 leading-relaxed">„{capitalizeSpeech(spokenDigits(fixHeardNames(heard, exercises)))}“</p>}
           {items.length > 0 ? (
             <div className="flex flex-wrap gap-1.5">{items.map((it, i) => chip(it, i, true))}</div>
           ) : !ask.length && (

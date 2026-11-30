@@ -36,7 +36,7 @@ import { ActivityLogRow, ActivityDayButton } from "../components/ActivityLog";
 import { isActivity, doneDays } from "../lib/activities";
 import { AutoFitNumberInput, NumInput } from "../components/NumInput";
 import { track } from "../lib/usage";
-import { spokenDigits, fixHeardNames } from "../lib/voiceLog";
+import { spokenDigits, fixHeardNames, capitalizeSpeech } from "../lib/voiceLog";
 
 // Globaler Toast-Tweak: Container click-through machen, damit Buttons hinter Nachrichten
 // trotzdem klickbar sind. Zusätzlich werden Toasts nach unten verschoben, damit sie nicht
@@ -1666,7 +1666,7 @@ export default function Dashboard() {
                 {/* statt Beispieltext: was gerade passiert (Dean 2026-11-30) */}
                 {voiceAsk ? <span className="text-[#CCFF00]">{voiceAsk}</span>
                   : voiceState === "working" ? <span className="text-[#CCFF00] animate-pulse" data-testid="voice-working">{t("voice.stateWorking")}</span>
-                  : voiceHeard ? <span className="text-ink-2">„{spokenDigits(fixHeardNames(voiceHeard, me?.exercises)).slice(-80)}“</span>
+                  : voiceHeard ? <span className="text-ink-2">„{capitalizeSpeech(spokenDigits(fixHeardNames(voiceHeard, me?.exercises)).slice(-80))}“</span>
                   : voiceState === "speech" ? <span className="text-ink-2 animate-pulse">{t("voice.stateSpeech")}</span>
                   : t("voice.listening")}
               </p>

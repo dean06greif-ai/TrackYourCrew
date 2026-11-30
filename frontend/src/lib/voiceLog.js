@@ -232,6 +232,19 @@ export function pickTranscript(texts, exercises) {
 // bleibt ein Wort (Artikel).
 const ARTICLE = /^(ein|eine|einen|einem|einer|a|an|one|un|una|uno|une)$/;
 const JOIN = /^(y|and|und|et)$/;
+// Anzeige des Gehörten: Satz- und Wortgruppen-Anfang groß (Dean 2026-11-30). Nur für die Anzeige,
+// ausgewertet wird der rohe Text. capFirst: erster Buchstabe eines Stücks; capitalizeSpeech: Anfang + nach . ! ?
+export const capFirst = (text) => String(text || "").replace(/^([\s„"'(]*)(\p{Ll})/u, (m, pre, ch) => pre + ch.toUpperCase());
+// Neues Stück an bisherigen Text hängen: groß nur, wenn damit ein Satz beginnt (Anfang oder nach . ! ?)
+export const joinSpeech = (prev, chunk) => {
+  const p = String(prev || "").trim();
+  const c = String(chunk || "").trim();
+  if (!c) return p;
+  return !p || /[.!?]$/.test(p) ? `${p} ${capFirst(c)}`.trim() : `${p} ${c}`;
+};
+export const capitalizeSpeech = (text) =>
+  capFirst(text).replace(/([.!?]\s+[„"'(]*)(\p{Ll})/gu, (m, pre, ch) => pre + ch.toUpperCase());
+
 export function spokenDigits(text) {
   const parts = String(text || "").split(/(\s+)/);
   const clean = (w) => strip(w).replace(/[.,!?;:„“"()]/g, "");
