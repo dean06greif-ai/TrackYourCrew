@@ -680,7 +680,7 @@ const t = {
   "tour.back": "Atrás",
   "tour.card.text": "Tus objetivos semanales de un vistazo. ¿Todos cumplidos? Tu racha crece.",
   "tour.card.title": "Tu tarjeta",
-  "tour.crew.text": "Añade amigos con nombre y código – juntos no paráis.",
+  "tour.crew.text": "Añade amigos con nombre y código – o envía tu enlace. Juntos no paráis.",
   "tour.crew.title": "Trae a tu crew",
   "tour.done": "Listo",
   "tour.end": "Terminar tutorial",

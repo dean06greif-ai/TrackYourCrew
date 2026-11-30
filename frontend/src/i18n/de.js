@@ -680,7 +680,7 @@ const t = {
   "tour.back": "Zurück",
   "tour.card.text": "Deine Wochenziele auf einen Blick. Alle geschafft? Deine Streak wächst.",
   "tour.card.title": "Deine Karte",
-  "tour.crew.text": "Mit Name und Code hinzufügen – zusammen zieht ihr durch.",
+  "tour.crew.text": "Mit Name und Code hinzufügen – oder schick deinen Link. Zusammen zieht ihr durch.",
   "tour.crew.title": "Hol deine Crew",
   "tour.done": "Fertig",
   "tour.end": "Tutorial beenden",

@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, ArrowRight, ArrowLeft, Check, Lightning, TrendUp, UsersThree, Microphone, HandTap } from "@phosphor-icons/react";
 import { useAuth } from "../contexts/AuthContext";
 import { useI18n } from "../i18n";
+import { InviteBox } from "./CrewRequests";
 import { TOUR_STEPS, placeCard, TOUR_PAD as PAD, TOUR_GAP as GAP, TOUR_EDGE as EDGE } from "../lib/tour";
 
 // Rahmen (4 px) liegt mittig auf der Kante des Ziels und überdeckt so dessen eigenen Rand.
@@ -85,7 +86,15 @@ export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
             window.scrollTo({ top: Math.max(0, docTop - want), behavior: "smooth" });
           }
         }
-        const r = el.getBoundingClientRect();
+        let r = el.getBoundingClientRect();
+        // Teile, die über das Ziel hinausragen (z. B. „DU“-Abzeichen), mit in den Rahmen nehmen
+        el.querySelectorAll("[data-tour-extend]").forEach((x) => {
+          const b = x.getBoundingClientRect();
+          if (!b.width) return;
+          const left = Math.min(r.left, b.left);
+          const top = Math.min(r.top, b.top);
+          r = { left, top, width: Math.max(r.left + r.width, b.left + b.width) - left, height: Math.max(r.top + r.height, b.top + b.height) - top };
+        });
         const key = `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}`;
         if (key !== lastKey) {
           lastKey = key;
@@ -199,6 +208,8 @@ export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
             ))}
           </ul>
         )}
+        {/* Letzter Schritt: eigener Einladungslink zum Teilen (Dean 2026-11-30) */}
+        {cfg.id === "crew" && <div className="mt-3"><InviteBox compact /></div>}
         <div className="flex items-center justify-between gap-3 mt-4">
           <button type="button" onClick={onEnd} className="text-[10px] uppercase tracking-widest text-ink-3 hover:text-white" data-testid="tour-end">
             {t("tour.end")}

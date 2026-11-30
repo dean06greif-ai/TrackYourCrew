@@ -415,7 +415,7 @@ export default function UserCard({ entry, isMe, flash, canBoost, onBoost, onCanc
             aria-hidden={flipped}
           >
             {isMe && (
-              <div className="absolute top-2 left-2 md:-top-2 md:-left-2 bg-[#CCFF00] text-black text-[10px] font-bold tracking-widest uppercase px-2 py-1 z-10">{t("common.you")}</div>
+              <div data-tour-extend className="absolute top-2 left-2 md:-top-2 md:-left-2 bg-[#CCFF00] text-black text-[10px] font-bold tracking-widest uppercase px-2 py-1 z-10">{t("common.you")}</div>
             )}
 
             <div className="flex items-start gap-4">
@@ -709,7 +709,7 @@ export default function UserCard({ entry, isMe, flash, canBoost, onBoost, onCanc
             />
             <div className="relative p-6 md:p-7 h-full" style={{ zIndex: 1 }}>
               {isMe && (
-                <div className="absolute top-2 left-2 md:-top-2 md:-left-2 bg-[#CCFF00] text-black text-[10px] font-bold tracking-widest uppercase px-2 py-1 z-10">{t("common.you")}</div>
+                <div data-tour-extend className="absolute top-2 left-2 md:-top-2 md:-left-2 bg-[#CCFF00] text-black text-[10px] font-bold tracking-widest uppercase px-2 py-1 z-10">{t("common.you")}</div>
               )}
               {exercises.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center gap-3 px-4" data-testid={`card-back-empty-${entry.user_id}`}>
