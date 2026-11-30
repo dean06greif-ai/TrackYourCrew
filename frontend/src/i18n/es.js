@@ -686,7 +686,7 @@ const t = {
   "tour.end": "Terminar tutorial",
   "tour.exercises.text": "Aquí añades ejercicios – o actividades como «gym 2× por semana». La bombilla tiene ideas.",
   "tour.exercises.title": "Tus ejercicios",
-  "tour.flip.text": "Gira la tarjeta: rangos de F a S+, radar e hitos.",
+  "tour.flip.text": "Detrás está tu rango: de F a S+ en cada ejercicio – y tu radar de fuerza.",
   "tour.flip.title": "Doble toque",
   "tour.form.text": "Semana entera o día a día. Además cronómetro, temporizador de intervalos y tus pasos en el engranaje.",
   "tour.form.title": "En segundos",

@@ -686,7 +686,7 @@ const t = {
   "tour.end": "Tutorial beenden",
   "tour.exercises.text": "Hier legst du Übungen an – oder Aktivitäten wie „Gym 2× pro Woche“. Die Glühbirne hat Ideen.",
   "tour.exercises.title": "Deine Übungen",
-  "tour.flip.text": "Dreht die Karte um: Ränge von F bis S+, Radar und Meilensteine.",
+  "tour.flip.text": "Hinten wartet dein Rang: von F bis S+ für jede Übung – dazu dein Stärken-Radar.",
   "tour.flip.title": "Doppelt tippen",
   "tour.form.text": "Ganze Woche oder Tag für Tag. Dazu Stoppuhr, Intervall-Timer und im Zahnrad deine Schrittweiten.",
   "tour.form.title": "In Sekunden",

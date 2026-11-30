@@ -686,7 +686,7 @@ const t = {
   "tour.end": "End tutorial",
   "tour.exercises.text": "Add exercises here – or activities like “gym 2× a week”. The light bulb has ideas.",
   "tour.exercises.title": "Your exercises",
-  "tour.flip.text": "Flips the card: ranks from F to S+, radar and milestones.",
+  "tour.flip.text": "Your rank is on the back: F to S+ for every exercise – plus your strength radar.",
   "tour.flip.title": "Double tap",
   "tour.form.text": "Whole week or day by day. Plus stopwatch, interval timer and your step sizes in the gear.",
   "tour.form.title": "In seconds",

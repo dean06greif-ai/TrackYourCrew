@@ -686,7 +686,7 @@ const t = {
   "tour.end": "Quitter le tutoriel",
   "tour.exercises.text": "Ajoute ici tes exercices – ou des activités comme « salle 2× par semaine ». L'ampoule a des idées.",
   "tour.exercises.title": "Tes exercices",
-  "tour.flip.text": "Retourne la carte : rangs de F à S+, radar et étapes.",
+  "tour.flip.text": "Ton rang est au dos : de F à S+ pour chaque exercice – avec ton radar de force.",
   "tour.flip.title": "Double tap",
   "tour.form.text": "Semaine entière ou jour par jour. Plus chrono, minuteur d'intervalles et tes pas dans la roue dentée.",
   "tour.form.title": "En quelques secondes",
