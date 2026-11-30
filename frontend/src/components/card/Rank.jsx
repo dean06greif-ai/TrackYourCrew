@@ -80,8 +80,10 @@ export function PyramidIcon({ color = "#CCFF00", active = false, size = 22 }) {
 // Rahmen, Anton-Font, je Etage Rang-Farbe + Schwellwert in der gewählten
 // Einheit. Der aktuell erreichte Rang ist hervorgehoben (Glow + stärkerer
 // Rahmen). Schließt per Klick außerhalb oder Klick auf das X.
-export function PyramidPopup({ rank, thresholds, unit, onClose, anchorRef, accentColor = "#CCFF00" }) {
-  const { locale } = useI18n();
+// v4 (Dean 2026-11-30): erreichte Stufen gefüllt, kommende nur als Umriss, eigene Stufe mit Fortschrittsbalken
+// + Wert („DU · 5,2 km“), darunter „noch X bis D“. isMe: nur auf der eigenen Karte „DU“.
+export function PyramidPopup({ rank, thresholds, unit, onClose, anchorRef, accentColor = "#CCFF00", isMe = false }) {
+  const { locale, t: tr } = useI18n();
   // Klick außerhalb / Escape → schließen (analog zum Info-Popup).
   // ⚠️ MUSS vor jedem early-return stehen (Rules of Hooks).
   useEffect(() => {
@@ -119,6 +121,12 @@ export function PyramidPopup({ rank, thresholds, unit, onClose, anchorRef, accen
   // S+ oben (Spitze), F unten (Basis).
   const ordered = [...thresholds].reverse();
   const N = ordered.length;
+  // Wo steht man? Index in `ordered` (0 = S+ oben); alles darunter ist erreicht.
+  const curIdx = Math.max(0, ordered.findIndex((x) => x.letter === rank.letter));
+  const value = Number(rank.bestGoal) || 0;
+  const nextMin = rank.nextMin;
+  const frac = nextMin != null && nextMin > rank.min ? Math.min(1, Math.max(0, (value - rank.min) / (nextMin - rank.min))) : 1;
+  const nextColor = rank.nextLetter ? (RANK_COLORS[rank.nextLetter] || RANK_COLORS.F).color : null;
 
   // ── Pyramide v3: RANK-COLOR-STYLE ───────────────────────────────────────
   // Komplett überarbeitet auf Userwunsch:
@@ -205,6 +213,8 @@ export function PyramidPopup({ rank, thresholds, unit, onClose, anchorRef, accen
           {/* ── ETAGEN (jede in ihrer eigenen Rang-Farbe) ───────────────── */}
           {ordered.map((t, i) => {
             const isCurrent = t.letter === rank.letter;
+            const reached = i > curIdx;     // unterhalb der eigenen Stufe
+            const upcoming = i < curIdx;    // noch nicht erreicht
             // Eigene Farbe pro Rang aus RANK_COLORS → ändert sich
             // automatisch mit, wenn die Palette oben angepasst wird.
             const palette = RANK_COLORS[t.letter] || RANK_COLORS.F;
@@ -250,17 +260,23 @@ export function PyramidPopup({ rank, thresholds, unit, onClose, anchorRef, accen
               <g
                 key={t.letter}
                 data-testid={`pyramid-tier-${t.letter}`}
+                data-state={isCurrent ? "current" : reached ? "reached" : "upcoming"}
                 style={{
-                  filter: isCurrent ? glowStrong : glowSoft,
-                  opacity: isCurrent ? 1 : 0.92,
+                  filter: isCurrent ? glowStrong : upcoming ? "none" : glowSoft,
+                  opacity: isCurrent ? 1 : upcoming ? 0.72 : 0.95,
                 }}
               >
-                {/* Aktueller Rang: leichter Fill zur Hervorhebung */}
-                {isCurrent && (
+                {/* Erreichte Stufen leicht gefüllt, eigene Stufe stärker + Fortschrittsbalken */}
+                {(reached || isCurrent) && (
+                  <polygon points={points} fill={tierColor} opacity={isCurrent ? 0.12 : 0.18} />
+                )}
+                {isCurrent && frac > 0 && frac < 1 && (
                   <polygon
                     points={points}
                     fill={tierColor}
-                    opacity={0.16}
+                    opacity={0.32}
+                    style={{ clipPath: `inset(0 ${Math.round((1 - frac) * 1000) / 10}% 0 0)` }}
+                    data-testid="pyramid-progress"
                   />
                 )}
                 <polygon
@@ -268,9 +284,25 @@ export function PyramidPopup({ rank, thresholds, unit, onClose, anchorRef, accen
                   fill="none"
                   stroke={tierColor}
                   strokeWidth={isCurrent ? 2.1 : 1.1}
+                  strokeDasharray={upcoming ? "3 3" : undefined}
                   strokeLinejoin="round"
                   strokeLinecap="round"
                 />
+                {/* „DU · 5,2 km“ mittig in der eigenen Stufe (nicht in der Spitze, dort ist kein Platz) */}
+                {isCurrent && i > 0 && (
+                  <text
+                    x={CENTER_X}
+                    y={midY}
+                    fill="#FFFFFF"
+                    fontSize={9}
+                    textAnchor="middle"
+                    dominantBaseline="middle"
+                    style={{ fontFamily: "Manrope, sans-serif", fontWeight: 800, letterSpacing: "0.08em" }}
+                    data-testid="pyramid-you"
+                  >
+                    {isMe ? `${tr("rank.you")} · ` : ""}{formatAmount(value, unit, locale)}
+                  </text>
+                )}
 
                 {i === 0 ? (
                   <>
@@ -354,6 +386,19 @@ export function PyramidPopup({ rank, thresholds, unit, onClose, anchorRef, accen
           })}
         </svg>
       </div>
+      {/* Wie weit bis zum nächsten Rang? */}
+      <p className="px-3 pb-3 -mt-1 text-center text-[10px] uppercase tracking-[0.2em] text-ink-2" data-testid="pyramid-next">
+        {rank.nextLetter && nextMin != null ? (
+          <>
+            {tr("rank.toNextPre")}{" "}
+            <span className="font-bold text-white">{formatAmount(Math.max(0, nextMin - value), unit, locale)}</span>{" "}
+            {tr("rank.toNextMid")}{" "}
+            <span className="font-anton text-[13px] tracking-wider" style={{ color: nextColor }}>{rank.nextLetter}</span>
+          </>
+        ) : (
+          <span style={{ color: RANK_COLORS[rank.letter]?.color }}>{tr("rank.top")}</span>
+        )}
+      </p>
     </motion.div>
   );
 }

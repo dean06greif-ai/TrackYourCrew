@@ -75,7 +75,8 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
 - **Streak:** aufeinanderfolgende Wochen, in denen alle aktiven Übungen und Aktivitäten geschafft sind.
 - **Ränge F–S+** (`frontend/src/lib/ranks.js`, Tabelle `docs/RANG-TABELLE.md`): nur aus dem Serverwert `best_goals`
   (bester Wochenwert, gedeckelt aufs Wochenziel) -> auf allen Geräten gleich. Übungsart wird
-  am Namen erkannt, Einheiten umgerechnet. Browser speichert nur "Rang-Up schon gezeigt".
+  am Namen erkannt, Einheiten umgerechnet. Browser speichert nur "Rang-Up schon gezeigt". Pyramide (`PyramidPopup` in card/Rank.jsx, 2026-11-30): erreichte Stufen gefüllt,
+  kommende gestrichelt, eigene Stufe mit Fortschrittsbalken + „DU · Wert“ (nur eigene Karte), darunter „noch X bis D“.
 - **Workout-Modus (Intervall-Timer, 2026-11-26):** Symbol im Eintrage-Formular zwischen Zahnrad und Mikro, `components/Workout.jsx` (Logik `lib/workout.js`):
   Coach-Stimme + Sprache im Zahnrad (gleiche Einstellung wie Stoppuhr), Runden-/Pausen-Ansagen als Aufnahmen `wr*`/`wn*`/`wlast`/`wrestlast`/`wdone` (bis Runde 30).
   Vorlagen/Arbeit/Pause/Runden, Wdh. je Runde per Tippen oder Sprache, Zeit-Übungen zählen die Arbeitszeit selbst, Ende -> `applyVoiceItems`.

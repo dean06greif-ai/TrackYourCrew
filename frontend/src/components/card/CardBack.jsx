@@ -269,6 +269,7 @@ export function CardBack({ exercises, values, weekNumber, userId, bestGoals = {}
                     accentColor={selected?.color || "#CCFF00"}
                     onClose={() => setShowPyramid(false)}
                     anchorRef={pyramidWrapRef}
+                    isMe={isMe}
                   />
                 );
               })()}
