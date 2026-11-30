@@ -22,26 +22,20 @@ export function tourEvent(name) {
   }
 }
 
-// Schritte des Tutorials. id = Text-Schlüssel tour.<id>.title/.text, target = data-tour-
-// Attribut, advance = Ereignis, das den Schritt abschließt (null = nur per Pfeil).
-// Mit advance muss der Nutzer etwas tun -> Ziel leuchtet weiß. fallback = Schritt, zu dem
-// es zurückgeht, wenn das Ziel verschwindet (z. B. Eintrag-Formular geschlossen).
-// card: "bottom" = Erklärkarte unten (wenn oben das Erklärte steht).
-// needs = was die Seite öffnen soll, wenn man per Pfeil hierher kommt (sonst fehlt das Ziel
-// und es ginge sofort zum Rückfall-Schritt zurück).
-// Erster Schritt (Dean 2026-11-26): Begrüßung ohne Ziel – Karte in der Mitte, erklärt kurz die Website.
+// Schritte des Tutorials (Dean 2026-11-30: eine Runde durch die App, nichts erzwingen, kurz).
+// id = Text-Schlüssel tour.<id>.title/.text, target = data-tour-Attribut (null = Karte mittig),
+// page = Seite, auf der der Schritt spielt (die Tour wechselt selbst dorthin),
+// needs = was die Seite öffnen soll, damit das Ziel sichtbar ist, demo = kleine Vorführung.
+// Reihenfolge: erst das Dashboard, dann Übungen anlegen (Einstellungen), dann eintragen und Crew.
 export const TOUR_STEPS = [
-  { id: "welcome", target: null, advance: null },
-  { id: "log", target: "log-button", advance: "log-open", needs: "log-closed" },
-  { id: "mode", target: "log-mode", advance: null, fallback: 1, needs: "log" },
-  { id: "gear", target: "log-gear", advance: "log-settings-open", fallback: 1, needs: "log" },
-  { id: "options", target: "log-form", advance: null, fallback: 1, card: "bottom", needs: "log" },
-  { id: "save", target: "log-form", advance: "progress-saved", fallback: 1, needs: "log" },
-  { id: "flip", target: "my-card", advance: "card-flipped", needs: "card-front" },
-  { id: "back", target: "my-card", advance: null, needs: "card-back" },
-  { id: "crew", target: "crew-toggle", advance: "crew-open" },
-  { id: "invite", target: "invite", advance: null, fallback: 8, needs: "crew" },
-  { id: "settings", target: "settings-link", advance: null },
+  { id: "welcome", target: null, page: "dashboard" },
+  { id: "card", target: "my-card", page: "dashboard", needs: "card-front" },
+  { id: "flip", target: "my-card", page: "dashboard", needs: "card-front", demo: "doubletap" },
+  { id: "tools", target: "header-tools", page: "dashboard" },
+  { id: "exercises", target: "settings-exercises", page: "settings" },
+  { id: "log", target: "log-button", page: "dashboard", needs: "log-closed" },
+  { id: "form", target: "log-form", page: "dashboard", needs: "log" },
+  { id: "crew", target: "invite", page: "dashboard", needs: "crew" },
 ];
 
 // Nur von Hand als erledigt merken, ob die eigene Karte schon einmal umgedreht wurde
@@ -61,3 +55,24 @@ export function markFlipped() {
     /* egal */
   }
 }
+
+// Abstände der Tour-Erklärkarte (Rahmen, Abstand zum Ziel, Rand).
+export const TOUR_PAD = 2;
+export const TOUR_GAP = 12;
+export const TOUR_EDGE = 16;
+
+// Wohin mit der Erklärkarte? Unter oder über das Ziel, am breiten Bildschirm daneben –
+// nur wenn nichts davon passt, unten drüber (Dean 2026-11-30: das Fenster soll nichts verdecken).
+export function placeCard(rect, card, vp) {
+  const { w: cw, h: ch } = card;
+  if (!rect) return { left: (vp.w - cw) / 2, top: Math.max(TOUR_EDGE, (vp.h - ch) / 2) };
+  const centerLeft = Math.max(TOUR_EDGE, Math.min(rect.left + rect.width / 2 - cw / 2, vp.w - cw - TOUR_EDGE));
+  const bottom = rect.top + rect.height;
+  if (bottom + TOUR_PAD + TOUR_GAP + ch <= vp.h - TOUR_EDGE) return { left: centerLeft, top: bottom + TOUR_PAD + TOUR_GAP };
+  if (rect.top - TOUR_PAD - TOUR_GAP - ch >= TOUR_EDGE) return { left: centerLeft, top: rect.top - TOUR_PAD - TOUR_GAP - ch };
+  const sideTop = Math.max(TOUR_EDGE, Math.min(rect.top, vp.h - ch - TOUR_EDGE));
+  if (rect.left + rect.width + TOUR_PAD + TOUR_GAP + cw <= vp.w - TOUR_EDGE) return { left: rect.left + rect.width + TOUR_PAD + TOUR_GAP, top: sideTop };
+  if (rect.left - TOUR_PAD - TOUR_GAP - cw >= TOUR_EDGE) return { left: rect.left - TOUR_PAD - TOUR_GAP - cw, top: sideTop };
+  return { left: (vp.w - cw) / 2, top: vp.h - ch - TOUR_EDGE };
+}
+

@@ -1,29 +1,46 @@
-import { TOUR_STEPS } from "./tour";
+import { TOUR_STEPS, placeCard } from "./tour";
 
 describe("Tutorial-Schritte", () => {
-  test("jeder Schritt mit Rückfall sagt, was geöffnet werden muss (Pfeil darf nicht zurückspringen)", () => {
+  test("erster Schritt begrüßt ohne Ziel", () => {
+    expect(TOUR_STEPS[0]).toMatchObject({ id: "welcome", target: null });
+  });
+
+  test("jeder Schritt hat eine Seite, keiner zwingt zu einer Aktion", () => {
     TOUR_STEPS.forEach((s) => {
-      if (Number.isInteger(s.fallback)) expect(s.needs).toBeTruthy();
+      expect(["dashboard", "settings"]).toContain(s.page);
+      expect(s.advance).toBeUndefined();
     });
   });
 
-  test("Schritte mit Eintrag-Formular öffnen es, der erste schließt es", () => {
+  test("Reihenfolge: erst Dashboard, dann Übungen anlegen, dann eintragen und Crew", () => {
+    const ids = TOUR_STEPS.map((s) => s.id);
+    expect(ids.indexOf("card")).toBeLessThan(ids.indexOf("exercises"));
+    expect(ids.indexOf("exercises")).toBeLessThan(ids.indexOf("log"));
+    expect(ids[ids.length - 1]).toBe("crew");
+  });
+
+  test("Ziele, die erst geöffnet werden müssen, sagen das", () => {
     const byId = Object.fromEntries(TOUR_STEPS.map((s) => [s.id, s]));
-    ["mode", "gear", "options", "save"].forEach((id) => expect(byId[id].needs).toBe("log"));
+    expect(byId.form.needs).toBe("log");
     expect(byId.log.needs).toBe("log-closed");
-    expect(byId.invite.needs).toBe("crew");
-    expect(byId.back.needs).toBe("card-back");
-    expect(byId.flip.needs).toBe("card-front");
+    expect(byId.crew.needs).toBe("crew");
+    expect(byId.flip.demo).toBe("doubletap");
   });
 });
 
-describe("Begrüßung und Rückfälle", () => {
-  test("erster Schritt begrüßt ohne Ziel", () => {
-    expect(TOUR_STEPS[0]).toMatchObject({ id: "welcome", target: null, advance: null });
+describe("Platz der Erklärkarte", () => {
+  const vp = { w: 1200, h: 800 };
+  const card = { w: 340, h: 200 };
+  test("unter dem Ziel, wenn Platz", () => {
+    const p = placeCard({ left: 100, top: 100, width: 300, height: 200 }, card, vp);
+    expect(p.top).toBeGreaterThanOrEqual(300);
   });
-  test("Rückfälle zeigen auf den passenden Schritt", () => {
-    const byId = Object.fromEntries(TOUR_STEPS.map((s) => [s.id, s]));
-    ["mode", "gear", "options", "save"].forEach((id) => expect(TOUR_STEPS[byId[id].fallback].id).toBe("log"));
-    expect(TOUR_STEPS[byId.invite.fallback].id).toBe("crew");
+  test("über dem Ziel, wenn unten kein Platz", () => {
+    const p = placeCard({ left: 100, top: 500, width: 300, height: 200 }, card, vp);
+    expect(p.top + card.h).toBeLessThanOrEqual(500);
+  });
+  test("daneben bei hohem Ziel am breiten Bildschirm", () => {
+    const p = placeCard({ left: 50, top: 50, width: 600, height: 700 }, card, vp);
+    expect(p.left).toBeGreaterThanOrEqual(650);
   });
 });

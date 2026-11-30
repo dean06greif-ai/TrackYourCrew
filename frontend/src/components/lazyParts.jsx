@@ -6,7 +6,6 @@ import { Suspense, lazy, useState } from "react";
 const loaders = {
   Ranking: () => import("./Ranking"),
   Insights: () => import("./Insights"),
-  Onboarding: () => import("./Onboarding"),
   GuidedTour: () => import("./GuidedTour"),
   Workout: () => import("./Workout"),
   FeedbackDialog: () => import("./FeedbackDialog"),
@@ -15,7 +14,6 @@ const loaders = {
 
 export const Ranking = lazy(loaders.Ranking);
 export const Insights = lazy(loaders.Insights);
-export const Onboarding = lazy(loaders.Onboarding);
 export const GuidedTour = lazy(loaders.GuidedTour);
 export const Workout = lazy(loaders.Workout);
 export const FeedbackDialog = lazy(loaders.FeedbackDialog);

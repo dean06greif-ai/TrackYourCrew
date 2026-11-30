@@ -1,22 +1,46 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, ArrowRight, ArrowLeft, Check, Lightning, TrendUp, UsersThree, Microphone } from "@phosphor-icons/react";
+import { X, ArrowRight, ArrowLeft, Check, Lightning, TrendUp, UsersThree, Microphone, HandTap } from "@phosphor-icons/react";
 import { useAuth } from "../contexts/AuthContext";
 import { useI18n } from "../i18n";
-import { TOUR_EVENT, TOUR_STEPS } from "../lib/tour";
+import { TOUR_STEPS, placeCard, TOUR_PAD as PAD, TOUR_GAP as GAP, TOUR_EDGE as EDGE } from "../lib/tour";
 
-// Rahmen (4 px) liegt mittig auf der Kante des Ziels und überdeckt so dessen eigenen
-// (gelben) Rand – keine doppelten Rahmen. Gilt nur, solange das Tutorial läuft.
-const PAD = 2;
-const GAP = 12;
+// Rahmen (4 px) liegt mittig auf der Kante des Ziels und überdeckt so dessen eigenen Rand.
+const HEADER = 84; // feste Kopfzeile im Dashboard: Ziele nicht darunter schieben
+const CARD_GUESS = 230; // Höhe der Erklärkarte, bevor sie gemessen ist
 const NEON = "#CCFF00";
-const MISSING_MS = 1500; // so lange darf ein Ziel fehlen, bevor es zum Rückfall-Schritt geht
 
-// Tutorial auf der echten Seite (Plan 4a, überarbeitet): hebt ein Element hervor, der
-// Rest ist abgedunkelt. Ein fetter weißer Rahmen leuchtet und
-// pulsiert – bei Aufgaben etwas kräftiger, bei Erklärungen ruhiger. Weiter/zurück mit Pfeilen
-// (auch per Tastatur ←/→, Esc beendet). Klicks gehen ganz normal an die Seite durch.
+// Finger, der zweimal tippt (Karte umdrehen).
+function DoubleTap({ rect }) {
+  return (
+    <motion.div
+      aria-hidden
+      className="absolute pointer-events-none"
+      style={{ left: rect.left + rect.width / 2 - 28, top: rect.top + Math.min(rect.height / 2, 160) - 28 }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      data-testid="tour-doubletap"
+    >
+      <motion.span
+        className="absolute left-1 top-1 w-12 h-12 rounded-full border-2 border-white"
+        animate={{ scale: [0.6, 1.5, 0.6, 1.5, 0.6], opacity: [0, 0.9, 0, 0.9, 0] }}
+        transition={{ duration: 1.6, repeat: Infinity, repeatDelay: 0.8, times: [0, 0.2, 0.4, 0.6, 1] }}
+      />
+      <motion.span
+        className="block text-white drop-shadow-[0_0_10px_rgba(0,0,0,0.9)]"
+        animate={{ y: [0, 6, 0, 6, 0], scale: [1, 0.9, 1, 0.9, 1] }}
+        transition={{ duration: 1.6, repeat: Infinity, repeatDelay: 0.8, times: [0, 0.2, 0.4, 0.6, 1] }}
+      >
+        <HandTap size={56} weight="fill" />
+      </motion.span>
+    </motion.div>
+  );
+}
+
+// Tutorial auf der echten Seite: hebt ein Element mit EINEM weißen Rahmen hervor, der Rest ist
+// abgedunkelt. Reine Runde durch die App – weiter/zurück mit den Pfeilen (auch ←/→, Esc beendet),
+// nichts muss man selbst tun. Klicks gehen ganz normal an die Seite durch.
 export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
   const { t } = useI18n();
   const { user } = useAuth();
@@ -26,52 +50,39 @@ export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
   const [vp, setVp] = useState({ w: window.innerWidth, h: window.innerHeight });
   const cardRef = useRef(null);
   const [cardH, setCardH] = useState(0);
+  const cardHRef = useRef(0);
   const total = TOUR_STEPS.length;
   const last = step === total - 1;
-  const action = !!cfg?.advance;
 
-  const next = useCallback(() => {
-    if (last) return onEnd();
-    userNav.current = true;
-    return onStep(step + 1);
-  }, [last, onEnd, onStep, step]);
-  const back = useCallback(() => {
-    if (step <= 0) return;
-    userNav.current = true;
-    onStep(step - 1);
-  }, [onStep, step]);
-  // onStep kommt bei jedem Neuzeichnen neu: über eine Ref, damit die Vermessung nicht neu startet.
-  const onStepRef = useRef(onStep);
-  onStepRef.current = onStep;
+  const next = useCallback(() => (last ? onEnd() : onStep(step + 1)), [last, onEnd, onStep, step]);
+  const back = useCallback(() => { if (step > 0) onStep(step - 1); }, [onStep, step]);
   const onNeedRef = useRef(onNeed);
   onNeedRef.current = onNeed;
-  // Schritt mit Ziel, das man erst öffnen muss (per Pfeil statt Knopf hergekommen):
-  // die Seite öffnet es, statt dass das Tutorial zurückspringt.
-  const userNav = useRef(false);
 
-  // Ziel suchen, ins Bild holen, laufend vermessen; fehlt es zu lange -> Rückfall-Schritt.
+  // Ziel öffnen lassen, suchen, so ins Bild holen, dass auch die Erklärkarte Platz hat, laufend vermessen.
   useEffect(() => {
     if (!cfg) return undefined;
     let scrolled = false;
     let timer = 0;
     let lastKey = "";
-    let missingSince = 0;
-    if (cfg.needs && userNav.current) onNeedRef.current?.(cfg.needs);
-    userNav.current = false;
+    if (cfg.needs) onNeedRef.current?.(cfg.needs);
     const measure = () => {
       if (!cfg.target) { setRect(null); return; }
       const els = [...document.querySelectorAll(`[data-tour="${cfg.target}"]`)];
       const el = els.find((e) => e.getClientRects().length && e.getBoundingClientRect().width > 0);
       if (el) {
-        missingSince = 0;
         if (!scrolled) {
           scrolled = true;
-          const h = el.getBoundingClientRect().height;
-          if (h > window.innerHeight * 0.6) {
-            // Hohes Ziel: Anfang zeigen (unter der festen Kopfzeile), nicht die Mitte.
-            window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 90, behavior: "smooth" });
+          const r0 = el.getBoundingClientRect();
+          const docTop = r0.top + window.scrollY;
+          if (docTop < HEADER) {
+            window.scrollTo({ top: 0, behavior: "smooth" });
           } else {
-            el.scrollIntoView({ block: "center", behavior: "smooth" });
+            const need = r0.height + GAP + (cardHRef.current || CARD_GUESS);
+            const room = window.innerHeight - HEADER - EDGE;
+            // passt Ziel + Karte untereinander: mittig; sonst Ziel nach oben (Karte daneben/darunter)
+            const want = need <= room ? HEADER + (room - need) / 2 : HEADER;
+            window.scrollTo({ top: Math.max(0, docTop - want), behavior: "smooth" });
           }
         }
         const r = el.getBoundingClientRect();
@@ -80,39 +91,25 @@ export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
           lastKey = key;
           setRect({ left: r.left, top: r.top, width: r.width, height: r.height });
         }
-      } else {
-        if (lastKey !== "none") {
-          lastKey = "none";
-          setRect(null);
-        }
-        if (Number.isInteger(cfg.fallback)) {
-          if (!missingSince) missingSince = Date.now();
-          else if (Date.now() - missingSince > MISSING_MS) {
-            onStepRef.current(cfg.fallback);
-            return;
-          }
-        }
+      } else if (lastKey !== "none") {
+        lastKey = "none";
+        setRect(null);
       }
       timer = window.setTimeout(measure, 150);
     };
     measure();
     const onResize = () => setVp({ w: window.innerWidth, h: window.innerHeight });
     window.addEventListener("resize", onResize);
+    // Vorführung „doppelt tippen“: nach zwei Tipps dreht sich die Karte um, beim Verlassen zurück.
+    let demoTimer = 0;
+    if (cfg.demo === "doubletap") demoTimer = window.setTimeout(() => onNeedRef.current?.("card-back"), 2600);
     return () => {
       window.clearTimeout(timer);
+      window.clearTimeout(demoTimer);
       window.removeEventListener("resize", onResize);
+      if (cfg.demo === "doubletap") onNeedRef.current?.("card-front");
     };
   }, [cfg]);
-
-  // Echte Aktion des Nutzers -> nächster Schritt.
-  useEffect(() => {
-    if (!cfg?.advance) return undefined;
-    const onEvt = (e) => {
-      if (e.detail === cfg.advance) next();
-    };
-    window.addEventListener(TOUR_EVENT, onEvt);
-    return () => window.removeEventListener(TOUR_EVENT, onEvt);
-  }, [cfg, next]);
 
   // Tastatur: → weiter, ← zurück, Esc beenden (nicht während man tippt).
   useEffect(() => {
@@ -127,65 +124,40 @@ export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
   }, [next, back, onEnd]);
 
   useLayoutEffect(() => {
-    if (cardRef.current) setCardH(cardRef.current.getBoundingClientRect().height);
+    if (cardRef.current) {
+      const h = cardRef.current.getBoundingClientRect().height;
+      cardHRef.current = h;
+      setCardH(h);
+    }
   }, [step, rect, vp]);
 
   if (!cfg) return null;
 
-  // Erklärkarte unter dem Ziel, sonst darüber; hohe Ziele (Formular): Karte oben.
-  const cardW = Math.min(welcome ? 400 : 340, vp.w - 32);
-  let top;
-  let left = (vp.w - cardW) / 2;
-  if (rect) {
-    left = Math.max(16, Math.min(rect.left + rect.width / 2 - cardW / 2, vp.w - cardW - 16));
-    const below = rect.top + rect.height + PAD + GAP;
-    const above = rect.top - PAD - GAP - cardH;
-    if (cfg.card === "bottom") top = vp.h - cardH - 16;
-    else if (rect.height > vp.h * 0.5) top = 16;
-    else if (below + cardH <= vp.h - 16) top = below;
-    else if (above >= 16) top = above;
-    else top = vp.h - cardH - 16;
-  } else if (!cfg.target) {
-    top = (vp.h - cardH) / 2;
-  } else {
-    top = vp.h - cardH - 24;
-  }
-
-  // Immer ein fetter weißer, leuchtender Rahmen um das, was man ansehen bzw. antippen soll.
-  const spotStyle = {
-    borderColor: "#FFFFFF",
-    boxShadow: "0 0 0 9999px rgba(0,0,0,0.68), 0 0 22px 4px rgba(255,255,255,0.75), inset 0 0 14px rgba(255,255,255,0.3)",
-  };
+  const cardW = Math.min(welcome ? 400 : 340, vp.w - 2 * EDGE);
+  const spot = rect && { left: rect.left - PAD, top: rect.top - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2 };
+  const pos = placeCard(spot, { w: cardW, h: cardH || CARD_GUESS }, vp);
 
   return createPortal(
     // Ganz oben, auch über den Hinweis-Meldungen (sonner), damit nichts die Erklärung verdeckt.
     <div className="fixed inset-0 pointer-events-none" style={{ zIndex: 2147483000 }} data-testid="guided-tour">
       <AnimatePresence>
-        {rect ? (
+        {spot ? (
           <motion.div
             key="spot"
             initial={{ opacity: 0 }}
-            animate={{ opacity: 1, left: rect.left - PAD, top: rect.top - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2 }}
+            animate={{ opacity: 1, ...spot }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute border-4"
-            style={spotStyle}
+            className="absolute border-4 border-white"
+            style={{ boxShadow: "0 0 0 9999px rgba(0,0,0,0.68), 0 0 18px 2px rgba(255,255,255,0.6)" }}
             data-testid="tour-spotlight"
-            data-action={action ? "1" : "0"}
-          >
-            {/* Weißes Pulsieren, damit das Auge sofort hinfindet (bei Aufgaben etwas kräftiger) */}
-            <motion.span
-              aria-hidden
-              className="absolute -inset-[4px] border-4 border-white"
-              initial={{ opacity: action ? 0.95 : 0.7, scale: 1 }}
-              animate={{ opacity: 0, scale: action ? 1.1 : 1.06 }}
-              transition={{ duration: action ? 1.2 : 1.6, repeat: Infinity, ease: "easeOut" }}
-            />
-          </motion.div>
+          />
         ) : (
           <motion.div key="dim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/60" />
         )}
       </AnimatePresence>
+
+      {rect && cfg.demo === "doubletap" && <DoubleTap rect={rect} />}
 
       <motion.div
         ref={cardRef}
@@ -194,7 +166,7 @@ export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25 }}
         className="absolute pointer-events-auto bg-[#0E0E0E] border border-[#CCFF00] shadow-[0_10px_40px_rgba(0,0,0,0.7)] p-4"
-        style={{ width: cardW, left, top: Math.max(16, top), visibility: cardH ? "visible" : "hidden" }}
+        style={{ width: cardW, left: pos.left, top: Math.max(EDGE, pos.top), visibility: cardH ? "visible" : "hidden" }}
         role="dialog"
         aria-live="polite"
         aria-label={t(`tour.${cfg.id}.title`)}
@@ -227,13 +199,6 @@ export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
             ))}
           </ul>
         )}
-        {welcome && <p className="text-xs text-ink-3 mt-3">{t("tour.welcome.hint")}</p>}
-        {action && (
-          <p className="flex items-center gap-2 mt-2 text-[10px] uppercase tracking-widest text-white">
-            <span className="w-2 h-2 border-2 border-white shadow-[0_0_6px_rgba(255,255,255,0.9)]" aria-hidden />
-            {t("tour.doIt")}
-          </p>
-        )}
         <div className="flex items-center justify-between gap-3 mt-4">
           <button type="button" onClick={onEnd} className="text-[10px] uppercase tracking-widest text-ink-3 hover:text-white" data-testid="tour-end">
             {t("tour.end")}
@@ -259,7 +224,7 @@ export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
               className="h-10 min-w-10 px-3 flex items-center justify-center gap-2 bg-[#CCFF00] text-black font-bold uppercase tracking-widest text-xs hover:bg-[#D4FF33] transition-colors"
               data-testid="tour-next"
             >
-              {last ? (<><Check size={18} weight="bold" />{t("tour.done")}</>) : <ArrowRight size={18} weight="bold" />}
+              {welcome ? (<>{t("tour.go")}<ArrowRight size={18} weight="bold" /></>) : last ? (<><Check size={18} weight="bold" />{t("tour.done")}</>) : <ArrowRight size={18} weight="bold" />}
             </button>
           </div>
         </div>

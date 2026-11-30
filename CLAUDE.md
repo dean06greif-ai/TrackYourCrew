@@ -14,9 +14,9 @@ UI-Sprachen: Englisch (Standard), Deutsch, Spanisch, Französisch – nie Texte 
 immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00), Schrift Anton/Manrope.
 
 ## Spielregeln (so ist es gedacht)
-- **Start:** neue Nutzer bekommen ein Tutorial (`Onboarding.jsx`, `POST /me/onboarding`):
-  Startwerte (vorgeschlagen Lauf 5 km, Liegestütze 150, Klimmzüge 20, +5 %), Start sofort
-  ("Macher-Modus") oder ab Montag (`starts_on`, bis dahin kein Eintragen). 1–7 Übungen,
+- **Start:** neue Nutzer starten sofort mit den Standard-Übungen (Lauf 5 km, Liegestütze 150, Klimmzüge 20, +5 %).
+  Kein eigener Einrichtungs-Dialog mehr (Dean 2026-11-30, `Onboarding.jsx` gelöscht): das Dashboard ruft
+  `POST /me/onboarding` still mit `start: "now"` auf, danach kommt direkt die Tour. 1–7 Übungen,
   alle jederzeit löschbar. Neue Übungen bekommen vom Server einen nie benutzten Schlüssel.
 - **Progression** (`_compute_progression`, einzige Rechenstelle; die Einstellungen holen
   ihre Vorschau über `POST /goals/me/preview`): Ziel steigt je Woche um `progression_pct`
@@ -104,9 +104,11 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
   geschaffte/verfehlte Wochen (`streak.failed_weeks`), Erfolgsquote. Auswertung zeigt Aktivitäten (`activityStats`); Wochen-Diagramm „Deine Entwicklung“ entfernt (Dean 2026-11-30).
 - **Direkter Google-Login (2026-11-28):** mit `REACT_APP_GOOGLE_CLIENT_ID` (+ Redirect-URI `<website>/auth/callback`)
   Website -> Google -> `/auth/callback` -> `POST /auth/google/exchange` (`lib/googleAuth.js`); ohne Variable alter Weg.
-- **Tutorial (Plan 4a, im Code noch „tour“):** nach dem Onboarding `tour_step` 0, 11 Schritte in `frontend/src/lib/tour.js` (Schritt 0 = Begrüßung ohne Ziel, Karte mittig)
-  (inkl. Eintrag-Einstellungen), die Seite meldet echte Aktionen mit `tourEvent("…")`, Ziele per `data-tour`-Attribut.
-  Wo man etwas tun muss: weiß leuchtender Rahmen; weiter/zurück per Pfeil. Neustart in den Einstellungen.
+- **Tutorial (im Code „tour“, neu 2026-11-30):** reine Runde durch die App, nichts erzwingen, kurze motivierende Texte.
+  8 Schritte in `lib/tour.js` (Begrüßung, Karte, Doppeltippen mit Finger-Vorführung, Kopfzeile, Übungen anlegen
+  in den Einstellungen, Eintragen, Formular, Crew). `page` je Schritt: `components/TourHost.jsx` zeigt die Tour auf
+  Dashboard bzw. Einstellungen und wechselt die Seite selbst. Ein weißer Rahmen, Erklärkarte per `placeCard`
+  unter/über/neben dem Ziel. Ziele per `data-tour`-Attribut. Neustart in den Einstellungen.
 - **App installieren (Plan 10):** `lib/install.js` (Regeln, localStorage `tyc_install`), `InstallSheet.jsx`;
   Hinweis von selbst nur, wo man installieren kann (iPhone: nur echtes Safari, Android: normaler Browser).
 - **Offline (2026-11-26):** `public/sw.js` speichert die App-Dateien (Seite: erst Netz, `/assets/`: Cache), registriert

@@ -12,6 +12,7 @@ import MyData from "../components/MyData";
 import PauseLossInfo from "../components/PauseLossInfo";
 import { currentPauseWeeks, goalAfterPause, pauseLossPct } from "../lib/pause";
 import ReminderCard from "../components/ReminderCard";
+import TourHost from "../components/TourHost";
 import { currentPlatform } from "../lib/install";
 import { iconForExercise, exerciseLabel, splitVariant } from "../lib/exercises";
 import { suggestForName, variantStartSuggestion } from "../lib/suggest";
@@ -1281,7 +1282,7 @@ export default function Settings() {
       <section className="max-w-5xl mx-auto px-6 py-10">
         <p className="text-xs uppercase tracking-[0.3em] text-[#CCFF00] mb-3">{t("settings.goalsKicker")}</p>
         <h2 className="font-anton text-4xl md:text-5xl leading-none tracking-tight mb-3">{t("settings.goalsTitle")}</h2>
-        <div className="flex items-stretch gap-2 w-full max-w-sm mb-5">
+        <div className="flex items-stretch gap-2 w-full max-w-sm mb-5" data-tour="settings-exercises">
         <div className="flex flex-1 border border-[#222]" role="tablist" data-testid="section-tabs">
           {["exercise", "activity"].map((sec) => (
             <button
@@ -2065,6 +2066,8 @@ export default function Settings() {
           </div>
         </div>
       )}
+      {/* Tour-Schritt „Übungen & Aktivitäten anlegen“ spielt hier */}
+      <TourHost page="settings" ready={!loading && !!user} />
     </div>
   );
 }

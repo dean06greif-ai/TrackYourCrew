@@ -1,11 +1,12 @@
-import { Suspense, useEffect, useRef, useState, useCallback, useMemo } from "react";
+import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Lightning, SignOut, Gear, Plus, Pulse, Flame, Trophy, ChartBar, UserPlus, Trash, X, Pause, Timer, ArrowCounterClockwise } from "@phosphor-icons/react";
 import { useAuth } from "../contexts/AuthContext";
 import { api } from "../lib/api";
 import UserCard from "../components/UserCard";
-import { Ranking, Insights, Onboarding, FeedbackDialog, GuidedTour, InstallSheet, Workout, LazyWhen, prefetchParts } from "../components/lazyParts";
+import { Ranking, Insights, FeedbackDialog, InstallSheet, Workout, LazyWhen, prefetchParts } from "../components/lazyParts";
+import TourHost from "../components/TourHost";
 import ExerciseIcon from "../components/ExerciseIcon";
 import FitLabel from "../components/FitLabel";
 import { useI18n, weekdayNames } from "../i18n";
@@ -640,6 +641,18 @@ export default function Dashboard() {
   useEffect(() => {
     if (user) fetchFriendRequests();
   }, [user, fetchFriendRequests]);
+
+  // Neue Nutzer: kein eigener Einrichtungs-Dialog mehr (Dean 2026-11-30: „ein Tutorial reicht“).
+  // Start sofort mit den Standard-Übungen (5 km, 150 Liegestütze, 20 Klimmzüge, +5 %), dann gleich die Tour.
+  const onboardingSent = useRef(false);
+  useEffect(() => {
+    if (!user || user.onboarding_done !== false || onboardingSent.current) return;
+    onboardingSent.current = true;
+    api.post("/me/onboarding", { start: "now", goals: {}, language: lang })
+      .then(() => { setUser((u) => (u ? { ...u, onboarding_done: true, tour_step: 0 } : u)); fetchBoard(); })
+      .catch(() => { onboardingSent.current = false; });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.onboarding_done]);
 
   // "Als App installieren" (Plan 10): dezent, nie beim ersten Besuch, nie während
   // Einführung/Tour – und nur EINMAL (Dean 2026-11-26), danach nur noch über die Einstellungen.
@@ -1492,7 +1505,7 @@ export default function Dashboard() {
               <Pulse size={10} weight="fill" /> LIVE
             </span>
           </div>
-          <div className="flex items-center gap-1.5 md:gap-3">
+          <div className="flex items-center gap-1.5 md:gap-3" data-tour="header-tools">
             <MusicButton />
             <button
               onClick={() => { setShowInsights(true); track("insights_opened"); }}
@@ -2200,16 +2213,6 @@ export default function Dashboard() {
         <Insights open={showInsights} onClose={() => setShowInsights(false)} meId={user.user_id} />
       </LazyWhen>
 
-      {user.onboarding_done === false && me && (
-        <Suspense fallback={null}><Onboarding
-          user={user}
-          exercises={me.exercises}
-          onDone={() => {
-            setUser({ ...user, onboarding_done: true, tour_step: 0 });
-            fetchBoard();
-          }}
-        /></Suspense>
-      )}
 
       <LazyWhen when={workoutOpen}>
         <Workout open={workoutOpen} onClose={() => setWorkoutOpen(false)} exercises={me?.exercises || []} onLog={applyVoiceItems} />
@@ -2223,26 +2226,17 @@ export default function Dashboard() {
       />
       </LazyWhen>
 
-      {/* Geführte Tour (Plan 4a): nach dem Einführungs-Dialog, Fortschritt am Konto */}
-      {user.onboarding_done !== false && Number.isInteger(user.tour_step) && user.tour_step >= 0 && me && (
-        <Suspense fallback={null}><GuidedTour
-          step={user.tour_step}
-          onStep={(n) => {
-            setUser({ ...user, tour_step: n });
-            api.put("/me/tour", { step: n }).catch(() => {});
-          }}
-          onNeed={(what) => {
-            if (what === "log") setLogging(true);
-            else if (what === "log-closed") setLogging(false);
-            else if (what === "crew") setShowFriendPanel(true);
-            else tourNeed(what); // z. B. eigene Karte umdrehen (UserCard hört zu)
-          }}
-          onEnd={() => {
-            setUser({ ...user, tour_step: -1 });
-            api.put("/me/tour", { step: -1 }).catch(() => {});
-          }}
-        /></Suspense>
-      )}
+      {/* Geführte Tour: Runde durch die App (Dashboard + Einstellungen), Fortschritt am Konto */}
+      <TourHost
+        page="dashboard"
+        ready={!!me}
+        onNeed={(what) => {
+          if (what === "log") setLogging(true);
+          else if (what === "log-closed") setLogging(false);
+          else if (what === "crew") setShowFriendPanel(true);
+          else tourNeed(what); // eigene Karte umdrehen (UserCard hört zu)
+        }}
+      />
 
       {/* Cancel Boost Confirmation Dialog */}
       {cancelDialog && (
