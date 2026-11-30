@@ -3,12 +3,13 @@ import "@/App.css";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
-import { LanguageProvider, useI18n } from "./i18n";
+import { LanguageProvider } from "./i18n";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 // Einstellungen erst laden, wenn sie geöffnet werden (Plan 9): kleineres Start-Paket.
 const Settings = lazy(() => import("./pages/Settings"));
 import JoinPage from "./pages/JoinPage";
+import LoadingScreen from "./components/LoadingScreen";
 import { startUsage, setPage } from "./lib/usage";
 const Legal = lazy(() => import("./pages/Legal"));
 const MicTest = lazy(() => import("./pages/MicTest"));
@@ -21,18 +22,8 @@ function AuthGate({ children }) {
   // Login-Route ("/"). Dadurch kann der Login-Screen niemals kurz aufblitzen,
   // waehrend wir vom OAuth-Callback zurueckkommen und das Cookie schon gesetzt ist.
   const { loading } = useAuth();
-  const { t } = useI18n();
-  if (loading) {
-    return (
-      <div
-        className="min-h-screen bg-[#0A0A0A] flex items-center justify-center"
-        data-testid="auth-loading"
-      >
-        {/* gleicher Ladebildschirm wie das Dashboard (Dean 2026-11-27: kein eigenes „Authenticating“) */}
-        <p className="text-[#CCFF00] font-anton text-3xl tracking-widest animate-pulse uppercase">{t("common.loading")}</p>
-      </div>
-    );
-  }
+  // gleicher Ladebildschirm wie das Dashboard (Dean 2026-11-27: kein eigenes „Authenticating“)
+  if (loading) return <LoadingScreen testid="auth-loading" />;
   return children;
 }
 

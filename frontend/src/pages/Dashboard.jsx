@@ -36,6 +36,7 @@ import { ActivityLogRow, ActivityDayButton } from "../components/ActivityLog";
 import { isActivity, doneDays } from "../lib/activities";
 import { AutoFitNumberInput, NumInput } from "../components/NumInput";
 import { track } from "../lib/usage";
+import LoadingScreen from "../components/LoadingScreen";
 import { spokenDigits, fixHeardNames, capitalizeSpeech } from "../lib/voiceLog";
 
 // Globaler Toast-Tweak: Container click-through machen, damit Buttons hinter Nachrichten
@@ -1477,11 +1478,7 @@ export default function Dashboard() {
   };
 
   if (loading || !user || !board) {
-    return (
-      <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center">
-        <p className="text-[#CCFF00] font-anton text-3xl tracking-widest animate-pulse uppercase">{t("common.loading")}</p>
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   return (
