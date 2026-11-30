@@ -48,24 +48,32 @@ export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
   const cfg = TOUR_STEPS[step];
   const welcome = cfg?.id === "welcome";
   const [rect, setRect] = useState(null);
+  // Erst zeigen, wenn die Seite zur Ruhe gekommen ist (Formular geöffnet, fertig gescrollt) –
+  // sonst springen Rahmen und Karte beim Weiterklicken hin und her (Dean 2026-11-30).
+  const [settled, setSettled] = useState(false);
   const [vp, setVp] = useState({ w: window.innerWidth, h: window.innerHeight });
   const cardRef = useRef(null);
   const [cardH, setCardH] = useState(0);
   const cardHRef = useRef(0);
   const total = TOUR_STEPS.length;
-  const last = step === total - 1;
-
-  const next = useCallback(() => (last ? onEnd() : onStep(step + 1)), [last, onEnd, onStep, step]);
-  const back = useCallback(() => { if (step > 0) onStep(step - 1); }, [onStep, step]);
   const onNeedRef = useRef(onNeed);
   onNeedRef.current = onNeed;
+  const last = step === total - 1;
 
+  // Beenden/Fertig: alles schließen, was die Tour geöffnet hat (Formular, Crew, umgedrehte Karte).
+  const finish = useCallback(() => { onNeedRef.current?.("end"); onEnd(); }, [onEnd]);
+  const next = useCallback(() => (last ? finish() : onStep(step + 1)), [last, finish, onStep, step]);
+  const back = useCallback(() => { if (step > 0) onStep(step - 1); }, [onStep, step]);
   // Ziel öffnen lassen, suchen, so ins Bild holen, dass auch die Erklärkarte Platz hat, laufend vermessen.
   useEffect(() => {
     if (!cfg) return undefined;
     let scrolled = false;
     let timer = 0;
     let lastKey = "";
+    let same = 0;
+    let shown = false;
+    const started = Date.now();
+    setSettled(!cfg.target);
     if (cfg.needs) onNeedRef.current?.(cfg.needs);
     const measure = () => {
       if (!cfg.target) { setRect(null); return; }
@@ -96,13 +104,21 @@ export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
           r = { left, top, width: Math.max(r.left + r.width, b.left + b.width) - left, height: Math.max(r.top + r.height, b.top + b.height) - top };
         });
         const key = `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}`;
+        same = key === lastKey ? same + 1 : 0;
         if (key !== lastKey) {
           lastKey = key;
+          if (shown) setRect({ left: r.left, top: r.top, width: r.width, height: r.height });
+        }
+        // 3 gleiche Messungen hintereinander (~0,45 s) = Seite steht -> jetzt einblenden
+        if (!shown && (same >= 2 || Date.now() - started > 2500)) {
+          shown = true;
           setRect({ left: r.left, top: r.top, width: r.width, height: r.height });
+          setSettled(true);
         }
       } else if (lastKey !== "none") {
         lastKey = "none";
-        setRect(null);
+        same = 0;
+        if (shown) setRect(null);
       }
       timer = window.setTimeout(measure, 150);
     };
@@ -124,13 +140,13 @@ export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
   useEffect(() => {
     const onKey = (e) => {
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || "");
-      if (e.key === "Escape") onEnd();
+      if (e.key === "Escape") finish();
       else if (!typing && e.key === "ArrowRight") next();
       else if (!typing && e.key === "ArrowLeft") back();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [next, back, onEnd]);
+  }, [next, back, finish]);
 
   useLayoutEffect(() => {
     if (cardRef.current) {
@@ -143,7 +159,7 @@ export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
   if (!cfg) return null;
 
   const cardW = Math.min(welcome ? 400 : 340, vp.w - 2 * EDGE);
-  const spot = rect && { left: rect.left - PAD, top: rect.top - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2 };
+  const spot = settled && rect && { left: rect.left - PAD, top: rect.top - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2 };
   const pos = placeCard(spot, { w: cardW, h: cardH || CARD_GUESS }, vp);
 
   return createPortal(
@@ -152,11 +168,11 @@ export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
       <AnimatePresence>
         {spot ? (
           <motion.div
-            key="spot"
-            initial={{ opacity: 0 }}
+            key={`spot-${step}`}
+            initial={{ opacity: 0, ...spot }}
             animate={{ opacity: 1, ...spot }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             className="absolute border-4 border-white"
             style={{ boxShadow: "0 0 0 9999px rgba(0,0,0,0.68), 0 0 18px 2px rgba(255,255,255,0.6)" }}
             data-testid="tour-spotlight"
@@ -166,7 +182,7 @@ export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
         )}
       </AnimatePresence>
 
-      {rect && cfg.demo === "doubletap" && <DoubleTap rect={rect} />}
+      {spot && cfg.demo === "doubletap" && <DoubleTap rect={rect} />}
 
       <motion.div
         ref={cardRef}
@@ -175,7 +191,7 @@ export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25 }}
         className="absolute pointer-events-auto bg-[#0E0E0E] border border-[#CCFF00] shadow-[0_10px_40px_rgba(0,0,0,0.7)] p-4"
-        style={{ width: cardW, left: pos.left, top: Math.max(EDGE, pos.top), visibility: cardH ? "visible" : "hidden" }}
+        style={{ width: cardW, left: pos.left, top: Math.max(EDGE, pos.top), visibility: cardH && settled ? "visible" : "hidden" }}
         role="dialog"
         aria-live="polite"
         aria-label={t(`tour.${cfg.id}.title`)}
@@ -191,7 +207,7 @@ export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
           <p className="text-[10px] uppercase tracking-[0.3em] leading-4" style={{ color: NEON }}>
             {t("tour.step", { n: step + 1, total })}
           </p>
-          <button type="button" onClick={onEnd} aria-label={t("tour.end")} title={t("tour.end")} className="-mt-1 -mr-1 w-6 h-6 flex items-center justify-center text-ink-3 hover:text-white" data-testid="tour-close">
+          <button type="button" onClick={finish} aria-label={t("tour.end")} title={t("tour.end")} className="-mt-1 -mr-1 w-6 h-6 flex items-center justify-center text-ink-3 hover:text-white" data-testid="tour-close">
             <X size={14} weight="bold" />
           </button>
         </div>
@@ -211,7 +227,7 @@ export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
         {/* Letzter Schritt: eigener Einladungslink zum Teilen (Dean 2026-11-30) */}
         {cfg.id === "crew" && <div className="mt-3"><InviteBox compact /></div>}
         <div className="flex items-center justify-between gap-3 mt-4">
-          <button type="button" onClick={onEnd} className="text-[10px] uppercase tracking-widest text-ink-3 hover:text-white" data-testid="tour-end">
+          <button type="button" onClick={finish} className="text-[10px] uppercase tracking-widest text-ink-3 hover:text-white" data-testid="tour-end">
             {t("tour.end")}
           </button>
           <div className="flex items-center gap-2">

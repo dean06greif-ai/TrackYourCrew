@@ -2234,7 +2234,13 @@ export default function Dashboard() {
           if (what === "log") setLogging(true);
           else if (what === "log-closed") setLogging(false);
           else if (what === "crew") setShowFriendPanel(true);
-          else tourNeed(what); // eigene Karte umdrehen (UserCard hört zu)
+          else if (what === "end") {
+            // Tour vorbei: was sie geöffnet hat, wieder schließen und nach oben (Dean 2026-11-30)
+            setLogging(false);
+            setShowFriendPanel(false);
+            tourNeed("card-front");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          } else tourNeed(what); // eigene Karte umdrehen (UserCard hört zu)
         }}
       />
 
