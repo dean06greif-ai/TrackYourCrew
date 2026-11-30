@@ -36,6 +36,8 @@
   .sub { margin-top: 34px; font-size: 44px; line-height: 1.35; color: var(--ink2); font-weight: 600; max-width: 860px; }
   .sub b { color: #fff; font-weight: 800; }
   .shot { position: absolute; border: 3px solid #2a2a2a; box-shadow: 0 40px 120px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.04); }
+  /* Karten laufen unten weich in den Hintergrund aus (statt hart abgeschnitten) */
+  .bottomfade { position: absolute; left: 0; right: 0; bottom: 0; height: 420px; z-index: 5; background: linear-gradient(to bottom, rgba(10,10,10,0), #0A0A0A 85%); }
   .shot.neon { border-color: var(--neon); box-shadow: 0 40px 120px rgba(0,0,0,.7), 0 0 60px rgba(204,255,0,.25); }
   .num { position: absolute; top: 158px; right: 96px; font-family: "Anton"; font-size: 40px; color: #444; z-index: 2; }
   .swipe { position: absolute; left: 96px; top: 890px; z-index: 2; font-weight: 800; font-size: 36px; letter-spacing: .25em; color: var(--neon); text-transform: uppercase; }
@@ -54,6 +56,7 @@
   <img class="shot" src="assets/en-card-kai.png" style="width:470px; left:40px; top:960px; transform:rotate(-7deg); opacity:.85" alt="" />
   <img class="shot" src="assets/en-card-maya.png" style="width:470px; left:570px; top:990px; transform:rotate(6deg); opacity:.85" alt="" />
   <img class="shot neon" src="assets/en-card-dean.png" style="width:520px; left:280px; top:900px; z-index:1" alt="" />
+  <div class="bottomfade"></div>
 </section>
 
 <section class="slide" id="s2">
@@ -63,7 +66,8 @@
     <h1 style="margin-top:90px">Goals that <em>grow with you</em></h1>
     <p class="sub">Push-ups, pull-ups, runs – set a weekly goal and it rises <b>a little every week.</b></p>
   </div>
-  <img class="shot neon" src="assets/en-card-dean.png" style="width:640px; left:220px; top:860px" alt="" />
+  <img class="shot neon" src="assets/en-card-dean.png" style="width:640px; left:220px; top:820px" alt="" />
+  <div class="bottomfade"></div>
 </section>
 
 <section class="slide" id="s3">
@@ -73,7 +77,8 @@
     <h1 style="margin-top:90px">Habits <em>count too</em></h1>
     <p class="sub">Gym twice a week, push day, leg day – <b>tick off the days</b> you actually went.</p>
   </div>
-  <img class="shot neon" src="assets/en-activities-crop.png" style="width:900px; left:90px; top:900px" alt="" />
+  <img class="shot neon" src="assets/en-activities-crop.png" style="width:900px; left:90px; top:700px; z-index:1" alt="" />
+  <img class="shot" src="assets/en-ideas-crop.png" style="width:620px; left:230px; top:1120px; transform:rotate(-2deg)" alt="" />
 </section>
 
 <section class="slide" id="s4">
@@ -91,10 +96,10 @@
   <div class="inner">
     <div class="brand"><img src="assets/favicon.svg" alt="" />TRACKYOURCREW</div>
     <h1 style="margin-top:90px">Ranks, streaks <em>&amp; stats</em></h1>
-    <p class="sub">Climb from <b>rank F to S+</b> in every exercise – and find out which day is your power day.</p>
+    <p class="sub">Climb from <b>rank F to S+</b> in every exercise – and find your power day.</p>
   </div>
-  <img class="shot neon" src="assets/en-pyramid-crop.png" style="width:500px; left:40px; top:900px; transform:rotate(-3deg); z-index:1" alt="" />
-  <img class="shot" src="assets/en-stats-crop.png" style="width:500px; left:545px; top:960px; transform:rotate(3deg)" alt="" />
+  <img class="shot neon" src="assets/en-pyramid-crop.png" style="width:500px; left:40px; top:860px; transform:rotate(-3deg); z-index:1" alt="" />
+  <img class="shot" src="assets/en-stats-crop.png" style="width:480px; left:560px; top:930px; transform:rotate(3deg)" alt="" />
 </section>
 
 <section class="slide" id="s6">

@@ -663,8 +663,9 @@ async def insights_me(user: User = Depends(get_current_user)):
                 for d in range(7):
                     reachable_per_day[d] += 1
             else:
+                # Schon eingetragene spätere Tage zählen mit, sonst läge die Quote über 100 %.
                 for d in range(7):
-                    if d <= current_dow:
+                    if d <= current_dow or any(flags[d] for flags in active_today.values()):
                         reachable_per_day[d] += 1
 
     # Verlauf je Übung (Plan 5): Wochenwert vs. Ziel über alle bisherigen Wochen.
