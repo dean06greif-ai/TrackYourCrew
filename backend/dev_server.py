@@ -52,10 +52,12 @@ from fastapi.responses import RedirectResponse  # noqa: E402
 db = server.db
 
 DEMO_USERS = {
-    "dean":  {"name": "Dean",  "handle": "DEAN1", "start_weeks_ago": 8, "skill": [1.05, 1.1, 0.7, 1.0, 1.02, 1.0, 0.5, 1.1, 0.4]},
-    "anton": {"name": "Anton", "handle": "ANTON", "start_weeks_ago": 8, "skill": [1.0, 1.0, 1.1, 1.0, 1.05, 1.0, 1.0, 1.0, 0.8]},
-    "mia":   {"name": "Mia",   "handle": "MIA22", "start_weeks_ago": 5, "skill": [1.2, 1.0, 0.6, 0.6, 1.0, 0.3]},
-    "leo":   {"name": "Leo",   "handle": "LEO33", "start_weeks_ago": 2, "skill": [1.0, 0.9, 0.2]},
+    # Login-Schlüssel bleiben (anton/mia/leo), angezeigt werden internationale Namen (Dean 2026-11-30: Werbebilder).
+    # Faktoren >= 1 am Ende ergeben eine Serie (Streak), damit die Karten nicht überall „0“ zeigen.
+    "dean":  {"name": "Dean",  "handle": "DEAN1",  "start_weeks_ago": 8, "skill": [1.05, 1.1, 0.7, 1.0, 1.02, 1.0, 1.05, 1.1, 1.0]},
+    "anton": {"name": "Kai",   "handle": "KAI07",  "start_weeks_ago": 8, "skill": [1.0, 1.0, 1.1, 1.0, 1.05, 1.0, 1.0, 1.0, 1.0]},
+    "mia":   {"name": "Maya",  "handle": "MAYA22", "start_weeks_ago": 5, "skill": [1.2, 1.0, 0.6, 1.0, 1.1, 1.0]},
+    "leo":   {"name": "Noah",  "handle": "NOAH33", "start_weeks_ago": 2, "skill": [1.0, 1.0, 1.0]},
 }
 
 
