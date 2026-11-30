@@ -252,10 +252,10 @@ export default function Login() {
         </div>
         <div className="absolute bottom-12 left-8 right-8 max-w-md">
           <p className="text-xs tracking-[0.3em] uppercase text-[#CCFF00] mb-4">
-            BUILT FOR HIGH-VOLUME CALISTHENICS
+            {t("login.heroKicker")}
           </p>
-          <h2 className="font-anton text-5xl lg:text-6xl leading-none tracking-tight mb-4">
-            PUSH HARDER.<br />EVERY. SINGLE. WEEK.
+          <h2 className="font-anton text-5xl lg:text-6xl leading-none tracking-tight mb-4 uppercase">
+            {t("login.heroTitle1")}<br />{t("login.heroTitle2")}
           </h2>
           <p className="text-ink-2 text-base leading-relaxed whitespace-pre-line">
             {t("login.heroText")}
