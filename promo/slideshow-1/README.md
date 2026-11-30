@@ -9,7 +9,7 @@ Figur Jax als „du“, dazu Kai, Remy, Noah), App auf Englisch. Keine echten Na
 1. Push harder. Every single week. (Hook, Kicker „The weekly progression tracker“)
 2. Goals that grow with you
 3. Habits count too (Aktivitäten)
-4. Log it by voice
+
 5. Ranks, streaks & stats (Rang-Pyramide + Power Day)
 6. Even better with your crew (Crew Ranking, Reiter Push-ups)
 7. Challenge your friends (Ready-Check mit 60 s)
