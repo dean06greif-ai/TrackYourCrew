@@ -5,7 +5,6 @@ import { api } from "../lib/api";
 import ExerciseIcon from "./ExerciseIcon";
 import { useI18n, weekdayNames, formatNumber } from "../i18n";
 import { exerciseLabel } from "../lib/exercises";
-import HistoryChart from "./HistoryChart";
 import { ChallengeHistory } from "./Challenges";
 import { detectExerciseKind } from "../lib/exercises";
 import { activityStats } from "../lib/activities";
@@ -177,9 +176,7 @@ function ExerciseInsight({ ex, hasDays = true, pct = null }) {
         </div>
       </div>
 
-      {/* Verlauf über alle Wochen (Plan 5) */}
-      <HistoryChart history={ex.history || []} color={ex.color} unit={ex.unit} bestWeek={ex.best_week} />
-
+      {/* „Deine Entwicklung“ (Wochen-Diagramm) entfernt – braucht man nicht (Dean 2026-11-30) */}
       {hasDays && (<>
       {/* Power Day callout */}
       {ex.power_day !== null && ex.power_day !== undefined && (
