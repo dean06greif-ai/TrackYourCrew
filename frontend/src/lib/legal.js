@@ -5,11 +5,11 @@ export const OPERATOR = {
   street: "Zeithainer Straße 30",
   city: "01127 Dresden",
   country: "Deutschland",
-  email: "dean06greif@gmail.com",
+  email: "kontakt@trackyourcrew.de",
   // optional, aber empfohlen (zweiter schneller Kontaktweg); leer lassen = nicht anzeigen
   phone: "",
 };
 
-export const LEGAL_UPDATED = "26.11.2026";
+export const LEGAL_UPDATED = "30.11.2026";
 
 export const legalComplete = () => !Object.values(OPERATOR).some((v) => /^\[.*\]$/.test(String(v)));
