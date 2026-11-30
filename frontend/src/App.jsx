@@ -13,6 +13,7 @@ import LoadingScreen, { GlobalLoadingScreen } from "./components/LoadingScreen";
 import { startUsage, setPage } from "./lib/usage";
 const Legal = lazy(() => import("./pages/Legal"));
 const MicTest = lazy(() => import("./pages/MicTest"));
+const SoundTest = lazy(() => import("./pages/SoundTest"));
 
 // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
 
@@ -57,6 +58,7 @@ function AppRouter() {
       <Route path="/datenschutz" element={<Suspense fallback={null}><Legal page="privacy" /></Suspense>} />
       {/* Fehlersuche Mikrofon (iPhone-Web-App), ohne Login */}
       <Route path="/mikrotest" element={<Suspense fallback={null}><MicTest /></Suspense>} />
+      <Route path="/soundtest" element={<Suspense fallback={null}><SoundTest /></Suspense>} />
       <Route path="*" element={<AuthGate>
       <Routes>
         <Route path="/" element={<PublicOnly><Login /></PublicOnly>} />

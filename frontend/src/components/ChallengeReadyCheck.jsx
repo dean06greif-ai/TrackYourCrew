@@ -8,6 +8,7 @@ import { api } from "../lib/api";
 import { useI18n } from "../i18n";
 import { formatAmount } from "../lib/amount";
 import { exerciseLabel, detectExerciseKind } from "../lib/exercises";
+import { avatarSrc } from "../lib/api";
 import ExerciseIcon from "./ExerciseIcon";
 import { useChallenges, CHALLENGES_EVENT } from "./Challenges";
 import { startChallengeLoop, playChallengeAccept, playChallengeDecline, preloadChallengeSounds } from "../utils/soundEffects";
@@ -125,27 +126,56 @@ export default function ChallengeReadyCheck({ board, meId }) {
     close();
   };
 
+  // Wer gegen wen (Dean 2026-11-30: übersichtlicher und smarter): Bild/Name + Stand dieser Woche
+  const users = board?.users || [];
+  const creator = users.find((u) => u.user_id === c.creator_id);
+  const me = users.find((u) => u.user_id === meId);
+  const theirVal = Number(creator?.values?.[c.ex?.key]) || 0;
+  const myVal = Number(me?.values?.[chosen]) || 0;
+  const unit = c.ex?.unit || "";
+  // als Funktion, nicht als Komponente: sonst würde das Bild bei jedem Tick neu eingesetzt
+  const avatar = (u, label, val) => (
+    <div className="flex flex-col items-center min-w-0 flex-1">
+      {u?.picture ? (
+        <img src={avatarSrc(u.picture)} alt="" className="w-16 h-16 object-cover border-2 border-[#333]" />
+      ) : (
+        <div className="w-16 h-16 border-2 border-[#333] bg-[#141414] flex items-center justify-center font-anton text-2xl">{(u?.name || "?").charAt(0).toUpperCase()}</div>
+      )}
+      <p className="mt-2 font-anton text-lg leading-tight truncate max-w-full">{label}</p>
+      {c.ex && <p className="text-xs text-ink-2 tabular-nums">{formatAmount(val, unit, locale)}</p>}
+    </div>
+  );
+
   return (
     <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" data-testid="ready-check">
       <div className="w-full max-w-md border border-[#CCFF00]/60 bg-[#0B0B0B] shadow-[0_0_60px_rgba(204,255,0,0.15)]" role="dialog" aria-modal="true">
         <div className="p-5 text-center">
-          <p className="text-[10px] uppercase tracking-[0.35em] text-[#CCFF00]">{t("chal.rc.kicker")}</p>
-          <div className="mx-auto mt-4 w-16 h-16 border-2 border-[#CCFF00] flex items-center justify-center text-[#CCFF00]">
-            {phase === "accepted" ? <Check size={30} weight="bold" /> : <Icon size={30} weight="fill" />}
-          </div>
-          <h2 className="font-anton text-3xl leading-tight tracking-tight mt-4">
+          <p className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.35em] text-[#CCFF00]">
+            {phase === "accepted" ? <Check size={12} weight="bold" /> : <Icon size={12} weight="fill" />}
+            {t(c.kind === "team" ? "chal.rc.kickerTeam" : "chal.rc.kickerDuel")}
+          </p>
+          <h2 className="font-anton text-3xl leading-tight tracking-tight mt-3">
             {phase === "accepted" ? t("chal.rc.accepted") : t("chal.live.created", { name: from })}
           </h2>
           {c.ex && (
-            <>
-              <p className="mt-3 font-anton text-lg tracking-tight flex items-center justify-center gap-2" style={{ color: c.ex.color }}>
-                <ExerciseIcon icon={c.ex.icon} size={18} /> {exerciseLabel(c.ex)}
-              </p>
-              <p className="mt-0.5 text-sm text-ink-2">
-                {c.kind === "team" ? `${t("chal.target")}: ${formatAmount(c.target, c.ex.unit, locale)}` : t("chal.kind.duelText")}
-              </p>
-            </>
+            <p className="mt-2 font-anton text-lg tracking-tight flex items-center justify-center gap-2" style={{ color: c.ex.color }}>
+              <ExerciseIcon icon={c.ex.icon} size={18} /> {exerciseLabel(c.ex)}
+            </p>
           )}
+
+          {/* Du gegen sie bzw. ihr zusammen – mit dem Stand dieser Woche */}
+          <div className="mt-5 flex items-center gap-3" data-testid="rc-versus">
+            {avatar(creator, from, theirVal)}
+            <span className="font-anton text-2xl text-[#CCFF00] shrink-0">{c.kind === "team" ? "+" : "VS"}</span>
+            {avatar(me, t("chal.rc.you"), myVal)}
+          </div>
+          <p className="mt-3 text-[10px] uppercase tracking-widest text-ink-3">{t("chal.rc.thisWeek")}</p>
+          <p className="mt-2 text-sm text-ink-2">
+            {c.kind === "team" && c.ex
+              ? t("chal.rc.teamRule", { target: formatAmount(c.target, unit, locale) })
+              : t("chal.rc.duelRule")}
+          </p>
+
           {phase !== "accepted" && candidates.length > 1 && (
             <div className="mt-4">
               <p className="text-[10px] uppercase tracking-widest text-ink-3 mb-2">{t("chal.rc.pick")}</p>
@@ -166,7 +196,7 @@ export default function ChallengeReadyCheck({ board, meId }) {
         {phase !== "accepted" && (
           <>
             {/* ablaufender Balken */}
-            <div className="h-2 bg-[#1A1A1A] overflow-hidden" data-testid="rc-bar">
+            <div className="h-1.5 bg-[#1A1A1A] overflow-hidden" data-testid="rc-bar">
               <div className="h-full transition-[width] duration-100 ease-linear" style={{ width: `${pct}%`, background: urgent ? "#FF3B30" : "#CCFF00", boxShadow: urgent ? "0 0 12px #FF3B30" : "0 0 12px rgba(204,255,0,.6)" }} />
             </div>
             <div className="p-4 flex items-center gap-3">

@@ -481,6 +481,12 @@ export default function Dashboard() {
   const activePointerIdRef = useRef(null); // pointerId für setPointerCapture
   const pendingOrderRef = useRef(null);    // Reihenfolge die beim pointerup persistiert wird
   const [dragGhost, setDragGhost] = useState(null); // { idx, x, y, offsetX, offsetY, w, h, friend }
+  // Flüssiger (Dean 2026-11-30): Geist-Kachel direkt per DOM bewegen statt bei jeder Bewegung neu zu zeichnen,
+  // Tauschen höchstens alle 140 ms (die anderen Kacheln gleiten per Layout-Animation zur Seite).
+  const ghostRef = useRef(null);
+  const ghostPos = useRef({ x: 0, y: 0, offsetX: 0, offsetY: 0 });
+  const ghostFrame = useRef(0);
+  const lastSwapAt = useRef(0);
   useToastStyleFix();
 
   // iOS-Fix: Wenn die Seite vom Hintergrund zurückkommt (z. B. nach App-Wechsel
@@ -788,6 +794,8 @@ export default function Dashboard() {
   const beginDrag = (idx, clientX, clientY, tileEl) => {
     const rect = tileEl.getBoundingClientRect();
     activeDragIdxRef.current = idx;
+    ghostPos.current = { x: clientX, y: clientY, offsetX: clientX - rect.left, offsetY: clientY - rect.top };
+    lastSwapAt.current = 0;
     setDragGhost({
       idx,
       x: clientX,
@@ -810,6 +818,7 @@ export default function Dashboard() {
 
   const endDrag = (commit) => {
     clearHoldTimer();
+    if (ghostFrame.current) { cancelAnimationFrame(ghostFrame.current); ghostFrame.current = 0; }
     if (commit && pendingOrderRef.current) {
       persistFriendOrder(pendingOrderRef.current);
     }
@@ -857,14 +866,25 @@ export default function Dashboard() {
       return;
     }
 
-    // Drag aktiv: Ghost mitbewegen
-    setDragGhost((g) => (g ? { ...g, x: e.clientX, y: e.clientY } : g));
+    // Drag aktiv: Geist direkt verschieben (einmal pro Bild, ohne React neu zu zeichnen)
+    ghostPos.current.x = e.clientX;
+    ghostPos.current.y = e.clientY;
+    if (!ghostFrame.current) {
+      ghostFrame.current = requestAnimationFrame(() => {
+        ghostFrame.current = 0;
+        const g = ghostRef.current;
+        const p = ghostPos.current;
+        if (g) g.style.transform = `translate3d(${p.x - p.offsetX}px, ${p.y - p.offsetY}px, 0) scale(1.05)`;
+      });
+    }
 
-    // Live-Swap: Tile unter dem Cursor/Finger ermitteln
+    // Live-Swap: Tile unter dem Cursor/Finger ermitteln (nicht während die anderen noch gleiten)
+    if (Date.now() - lastSwapAt.current < 140) return;
     const overIdx = findTileIdxFromPoint(e.clientX, e.clientY);
     if (overIdx == null) return;
     const currentIdx = activeDragIdxRef.current;
     if (overIdx === currentIdx) return;
+    lastSwapAt.current = Date.now();
 
     // Sofort tauschen + Index nachführen
     reorderFriendsLocal(currentIdx, overIdx);
@@ -2100,8 +2120,10 @@ export default function Dashboard() {
                     {friends.map((f, idx) => {
                       const isDragged = dragGhost && dragGhost.friend?.user_id === f.user_id;
                       return (
-                      <div
+                      <motion.div
                         key={f.user_id}
+                        layout
+                        transition={{ type: "spring", stiffness: 520, damping: 40, mass: 0.7 }}
                         data-friend-idx={idx}
                         onPointerDown={handlePointerDown(idx)}
                         onPointerMove={handlePointerMove}
@@ -2113,7 +2135,7 @@ export default function Dashboard() {
                           touchAction: "none",
                           WebkitUserSelect: "none",
                           opacity: isDragged ? 0.35 : 1,
-                          transition: dragGhost ? "transform 180ms ease, opacity 120ms ease" : "transform 220ms ease, opacity 180ms ease, border-color 120ms ease",
+                          transition: "opacity 150ms ease, border-color 120ms ease",
                         }}
                         className={`group relative w-[160px] border ${isDragged ? "border-[#CCFF00]" : dragGhost ? "border-[#222]" : "border-[#222] hover:border-[#CCFF00]"} bg-[#121212] p-3 select-none cursor-grab active:cursor-grabbing`}
                       >
@@ -2132,7 +2154,7 @@ export default function Dashboard() {
                             <span className="text-[#CCFF00] ml-1 whitespace-nowrap">#{f.handle || "—"}</span>
                           </p>
                         </div>
-                      </div>
+                      </motion.div>
                       );
                     })}
                   </div>
@@ -2347,17 +2369,19 @@ export default function Dashboard() {
       {/* Drag Ghost (folgt Pointer beim Umsortieren) */}
       {dragGhost && dragGhost.friend && (
         <div
+          ref={ghostRef}
           aria-hidden="true"
           style={{
             position: "fixed",
-            left: dragGhost.x - dragGhost.offsetX,
-            top: dragGhost.y - dragGhost.offsetY,
+            left: 0,
+            top: 0,
             width: dragGhost.w,
             height: dragGhost.h,
             pointerEvents: "none",
             zIndex: 9999,
-            transform: "scale(1.05)",
+            transform: `translate3d(${dragGhost.x - dragGhost.offsetX}px, ${dragGhost.y - dragGhost.offsetY}px, 0) scale(1.05)`,
             transformOrigin: "center",
+            willChange: "transform",
             boxShadow: "0 20px 40px rgba(0,0,0,0.55), 0 0 0 1px rgba(204,255,0,0.6), 0 0 24px rgba(204,255,0,0.25)",
             background: "#121212",
             border: "1px solid #CCFF00",
