@@ -68,7 +68,7 @@ export const CATALOG = [
     fuzzy: ["wandsitzen", "wallsit"],
   },
   {
-    kind: "deadlift", icon: "deadlift",
+    kind: "deadlift", icon: "gym",
     words: ["kreuzheb", "deadlift", "pesomuerto", "soulevedeterre", "souleveterre"],
     fuzzy: ["kreuzheben", "deadlift", "deadlifts"],
   },
@@ -78,14 +78,14 @@ export const CATALOG = [
     exact: ["hangen", "haengen", "hang"],
     fuzzy: ["deadhang", "hangen"],
   },
-  { kind: "dips", icon: "bench", words: ["dip", "fondos"], fuzzy: [] },
+  { kind: "dips", icon: "pushup", words: ["dip", "fondos"], fuzzy: [] },
   {
-    kind: "ohp", icon: "ohp",
+    kind: "ohp", icon: "gym",
     words: ["schulterdruck", "schulterdrueck", "shoulderpress", "overheadpress", "militarypress", "pushpress", "pressmilitar", "presshombro", "pressdehombro", "presshombros", "developpemilitaire", "developpeepaules", "uberkopfdruck", "ueberkopfdrueck"],
     fuzzy: ["schulterdrucken"],
   },
   {
-    kind: "bench", icon: "bench",
+    kind: "bench", icon: "gym",
     words: ["bankdruck", "bankdrueck", "benchpress", "bench", "pressdebanca", "pressbanca", "pressdepecho", "developpecouche"],
     fuzzy: ["bankdrucken"],
   },
@@ -96,7 +96,7 @@ export const CATALOG = [
     fuzzy: ["situps", "crunches", "crunch"],
   },
   {
-    kind: "lunge", icon: "lunge",
+    kind: "lunge", icon: "squat",
     words: ["ausfallschr", "ausfallschritt", "lunge", "zancada", "fente"],
     fuzzy: ["ausfallschritte", "lunges", "zancadas", "fentes"],
   },

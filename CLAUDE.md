@@ -171,6 +171,8 @@ frontend/src/lib/exercises.js Übungserkennung aus dem Namen (Art + Icon, 4 Spra
 frontend/src/lib/*.test.js   Vitest-Tests (laufen in tools/check.sh frontend)
 frontend/vite.config.js      Vite (seit 2026-11-25 statt Create React App): Port aus PORT, Ausgabe build/, Env weiter REACT_APP_… (im Code import.meta.env)
 frontend/src/components/IconPicker.jsx  Icon-Knopf mit Auswahl (Einstellungen)
+  Icons (`ExerciseIcon.jsx`, 2026-11-30): 20 Stück im Stil der Phosphor-„PersonSimple“-Figuren (dick, gefüllter Kopf);
+  Bankdrücken/Kreuzheben/Schulterdrücken -> „Gym & Gewichte“, Ausfallschritte -> Kniebeuge (ALIASES für alte Daten)
 frontend/src/lib/milestones.js  Meilensteine + Crew-Ziele (reine Funktionen), hooks/useMilestones.js, components/MilestoneToast.jsx
 tools/                       Hilfsskripte (siehe unten)
 docs/BACKLOG.md              offene Punkte nach Priorität
