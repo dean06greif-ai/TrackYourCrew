@@ -216,12 +216,30 @@ export default function ChallengeReadyCheck({ board, meId }) {
                   style={{ background: "linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent)", animation: `rc-shimmer ${urgent ? 0.7 : 1.6}s linear infinite` }}
                 />
               </div>
+              {/* Zündschnur: die Spitze brennt weiß glühend ab und sprüht Funken */}
               {pct > 0 && (
-                <span
-                  aria-hidden
-                  className="absolute top-1/2 w-2.5 h-2.5 rounded-full bg-white pointer-events-none"
-                  style={{ left: `calc(${pct}% - ${pct > 97 ? 6 : 0}px)`, boxShadow: `0 0 10px 3px hsl(${barHue} 100% 60%)`, animation: "rc-spark 0.9s ease-in-out infinite", transition: "left 100ms linear" }}
-                />
+                <span aria-hidden className="absolute inset-y-0 pointer-events-none" style={{ left: `${pct}%`, transition: "left 100ms linear" }}>
+                  <span
+                    className="absolute inset-y-0 right-0 w-10"
+                    style={{ background: "linear-gradient(90deg, transparent, rgba(255,255,255,.9))" }}
+                  />
+                  <span
+                    className="absolute top-1/2 -right-2 w-4 h-4 rounded-full bg-white"
+                    style={{
+                      transform: "translateY(-50%)",
+                      filter: "blur(1.5px)",
+                      boxShadow: `0 0 10px 4px rgba(255,255,255,.95), 0 0 26px 8px hsl(${barHue} 100% 55% / .75)`,
+                      animation: "rc-flicker 0.12s steps(2) infinite",
+                    }}
+                  />
+                  {[0, 1, 2, 3].map((n) => (
+                    <span
+                      key={n}
+                      className="absolute top-1/2 left-0 w-1 h-1 rounded-full bg-white"
+                      style={{ boxShadow: "0 0 6px 2px rgba(255,255,255,.9)", animation: `rc-sparkfly-${n % 2} ${0.5 + n * 0.12}s ease-out ${n * 0.13}s infinite` }}
+                    />
+                  ))}
+                </span>
               )}
             </div>
             <div className="p-4 flex items-center gap-3">
