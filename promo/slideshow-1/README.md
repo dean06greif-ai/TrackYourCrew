@@ -1,6 +1,6 @@
 # Slideshow 1 – „A little more. Every week.“ (Englisch)
 
-Erster TikTok-Beitrag (Fotomodus, 6 Bilder, 1080×1920): `slide-1.png` … `slide-6.png`.
+Erster TikTok-Beitrag (Fotomodus, 9 Bilder, 1080×1920): `slide-1.png` … `slide-9.png`.
 Botschaft: zuerst **wöchentliche Progression**, dann **mit der Crew**. Nichts versprechen, was die App nicht kann
 (kein „all-in-one“: keine Ernährung, keine Satz-/Gewichts-Protokolle) – Dean 2026-11-30.
 Quelle: `slides.html` (Texte dort ändern, dann neu als Bilder speichern). Aufnahmen aus dem Testmodus (Demo-Nutzer
@@ -8,13 +8,16 @@ Kai, Maya, Noah), App auf Englisch.
 
 1. A little more. Every week. (Hook, Kicker „The weekly progression tracker“)
 2. Goals that grow with you
-3. Log it by voice
-4. Streaks, ranks & stats
-5. Even better with your crew
-6. Free. No ads. Built for progress. → trackyourcrew.de
+3. Habits count too (Aktivitäten)
+4. Log it by voice
+5. Ranks & streaks (Rang-Pyramide)
+6. Know your power day (Auswertung)
+7. Even better with your crew (Crew Ranking)
+8. Challenge your friends (Ready-Check mit 60 s)
+9. Free. No ads. Built for progress. → trackyourcrew.de
 
 ## Hochladen
-1. TikTok → „+“ → **Foto** → alle 6 Bilder in der Reihenfolge wählen.
+1. TikTok → „+“ → **Foto** → alle 9 Bilder in der Reihenfolge wählen.
 2. **Musik:** in TikTok aus der Bibliothek wählen (Trend-Sound). Bekannte Songs nur mit **privatem** Konto,
    Business-Konten haben nur die „Commercial Music Library“. Keine Musik in die Bilder selbst einbauen (Urheberrecht).
 3. Beschreibung (Vorschlag):
