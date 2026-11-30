@@ -684,7 +684,7 @@ const t = {
   "tour.crew.title": "Ramène ta crew",
   "tour.done": "Terminé",
   "tour.end": "Quitter le tutoriel",
-  "tour.exercises.text": "Ajoute ici tes exercices – ou des activités comme « salle 2× par semaine ». L'ampoule a des idées.",
+  "tour.exercises.text": "Ajoute ici tes exercices – ou des activités comme « salle 2× par semaine ». En panne d'idées ? Touche l'ampoule pour des suggestions.",
   "tour.exercises.title": "Tes exercices",
   "tour.flip.text": "Ton rang est au dos : de F à S+ pour chaque exercice – avec ton radar de force.",
   "tour.flip.title": "Double tap",

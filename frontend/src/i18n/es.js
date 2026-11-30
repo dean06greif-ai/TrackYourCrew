@@ -684,7 +684,7 @@ const t = {
   "tour.crew.title": "Trae a tu crew",
   "tour.done": "Listo",
   "tour.end": "Terminar tutorial",
-  "tour.exercises.text": "Aquí añades ejercicios – o actividades como «gym 2× por semana». La bombilla tiene ideas.",
+  "tour.exercises.text": "Aquí añades ejercicios – o actividades como «gym 2× por semana». ¿Sin ideas? Toca la bombilla para ver sugerencias.",
   "tour.exercises.title": "Tus ejercicios",
   "tour.flip.text": "Detrás está tu rango: de F a S+ en cada ejercicio – y tu radar de fuerza.",
   "tour.flip.title": "Doble toque",

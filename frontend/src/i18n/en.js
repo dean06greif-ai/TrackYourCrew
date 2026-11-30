@@ -684,7 +684,7 @@ const t = {
   "tour.crew.title": "Bring your crew",
   "tour.done": "Done",
   "tour.end": "End tutorial",
-  "tour.exercises.text": "Add exercises here – or activities like “gym 2× a week”. The light bulb has ideas.",
+  "tour.exercises.text": "Add exercises here – or activities like “gym 2× a week”. Out of ideas? Tap the light bulb for suggestions.",
   "tour.exercises.title": "Your exercises",
   "tour.flip.text": "Your rank is on the back: F to S+ for every exercise – plus your strength radar.",
   "tour.flip.title": "Double tap",
