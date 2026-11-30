@@ -2017,7 +2017,7 @@ export default function Dashboard() {
               >
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                   <div>
-                    <p className="text-[10px] uppercase tracking-[0.3em] text-[#CCFF00]">/ FRIENDS</p>
+                    <p className="text-[10px] uppercase tracking-[0.3em] text-[#CCFF00]">{t("crew.friendsKicker")}</p>
                     <h3 className="font-anton text-2xl tracking-tight mt-1">{t("crew.manage")}</h3>
                   </div>
                   <button

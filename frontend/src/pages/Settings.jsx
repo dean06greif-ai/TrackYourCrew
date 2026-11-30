@@ -984,7 +984,7 @@ export default function Settings() {
 
       {/* Profile section */}
       <section className="max-w-5xl mx-auto px-6 py-10">
-        <p className="text-xs uppercase tracking-[0.3em] text-[#CCFF00] mb-3">/ PROFILE</p>
+        <p className="text-xs uppercase tracking-[0.3em] text-[#CCFF00] mb-3">{t("settings.profileKicker")}</p>
         <h1 className="font-anton text-4xl md:text-5xl leading-none tracking-tight mb-8">
           {t("settings.account")}
         </h1>
