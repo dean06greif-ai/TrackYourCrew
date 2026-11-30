@@ -4,7 +4,7 @@ Erster TikTok-Beitrag (Fotomodus, 8 Bilder, 1080×1920): `slide-1.png` … `slid
 Botschaft: zuerst **wöchentliche Progression**, dann **mit der Crew**. Nichts versprechen, was die App nicht kann
 (kein „all-in-one“: keine Ernährung, keine Satz-/Gewichts-Protokolle) – Dean 2026-11-30.
 Quelle: `slides.html` (Texte dort ändern, dann neu als Bilder speichern). Aufnahmen aus dem Testmodus (Demo-Nutzer
-Kai, Maya, Noah), App auf Englisch.
+Figur Jax als „du“, dazu Kai, Remy, Noah), App auf Englisch. Keine echten Namen in Werbebildern.
 
 1. A little more. Every week. (Hook, Kicker „The weekly progression tracker“)
 2. Goals that grow with you

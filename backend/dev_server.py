@@ -52,12 +52,13 @@ from fastapi.responses import RedirectResponse  # noqa: E402
 db = server.db
 
 DEMO_USERS = {
-    # Login-Schlüssel bleiben (anton/mia/leo), angezeigt werden internationale Namen (Dean 2026-11-30: Werbebilder).
+    # Login-Schlüssel bleiben (dean/anton/mia/leo), angezeigt werden internationale Namen (Dean 2026-11-30: Werbebilder;
+    # Figur „Jax“ statt Deans Namen, „Remy“ als weibliche Version).
     # Faktoren >= 1 am Ende ergeben eine Serie (Streak), damit die Karten nicht überall „0“ zeigen.
     # base = Startwerte (Laufen km, Liegestütze, Klimmzüge): Fortgeschrittene statt Anfänger (Dean 2026-11-30)
-    "dean":  {"name": "Dean",  "handle": "DEAN1",  "start_weeks_ago": 8, "base": (18, 420, 70), "skill": [1.05, 1.1, 0.7, 1.0, 1.02, 1.0, 1.05, 1.1, 1.0]},
+    "dean":  {"name": "Jax",   "handle": "JAX01",  "start_weeks_ago": 8, "base": (18, 420, 70), "skill": [1.05, 1.1, 0.7, 1.0, 1.02, 1.0, 1.05, 1.1, 1.0]},
     "anton": {"name": "Kai",   "handle": "KAI07",  "start_weeks_ago": 8, "base": (22, 500, 90), "skill": [1.0, 1.0, 1.1, 1.0, 1.05, 1.0, 1.0, 1.0, 1.0]},
-    "mia":   {"name": "Maya",  "handle": "MAYA22", "start_weeks_ago": 5, "base": (20, 460, 75), "skill": [1.2, 1.0, 0.6, 1.0, 1.1, 1.0]},
+    "mia":   {"name": "Remy",  "handle": "REMY22", "start_weeks_ago": 5, "base": (20, 460, 75), "skill": [1.2, 1.0, 0.6, 1.0, 1.1, 1.0]},
     "leo":   {"name": "Noah",  "handle": "NOAH33", "start_weeks_ago": 2, "base": (15, 360, 60), "skill": [1.0, 1.0, 1.0]},
 }
 
