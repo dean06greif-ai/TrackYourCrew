@@ -9,7 +9,7 @@ import Dashboard from "./pages/Dashboard";
 // Einstellungen erst laden, wenn sie geöffnet werden (Plan 9): kleineres Start-Paket.
 const Settings = lazy(() => import("./pages/Settings"));
 import JoinPage from "./pages/JoinPage";
-import LoadingScreen from "./components/LoadingScreen";
+import LoadingScreen, { GlobalLoadingScreen } from "./components/LoadingScreen";
 import { startUsage, setPage } from "./lib/usage";
 const Legal = lazy(() => import("./pages/Legal"));
 const MicTest = lazy(() => import("./pages/MicTest"));
@@ -88,6 +88,7 @@ export default function App() {
       <BrowserRouter>
         <AuthProvider>
           <AppRouter />
+          <GlobalLoadingScreen />
           <Toaster
             theme="dark"
             position="top-right"
