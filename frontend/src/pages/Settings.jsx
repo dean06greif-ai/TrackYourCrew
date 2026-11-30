@@ -1825,6 +1825,7 @@ export default function Settings() {
               <p className="text-[10px] md:text-xs uppercase tracking-wider md:tracking-widest text-ink-2 mb-5 flex flex-wrap gap-x-3 gap-y-1">
                 <span>{t("settings.currentWeek", { week: currentWeek })}</span>
                 <span><span className="text-[#CCFF00]">✓</span> {t("settings.legendDone")}</span>
+                <span><span className="text-[#FF3B30]">✕</span> {t("settings.legendMissed")}</span>
                 <span>‖ {t("settings.legendPaused")}</span>
               </p>
               <div className="overflow-auto max-h-[360px] scrollbar-dark pr-3" style={{ overscrollBehavior: "contain" }}>
@@ -1848,8 +1849,9 @@ export default function Settings() {
                           const ok = done >= goal && goal > 0;
                           const missed = c.status === "missed";
                           return (
-                            <td key={ex.key} className={`py-2 px-2 text-center tabular-nums ${ok ? "text-[#CCFF00]" : missed ? "text-ink-3" : "text-white"}`} data-testid={`activity-cell-${w}-${ex.key}`}>
-                              {done}<span className="text-ink-3 text-[10px] md:text-xs">/{goal}</span>{ok && <span className="ml-1">✓</span>}
+                            <td key={ex.key} className={`py-2 px-2 text-center tabular-nums ${ok ? "text-[#CCFF00]" : missed ? "text-[#FF3B30]" : "text-white"}`} data-testid={`activity-cell-${w}-${ex.key}`} data-missed={missed ? "1" : "0"}>
+                              {/* verfehlt: rot mit ✕ wie bei den Übungen (Dean 2026-11-30) */}
+                              {done}<span className={`text-[10px] md:text-xs ${missed ? "text-[#FF3B30]/70" : "text-ink-3"}`}>/{goal}</span>{ok && <span className="ml-1">✓</span>}{missed && <span className="ml-1">✕</span>}
                             </td>
                           );
                         })}
