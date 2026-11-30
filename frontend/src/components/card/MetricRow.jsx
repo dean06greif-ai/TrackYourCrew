@@ -101,7 +101,10 @@ export function MetricRow({ exercise, value, canBoost, onBoost, onCancelBoost, i
               onClick={() => onBoost(exercise.key)}
               data-testid={`boost-button-${exercise.key}`}
               className="ml-2 inline-flex items-center gap-1 px-2 py-1 border border-[#FF8800]/60 text-[#FF8800] hover:bg-[#FF8800] hover:text-black transition-colors text-[10px] uppercase tracking-widest"
-              title={t("boost.tooltip", { pct: Number.isFinite(Number(exercise.progression_pct)) ? exercise.progression_pct : 10 })}
+              title={t("boost.tooltip", {
+                pct: Number.isFinite(Number(exercise.progression_pct)) ? exercise.progression_pct : 10,
+                boost: Number.isFinite(Number(exercise.boost_pct)) ? exercise.boost_pct : 2 * (Number(exercise.progression_pct) || 10),
+              })}
             >
               <Flame size={11} weight="fill" /> Boost
             </button>

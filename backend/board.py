@@ -243,6 +243,7 @@ async def _board_entry(u: dict, viewer_id: str, week: Optional[int] = None) -> d
             "type": ex.get("type", "exercise"),
             "goal": st["current_goal"],
             "progression_pct": _get_pct_for_week(ex, cur_week),
+            "boost_pct": 2 * _get_pct_for_week(ex, cur_week),  # Boost = doppelte Steigerung (0 = nicht boostbar)
             "boosted_this_week": cur_week in st["effective_boost_weeks"],
             "boosted_weeks": st["effective_boost_weeks"],
             "missed_weeks": st["missed_weeks"],
@@ -314,6 +315,13 @@ async def _board_entry(u: dict, viewer_id: str, week: Optional[int] = None) -> d
                     earned = v if v < wk_goal else wk_goal
                     if earned > best_goals[k]:
                         best_goals[k] = earned
+    # Rang fällt mit dem Wochenziel (Dean 2026-11-30): z. B. nach langer Pause (Formverlust) oder
+    # wenn das Ziel sinkt – der Rang kann nicht über dem aktuellen Ziel liegen. Abgeschlossene bleiben.
+    for ex in g["exercises"]:
+        st_ex = state.get(ex["key"], {})
+        cap = st_ex.get("rank_cap")
+        if st_ex.get("status") != "completed" and cap and best_goals.get(ex["key"], 0) > cap:
+            best_goals[ex["key"]] = float(cap)
     streak = _streak_info(state, g["exercises"], progress_by_week, cur_week)
     # Abgeschlossene Übungen: Historie für die Kartenrückseite (auch für Freunde).
     archived_out = []

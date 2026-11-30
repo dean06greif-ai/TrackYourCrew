@@ -86,6 +86,15 @@ class TestBoost:
         assert goals_of(res) == [100, 110, 138, 151, 166]  # 110·1,25=137,5 ; 110·1,1·1,25=151,25
         assert res["effective_boost_weeks"] == [3]
 
+    def test_v3_doppelte_eigene_steigerung(self):
+        res = run(ex(100, 10), 5, boosts=[3], versions={3: 3})
+        # Woche 3: statt +10 % jetzt +20 % -> 110·1,2 = 132; danach normal weiter
+        assert goals_of(res) == [100, 110, 132, 145, 160]
+
+    def test_v3_bei_fuenf_prozent(self):
+        res = run(ex(100, 5), 3, boosts=[3], versions={3: 3})
+        assert goals_of(res) == [100, 105, 116]  # 105·1,1 = 115,5
+
     def test_v1_altdaten_kommt_obendrauf(self):
         res = run(ex(100, 10), 3, boosts=[3], versions={3: 1})
         assert goals_of(res) == [100, 110, 151]  # 121·1,25 = 151,25
@@ -172,8 +181,9 @@ class TestBoostSchnittstelle:
         r = auth.post("/api/boost", json={"exercise_key": key})
         assert r.status_code == 200, r.text
         boosted = auth.get("/api/goals/me").json()["state"][key]["current_goal"]
-        # neuer Nutzer = Woche 1 (ohne Steigerung): Boost = Ziel × 1,25
-        assert boosted == _round_goal(before * 1.25, g["exercises"][0].get("unit", ""))
+        # neuer Nutzer = Woche 1: Boost = doppelte eigene Steigerung (seit 2026-11-30)
+        pct = g["exercises"][0].get("progression_pct", 10)
+        assert boosted == _round_goal(before * (1 + 2 * pct / 100), g["exercises"][0].get("unit", ""))
         # zweiter Boost in derselben Woche (auch andere Übung) geht nicht
         other = g["exercises"][1]["key"]
         assert auth.post("/api/boost", json={"exercise_key": other}).status_code == 400
@@ -184,3 +194,32 @@ class TestBoostSchnittstelle:
 
     def test_unbekannte_uebung(self, auth):
         assert auth.post("/api/boost", json={"exercise_key": "gibtsnicht"}).status_code == 400
+
+
+class TestBoostRegeln2026:
+    def test_null_prozent_nicht_boostbar(self, auth):
+        g = auth.get("/api/goals/me").json()
+        exs = g["exercises"]
+        exs[0]["progression_pct"] = 0
+        assert auth.put("/api/goals/me", json={"exercises": exs}).status_code == 200
+        r = auth.post("/api/boost", json={"exercise_key": exs[0]["key"]})
+        assert r.status_code == 400
+        assert auth.post("/api/boost", json={"exercise_key": exs[1]["key"]}).status_code == 200
+
+    def test_board_zeigt_boost_prozent(self, auth):
+        me = next(u for u in auth.get("/api/board").json()["users"] if u.get("is_me") or True)
+        ex0 = me["exercises"][0]
+        assert ex0["boost_pct"] == 2 * ex0["progression_pct"]
+
+
+class TestRangDeckel:
+    def test_rang_deckel_ist_aktuelles_ziel(self):
+        res = run(ex(100, 10), 3, logged={1: 100, 2: 110})
+        assert res["rank_cap"] == goals_of(res)[2]
+
+    def test_rang_deckel_in_langer_pause_mit_formverlust(self):
+        e = ex(100, 10)
+        e["pauses"] = [{"from_week": 3, "to_week": None}]
+        res = run(e, 9, logged={1: 100, 2: 110})
+        # letzte aktive Woche 2: Ziel 110; Pause ab Woche 3 bis 9 = 7 Wochen -> 80 % -> 88
+        assert res["rank_cap"] == 88

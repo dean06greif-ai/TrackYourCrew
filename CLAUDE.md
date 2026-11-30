@@ -34,8 +34,9 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
 - **Alle pausieren** (`POST /goals/me/pause-all`, ersetzt Urlaub/Krank seit 2026-11-25): Knopf bei den pausierten Übungen,
   erst sichtbar, wenn eine pausiert ist. Alle Übungen dürfen pausiert sein (nur nicht alle abgeschlossen); Wochen ohne
   aktive Übung unterbrechen die Streak nicht; Board-Feld `all_paused`, Karte `PausedPanel`, Dashboard „Alle fortsetzen“.
-- **Boost:** optional (Einstellung "Boost aktivieren", neue Nutzer: aus). 1× pro Woche +25 %,
-  v2 ersetzt die Steigerung dieser Woche. Verfehlte Boost-Woche: Boost verfällt.
+- **Boost:** optional (Einstellung "Boost aktivieren", neue Nutzer: aus). 1× pro Woche. Seit 2026-11-30 (v3):
+  doppelte eigene Steigerung statt der normalen (5 % -> 10 %), 0 %-Übungen nicht boostbar; alte Boosts (v1/v2) bleiben
+  +25 %. Board-Feld `boost_pct`. Verfehlte Boost-Woche: Boost verfällt.
 - **Varianten** (`POST /goals/me/exercises/{key}/upgrade`, leere Variante = zurück zur Grundübung): z. B. „Liegestütze · +10 kg“. Alte Übung wird
   abgeschlossen, Variante startet neu (Startwert-Vorschlag 60 %). Rang-Schwellen × Faktor
   (+5 kg 80 %, +10 kg 60 %, +20 kg 40 %, ab 30 kg 30 %, ohne Gewicht 60 %). Variante bestehender
@@ -74,6 +75,7 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
   die Prüfen-Ansicht (`clear`); ganze Woche per Sprache abgelehnt (`refused: "week"`).
 - **Streak:** aufeinanderfolgende Wochen, in denen alle aktiven Übungen und Aktivitäten geschafft sind.
 - **Ränge F–S+** (`frontend/src/lib/ranks.js`, Tabelle `docs/RANG-TABELLE.md`): nur aus dem Serverwert `best_goals`
+  (seit 2026-11-30 gedeckelt durch `rank_cap` = aktuelles Ziel bzw. Ziel nach der Pause -> Rang fällt bei Formverlust)
   (bester Wochenwert, gedeckelt aufs Wochenziel) -> auf allen Geräten gleich. Übungsart wird
   am Namen erkannt, Einheiten umgerechnet. Browser speichert nur "Rang-Up schon gezeigt". Pyramide (`PyramidPopup` in card/Rank.jsx, 2026-11-30): erreichte Stufen gefüllt,
   kommende gestrichelt, eigene Stufe mit Fortschrittsbalken + „DU · Wert“ (nur eigene Karte), darunter „noch X bis D“.

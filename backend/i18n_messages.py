@@ -147,6 +147,9 @@ MESSAGES = {
     "Spracherkennung gerade nicht erreichbar": {
         "en": "Speech recognition unavailable right now", "es": "Reconocimiento de voz no disponible ahora",
         "fr": "Reconnaissance vocale indisponible pour le moment"},
+    "Übungen ohne Steigerung können nicht geboostet werden": {
+        "en": "Exercises without progression can't be boosted", "es": "Los ejercicios sin progresión no se pueden potenciar",
+        "fr": "Les exercices sans progression ne peuvent pas être boostés"},
     "Zu viele Nachrichten, bitte später nochmal": {
         "en": "Too many messages, please try again later",
         "es": "Demasiados mensajes, inténtalo más tarde",

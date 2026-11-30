@@ -106,7 +106,9 @@ def _boosted_weeks_for(g: dict, exercise_key: str) -> set:
 def _boost_versions_for(g: dict, exercise_key: str) -> dict:
     """Mapping week_number -> formula_version.
     Version 1 (Altdaten): Boost addiert +25% multiplikativ ZUSÄTZLICH zur Wochen-Steigerung.
-    Version 2 (Neuverhalten): Boost ERSETZT die Wochen-Steigerung -> insgesamt +25% in der Boost-Woche.
+    Version 2: Boost ERSETZT die Wochen-Steigerung -> insgesamt +25% in der Boost-Woche.
+    Version 3 (aktuell, Dean 2026-11-30): Boost ERSETZT die Wochen-Steigerung durch die DOPPELTE
+    eigene Steigerung (5 % -> 10 %); Übungen mit 0 % lassen sich nicht boosten.
     Boosts ohne gespeicherte Version werden als Version 1 (alt) behandelt, damit
     historische Werte der User unveraendert bleiben."""
     out = {}
@@ -117,8 +119,18 @@ def _boost_versions_for(g: dict, exercise_key: str) -> dict:
             v = int(b.get("formula_version") or 1)
         except (TypeError, ValueError):
             v = 1
-        out[b["week_number"]] = 2 if v >= 2 else 1
+        out[b["week_number"]] = min(max(v, 1), BOOST_VERSION)
     return out
+
+
+BOOST_VERSION = 3
+
+
+def _boost_factor(exercise: dict, week: int, version: int) -> float:
+    """Faktor eines Boosts: alt (v1/v2) +25 %, neu (v3) doppelte Steigerung dieser Woche."""
+    if version >= 3:
+        return 1.0 + 2 * _get_pct_for_week(exercise, week) / 100.0
+    return 1.0 + BOOST_INCREASE
 
 def _get_pct_for_week(exercise: dict, week: int) -> int:
     """Liefert die für die angegebene Woche geltende Steigerung (in Prozent, 0..10).
@@ -257,8 +269,11 @@ def _compute_progression(exercise: dict, all_boost_weeks: set, progress_by_week:
     - Verfehlte Woche: das Ziel bleibt in der Folgewoche gleich (keine Steigerung),
       auch wenn es die allererste Woche der Übung war.
     - Nach DELOAD_AFTER_MISSES verfehlten Wochen am Stück: Ziel x DELOAD_FACTOR.
-    - Boost: +25 % dauerhaft. v2 (aktuell) ersetzt die Steigerung dieser Woche,
-      v1 (Altdaten) kam obendrauf. Verfehlte Boost-Woche: dieser Boost verfällt.
+    - Boost: dauerhaft. v3 (aktuell) ersetzt die Steigerung dieser Woche durch die doppelte
+      eigene Steigerung; v2 (alt) ersetzte sie durch +25 %, v1 (Altdaten) kam +25 % obendrauf.
+      Verfehlte Boost-Woche: dieser Boost verfällt.
+    - Rang-Deckel (`rank_cap`): aktuelles Wochenziel; während einer Pause das Ziel, mit dem es
+      nach der Pause weiterginge (inkl. Formverlust). Der Rang kann darüber nicht liegen.
     - Manuelles Ziel (`goal_overrides`): ab dieser Woche gilt der Wert, alles davor
       (Steigerungen, Boosts, Abzüge) ist darin aufgegangen. Vergangenheit bleibt.
     - Pausierte/abgeschlossene Wochen: kein Ziel, kein Verfehlen, keine Streak-Wirkung.
@@ -283,7 +298,9 @@ def _compute_progression(exercise: dict, all_boost_weeks: set, progress_by_week:
 
     anchor = float(exercise.get("base_value", 0) or 0)
     eff_factors: list = []
-    active_boosts: list = []   # (woche, version)
+    active_boosts: list = []   # (woche, version, faktor)
+    last_goal_raw = 0.0        # letztes aktives Ziel (für den Rang-Deckel während einer Pause)
+    rank_cap = None
     deload_mult = 1.0
     miss_streak = 0
     hold_next = False          # nach Pause: erste aktive Woche ohne Steigerung
@@ -304,6 +321,9 @@ def _compute_progression(exercise: dict, all_boost_weeks: set, progress_by_week:
             prev_missed = False
             if w >= pause_loss_from_week:
                 pause_run += 1
+            if w == current_week and last_goal_raw > 0:
+                f = 1.0 if is_activity else _pause_loss_factor(pause_run)
+                rank_cap = _round_goal(last_goal_raw * f, unit)
             continue
         after_pause = None
         if pause_run:
@@ -314,7 +334,7 @@ def _compute_progression(exercise: dict, all_boost_weeks: set, progress_by_week:
             pause_run = 0
 
         boost_this_week = w in all_boost_weeks
-        is_v2_boost = boost_this_week and boost_versions.get(w, 1) == 2
+        is_v2_boost = boost_this_week and boost_versions.get(w, 1) >= 2  # v2/v3 ersetzen die Steigerung
 
         legacy = w < rules_from_week
         added_factor = False
@@ -329,13 +349,21 @@ def _compute_progression(exercise: dict, all_boost_weeks: set, progress_by_week:
             added_factor = True
         hold_next = False
         if boost_this_week and w not in overrides:
-            active_boosts.append((w, boost_versions.get(w, 1)))
+            ver = boost_versions.get(w, 1)
+            active_boosts.append((w, ver, _boost_factor(exercise, w, ver)))
 
         prog_mult = 1.0
         for f in eff_factors:
             prog_mult *= f
-        goal_raw = anchor * prog_mult * ((1 + BOOST_INCREASE) ** len(active_boosts)) * deload_mult
+        boost_mult = 1.0
+        for b in active_boosts:
+            boost_mult *= b[2]
+        goal_raw = anchor * prog_mult * boost_mult * deload_mult
         goal_rounded = _round_goal(goal_raw, unit)
+        if w <= current_week:
+            last_goal_raw = goal_raw
+        if w == current_week:
+            rank_cap = goal_rounded
 
         voided_boost = False
         if w < current_week:
@@ -385,6 +413,7 @@ def _compute_progression(exercise: dict, all_boost_weeks: set, progress_by_week:
         "added_week": added_week,
         "status": _exercise_status(exercise),
         "miss_streak": miss_streak,
+        "rank_cap": rank_cap,
     }
 
 async def _compute_user_state(user_id: str, g: dict, current_week: int,
@@ -707,14 +736,15 @@ async def boost_exercise(payload: BoostRequest, user: User = Depends(get_current
 
     if any(b["week_number"] == cur_week for b in valid_boosts):
         raise HTTPException(status_code=400, detail="Du hast diese Woche bereits geboostet")
+    if _get_pct_for_week(target_ex, cur_week) <= 0:
+        raise HTTPException(status_code=400, detail="Übungen ohne Steigerung können nicht geboostet werden")
     new_boost = {
         "exercise_key": payload.exercise_key,
         "week_number": cur_week,
         "applied_at": datetime.now(timezone.utc).isoformat(),
-        # Version 2: Boost ERSETZT die Wochen-Steigerung (insgesamt +25% in der
-        # Boost-Woche statt zusaetzlich +25%). Alte Boosts ohne dieses Feld
-        # behalten ihr urspruengliches Verhalten (siehe _boost_versions_for).
-        "formula_version": 2,
+        # Version 3: Boost ERSETZT die Wochen-Steigerung durch die doppelte eigene Steigerung.
+        # Ältere Boosts behalten ihr Verhalten (siehe _boost_versions_for).
+        "formula_version": BOOST_VERSION,
     }
     await db.user_goals.update_one(
         {"user_id": user.user_id},

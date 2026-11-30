@@ -553,7 +553,7 @@ export default function UserCard({ entry, isMe, flash, canBoost, onBoost, onCanc
                   key={ex.key}
                   exercise={ex}
                   value={Number(values?.[ex.key]) || 0}
-                  canBoost={isMe && canBoost && !ex.boosted_this_week && !hasBoostedThisWeek && !hideBoostButtons}
+                  canBoost={isMe && canBoost && !ex.boosted_this_week && !hasBoostedThisWeek && !hideBoostButtons && Number(ex.boost_pct ?? 1) > 0 /* 0 % Steigerung: nicht boostbar */}
                   onBoost={onBoost}
                   onCancelBoost={onCancelBoost}
                   isMe={isMe}
