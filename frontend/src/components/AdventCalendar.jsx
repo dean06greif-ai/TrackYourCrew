@@ -22,7 +22,7 @@ const PATTERN = {
 };
 
 // Türchen 24 = Finale (Dean 2026-12-02: „noch nen Tick fancier“): Samtrot, goldener Innenrahmen im Bogen,
-// goldene 24 mit Glanz, der regelmäßig darüberläuft, Stern obendrauf, kleines Funkeln.
+// goldene 24 mit Glanz, der regelmäßig darüberläuft, Stern obendrauf, kleines Funkeln (ohne Schrift, Dean 2026-12-02).
 const GOLD_TEXT = { backgroundImage: "linear-gradient(175deg, #fff6cf 0%, #f7d16a 38%, #d9a23a 62%, #fff0b0 80%, #b9852b 100%)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" };
 const Twinkle = ({ style, delay, size = 9 }) => (
   <motion.svg viewBox="0 0 10 10" width={size} height={size} className="absolute pointer-events-none" style={style}
@@ -31,7 +31,6 @@ const Twinkle = ({ style, delay, size = 9 }) => (
   </motion.svg>
 );
 function FinaleFace({ radius }) {
-  const { t } = useI18n();
   const inner = "calc(50% - 6px) calc(50% - 6px) 5px 5px / 24px 24px 5px 5px";
   return (
     <span className="absolute inset-0 overflow-hidden" style={{ borderRadius: radius, background: "radial-gradient(ellipse at 50% 30%, #c4303a 0%, #8f1a23 48%, #5a0d13 100%)" }} data-testid="advent-finale">
@@ -48,7 +47,6 @@ function FinaleFace({ radius }) {
           <path d="M12 1.8l2.9 6.4 7 .7-5.3 4.7 1.5 6.9L12 17l-6.1 3.5 1.5-6.9L2.1 8.9l7-.7z" fill="url(#fin-star)" stroke="#a8781f" strokeWidth=".6" />
         </motion.svg>
         <span className="font-anton leading-none text-6xl" style={{ ...GOLD_TEXT, filter: "drop-shadow(0 2px 0 rgba(60,8,12,.55)) drop-shadow(0 0 10px rgba(255,200,90,.25))" }}>24</span>
-        <span className="mt-1.5 text-[8px] font-bold uppercase tracking-[0.45em] pl-[0.45em]" style={GOLD_TEXT}>{t("advent.finale")}</span>
       </span>
       {/* Glanz, der alle paar Sekunden schräg darüberläuft */}
       <motion.span className="absolute inset-y-0 w-1/2 pointer-events-none"
@@ -114,7 +112,6 @@ function Door({ n, state, isToday, opened, onOpen }) {
             <span className="absolute left-0 right-0 top-[24%] h-2 -mt-1 bg-gradient-to-b from-[#b8893a] via-[#f1cf7a] to-[#b8893a]" /></>)}
           {n === 24 ? <FinaleFace radius={radius} /> : (
           <span className={`relative font-anton leading-none ${big ? "text-5xl" : "text-2xl"} ${cream ? "text-[#9b1c24]" : "text-[#fff3dc]"} drop-shadow-[0_2px_0_rgba(0,0,0,.25)]`}>{n}</span>)}
-          {unlocked && !isToday && <span className="absolute right-1.5 top-1.5 w-2 h-2 rounded-full bg-[#CCFF00]" />}
         </span>
         <span className="absolute inset-0 border-2 border-black/20" style={{ background: BACK[col], borderRadius: radius, transform: "rotateY(180deg)", backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }} />
       </motion.span>

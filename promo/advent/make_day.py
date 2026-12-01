@@ -129,8 +129,46 @@ def door_look(n: int) -> tuple[str, str]:
     return COLORS[(c + r * 2 + m) % 3], PATTERNS[(m * 7) % 5]
 
 
-def front_html(n: int, w: float, h: float, num_style: str = "") -> str:
+# Türchen 24 = Finale wie auf der Website (Dean 2026-12-02, ab Video 2): Samtrot, goldener Innenrahmen im Bogen,
+# goldene 24, Stern, Funkeln, Glanz läuft darüber (im Zeitplan von cal_scene). Ohne Schrift.
+FIN_STAR = """<svg viewBox="0 0 24 24" width="100%" height="100%"><defs><linearGradient id="fin-star" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6cf"/><stop offset="1" stop-color="#d9a23a"/></linearGradient></defs><path d="M12 1.8l2.9 6.4 7 .7-5.3 4.7 1.5 6.9L12 17l-6.1 3.5 1.5-6.9L2.1 8.9l7-.7z" fill="url(#fin-star)" stroke="#a8781f" stroke-width=".6"/></svg>"""
+FIN_TWINKLE = """<svg viewBox="0 0 10 10" width="100%" height="100%"><path d="M5 0 Q5.6 4.4 10 5 Q5.6 5.6 5 10 Q4.4 5.6 0 5 Q4.4 4.4 5 0Z" fill="#fff3c4"/></svg>"""
+FIN_FROM_DAY = 2  # Video 1 bleibt wie gerendert
+
+
+def finale_html(w: float, h: float) -> str:
+    num = int(min(w, h * 1.1) * 0.5 * 1.15)
+    star = int(num * 0.36)
+    tw = [("16%", "22%", None, None, 14), (None, "34%", "15%", None, 11), ("22%", None, None, "16%", 11), (None, None, "20%", "24%", 12)]
+    twinkles = "".join(
+        f'<i class="fin-tw" style="{f"left:{lx};" if lx else ""}{f"top:{ty};" if ty else ""}{f"right:{rx};" if rx else ""}{f"bottom:{by};" if by else ""}width:{sz}px;height:{sz}px">{FIN_TWINKLE}</i>'
+        for lx, ty, rx, by, sz in tw)
+    return (f'<b class="fin-bg"></b><b class="fin-velvet"></b><b class="fin-frame"></b><b class="fin-frame2"></b>'
+            f'<div class="fin-in"><i class="fin-star" style="width:{star}px;height:{star}px">{FIN_STAR}</i>'
+            f'<span class="fin-num" style="font-size:{num}px">24</span></div>{twinkles}<b class="fin-shine"></b>')
+
+
+FIN_CSS = """
+    .fin-bg { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 30%, #c4303a 0%, #8f1a23 48%, #5a0d13 100%); }
+    .fin-velvet { position: absolute; inset: 0; opacity: .4; background: repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0 3px, transparent 3px 9px); }
+    .fin-frame { position: absolute; inset: 8px; border: 2px solid rgba(233,196,106,.8); border-radius: 50% 50% 7px 7px / 38px 38px 7px 7px; box-shadow: inset 0 0 24px rgba(0,0,0,.35); }
+    .fin-frame2 { position: absolute; inset: 14px; border: 1px solid rgba(233,196,106,.3); border-radius: 50% 50% 6px 6px / 34px 34px 6px 6px; }
+    .fin-in { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 2; }
+    .fin-star { display: block; margin-bottom: 6px; filter: drop-shadow(0 0 8px rgba(255,214,102,.8)); }
+    .face .fin-num { font-family: 'Anton'; line-height: 1; color: transparent; text-shadow: none;
+      background-image: linear-gradient(175deg, #fff6cf 0%, #f7d16a 38%, #d9a23a 62%, #fff0b0 80%, #b9852b 100%);
+      -webkit-background-clip: text; background-clip: text;
+      filter: drop-shadow(0 3px 0 rgba(60,8,12,.55)) drop-shadow(0 0 12px rgba(255,200,90,.25)); }
+    .fin-tw { position: absolute; display: block; z-index: 3; opacity: .85; }
+    .fin-shine { position: absolute; top: 0; bottom: 0; left: 0; width: 50%; z-index: 4; transform: translateX(-120%);
+      background: linear-gradient(100deg, transparent 0%, rgba(255,240,200,0) 30%, rgba(255,240,200,.32) 50%, rgba(255,240,200,0) 70%, transparent 100%); }
+"""
+
+
+def front_html(n: int, w: float, h: float, num_style: str = "", day: int = 0) -> str:
     """Vorderseite: verziert, mit Zahl."""
+    if n == 24 and day >= FIN_FROM_DAY:
+        return finale_html(w, h)
     col, pat = door_look(n)
     extra = f'<i class="flake-ico">{SNOWFLAKE}</i>' if pat == "snow" else ""
     size = int(min(w, h * 1.1) * 0.5)
@@ -214,7 +252,7 @@ def cal_scene(day: int, cfg: dict) -> str:
                          f'{icon_svg(PLAN_ICONS[n], ids=False)}</i>{f'<span class="amt" style="font-size:{max(18, int(min(w, h) * 0.2))}px">{PLAN_AMOUNT[n]}</span>' if PLAN_AMOUNT.get(n) else ''}<b class="tick">{CHECK}</b><span class="onum" data-layout-ignore>{n}</span></div>')
             continue
         if n != day:
-            cells.append(f'<div class="cell face c-{col} p-{pat}{arch}" id="cal-c{n}" style="{pos}">{front_html(n, w, h)}</div>')
+            cells.append(f'<div class="cell face c-{col} p-{pat}{arch}" id="cal-c{n}" style="{pos}">{front_html(n, w, h, day=day)}</div>')
             continue
         if effect == "double":
             # Doppeltür: jede Hälfte zeigt ihre Hälfte der Zahl, Rückseiten einfarbig
@@ -238,6 +276,11 @@ def cal_scene(day: int, cfg: dict) -> str:
         {leaves}
       </div>"""
     eff_js, _ = effect_js(effect, T_OPEN, random.Random(day * 11))
+    fin_css = FIN_CSS if day >= FIN_FROM_DAY else ""
+    # Glanz über die 24 und Funkeln (nur, solange sie im Bild ist)
+    fin_js = "" if not (FIN_FROM_DAY <= day < 24) else (
+        'tl.fromTo("#cal-c24 .fin-shine", { x: "-120%" }, { x: "260%", duration: 1.1, ease: "sine.inOut" }, 0.35);'
+        'tl.fromTo("#cal-c24 .fin-tw", { scale: 0.4, opacity: 0.2 }, { scale: 1, opacity: 1, duration: 0.5, yoyo: true, repeat: 3, stagger: 0.25, ease: "sine.inOut" }, 0.2);')
     # Türchen wackeln nacheinander, von der heutigen Tür nach außen (Welle)
     wave = []
     for n in LAYOUT:
@@ -284,6 +327,7 @@ def cal_scene(day: int, cfg: dict) -> str:
     .c-cream .flake-ico {{ color: rgba(168,38,47,.55); }}
     .face span {{ position: relative; z-index: 2; font-family: 'Anton'; line-height: 1; color: #fff3dc; text-shadow: 0 3px 0 rgba(0,0,0,.28); }}
     .c-cream span {{ color: #9b1c24; text-shadow: 0 2px 0 rgba(255,255,255,.5); }}
+    {fin_css}
     .cell.today {{ perspective: 800px; }}
     .inside {{ position: absolute; inset: 0; overflow: hidden; border-radius: 10px; background: {LIGHTS[cfg.get("light", "warm")][0]}; }}
     .opened {{ border-radius: 10px; border: 2px solid rgba(214,174,86,.45); background: radial-gradient(circle at 50% 42%, #3d2614 0, #1b100a 70%);
@@ -331,6 +375,7 @@ def cal_scene(day: int, cfg: dict) -> str:
     const tl = gsap.timeline({{ paused: true }});
     // Lichtschimmer über den Kalender, Türchen wackeln als Welle, das heutige klopft
     tl.fromTo("#cal-shine-bar", {{ x: 0 }}, {{ x: 1300, duration: 1.1, ease: "power1.inOut" }}, 0.1);
+    {fin_js}
     {egg_js}
     tl.fromTo("#cal-door", {{ rotation: 0, scale: 1 }}, {{ keyframes: [{{ rotation: -4, scale: 1.08, duration: 0.08 }}, {{ rotation: 4, duration: 0.08 }},
       {{ rotation: -3, duration: 0.08 }}, {{ rotation: 0, scale: 1, duration: 0.12 }}] }}, {EGG[-1][0] + 0.15});
