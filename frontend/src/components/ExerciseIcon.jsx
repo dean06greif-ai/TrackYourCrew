@@ -34,10 +34,11 @@ const PullupSvg = ({ size = 24 }) => (
 // Kniebeuge, seitlich: Hüfte hinten, Oberschenkel waagrecht, Arme nach vorn.
 const SquatSvg = ({ size = 24 }) => (
   <Stroke size={size}>
-    <Head x={19.5} y={5.5} />
-    <line x1="18" y1="9.2" x2="10.5" y2="18.5" />
-    <line x1="16.8" y1="11.2" x2="27.5" y2="12" />
-    <polyline points="10.5,18.5 21,18.5 18,28 24,28" />
+    {/* Dean 2026-12-01 (Variante „D kurz“): tiefer, Oberkörper aufrechter, kurzer Fuß */}
+    <Head x={17.2} y={4.6} />
+    <line x1="8.5" y1="20" x2="15" y2="8.8" />
+    <line x1="14.6" y1="10.6" x2="27" y2="10.6" />
+    <polyline points="8.5,20 19.5,19 17,28.2 20.4,28.2" />
   </Stroke>
 );
 
