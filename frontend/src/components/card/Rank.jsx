@@ -13,16 +13,18 @@ import { formatAmount } from "../../lib/amount";
 // mit dem RankBadge daneben verbunden ist.
 // "i"-Symbol als Vektor im selben Stil wie das Pyramiden-Symbol (gleiche
 // Linienstärke, gleiche Farben, gleiche Größe) – scharf auf jedem Bildschirm.
-export function InfoIcon({ color = "#888888", size = 22 }) {
+export function InfoIcon({ color = "#888888", size = 17 }) {
+  // Auf ein 17-px-Raster gezeichnet (so groß wird es auf der Karte angezeigt): 1-px-Linien liegen genau
+  // auf Pixelkanten, dadurch scharf statt verwaschen (Dean 2026-12-01: Form unverändert, nur sauberer).
   return (
-    <svg width={size} height={size} viewBox="0 0 22 22" style={{ display: "block" }} aria-hidden="true">
-      <circle cx="11" cy="5.4" r="1.75" fill="none" stroke={color} strokeWidth={1.2} />
+    <svg width={size} height={size} viewBox="0 0 17 17" style={{ display: "block" }} aria-hidden="true" shapeRendering="geometricPrecision">
+      <circle cx="8.5" cy="4.2" r="1.4" fill="none" stroke={color} strokeWidth={1} />
       <path
-        d="M8.7 9.1H12.2V16.1H13.7V18H8.3V16.1H9.8V10.9H8.7Z"
+        d="M6.5 7.5H9.5V12.5H10.5V14.5H6.5V12.5H7.5V9.5H6.5Z"
         fill="none"
         stroke={color}
-        strokeWidth={1.2}
-        strokeLinejoin="round"
+        strokeWidth={1}
+        strokeLinejoin="miter"
       />
     </svg>
   );
