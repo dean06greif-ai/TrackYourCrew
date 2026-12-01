@@ -1,14 +1,14 @@
 // Fitness-Adventskalender (Dean 2026-12-01), nur im Dezember über den Geschenk-Knopf oben.
 // Türchen von heute und früher gehen auf. Drin: Aufgabe des Tages mit Stand (20/30), Eintragen direkt im
 // Türchen, „Fertig“ hakt ab, sobald das Ziel erreicht ist. Verpasste Türchen: doppelte Menge (Nachholen).
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Check } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { api } from "../lib/api";
 import { useI18n } from "../i18n";
 import ExerciseIcon from "./ExerciseIcon";
-import { ADVENT_LAYOUT, ADVENT_ARCH, ADVENT_ICONS, doorLook, formatAdvent } from "../lib/advent";
+import { ADVENT_LAYOUT, ADVENT_ARCH, ADVENT_ICONS, doorLook, formatAdvent, adventCache } from "../lib/advent";
 
 const FACE = {
   red: "linear-gradient(160deg, #a8262f, #7a161d)",
@@ -86,11 +86,11 @@ function DoorDetail({ state, onClose, onChange }) {
   // Eingabe wie beim Fortschritt (Dean 2026-12-01): − Zahl +, dann Speichern; so lässt sich auch verringern
   const [draft, setDraft] = useState({});
   useEffect(() => { setDraft({}); }, [state.day]);
-  const valOf = (i) => (draft[i] ?? state.parts[i].value);
+  const valOf = (i) => (draft[i] === undefined || draft[i] === "" ? state.parts[i].value : draft[i]);
   const stepOf = (unit) => (unit === "km" || unit === "min" ? 0.5 : unit === "m" ? 50 : 5);
   const save = async (i) => {
+    if (busy || draft[i] === undefined || draft[i] === "") return;
     const v = Math.max(0, Number(valOf(i)) || 0);
-    if (busy) return;
     setBusy(true);
     try {
       const { data } = await api.post(`/advent/${state.day}/set`, { part: i, value: v });
@@ -158,13 +158,13 @@ function DoorDetail({ state, onClose, onChange }) {
                   <div className="mt-2 flex items-center gap-1.5">
                     <button type="button" disabled={busy} onClick={() => setDraft((d) => ({ ...d, [i]: Math.max(0, +(valOf(i) - stepOf(p.unit)).toFixed(2)) }))}
                       aria-label="−" className="w-9 h-9 border border-[#333] flex items-center justify-center text-lg hover:border-[#CCFF00] hover:text-[#CCFF00]" data-testid={`advent-minus-${i}`}>−</button>
-                    <input type="number" inputMode="decimal" min="0" step={stepOf(p.unit)} value={valOf(i)}
+                    <input type="number" inputMode="decimal" min="0" step={stepOf(p.unit)} value={draft[i] ?? ""} placeholder={formatAdvent(p.value, "")}
                       onChange={(e) => setDraft((d) => ({ ...d, [i]: e.target.value === "" ? "" : Number(e.target.value) }))}
                       onKeyDown={(e) => e.key === "Enter" && save(i)}
-                      className="w-0 flex-1 h-9 bg-[#0A0A0A] border border-[#333] px-2 text-center font-anton text-lg text-white tabular-nums" data-testid={`advent-input-${i}`} />
+                      className="w-0 flex-1 h-9 bg-[#0A0A0A] border border-[#333] px-2 text-center font-anton text-lg text-white tabular-nums placeholder:text-ink-3 focus:outline-none focus:border-[#CCFF00]" data-testid={`advent-input-${i}`} />
                     <button type="button" disabled={busy} onClick={() => setDraft((d) => ({ ...d, [i]: +((Number(valOf(i)) || 0) + stepOf(p.unit)).toFixed(2) }))}
                       aria-label="+" className="w-9 h-9 border border-[#333] flex items-center justify-center text-lg hover:border-[#CCFF00] hover:text-[#CCFF00]" data-testid={`advent-plus-${i}`}>+</button>
-                    <button type="button" disabled={busy || draft[i] === undefined || Number(draft[i]) === p.value} onClick={() => save(i)}
+                    <button type="button" disabled={busy || draft[i] === undefined || draft[i] === "" || Number(draft[i]) === p.value} onClick={() => save(i)}
                       className="h-9 border border-[#CCFF00] text-[#CCFF00] px-3 text-[11px] uppercase tracking-widest disabled:opacity-30" data-testid={`advent-save-${i}`}>{t("advent.save")}</button>
                   </div>
                 )
@@ -191,7 +191,8 @@ const SEL_KEY = `tyc_advent_sel_${new Date().getFullYear()}`; // zuletzt aktives
 
 export default function AdventCalendar({ open, onClose, onProgress }) {
   const { t } = useI18n();
-  const [data, setData] = useState(null);
+  const [data, setDataRaw] = useState(() => adventCache.data);
+  const setData = useCallback((v) => setDataRaw((x) => { const n = typeof v === "function" ? v(x) : v; adventCache.data = n; return n; }), []);
   const [sel, setSelRaw] = useState(() => { try { return Number(localStorage.getItem(SEL_KEY)) || null; } catch { return null; } });
   const setSel = (n) => { setSelRaw(n); try { localStorage.setItem(SEL_KEY, String(n || "")); } catch { /* egal */ } };
   const [opened, setOpened] = useState(() => {
@@ -204,7 +205,7 @@ export default function AdventCalendar({ open, onClose, onProgress }) {
     } catch {
       setData((x) => x || { active: false, days: [] });
     }
-  }, []);
+  }, [setData]);
   useEffect(() => { if (open) load(); }, [open, load]);
   useEffect(() => {
     if (!open) return undefined;
@@ -234,6 +235,20 @@ export default function AdventCalendar({ open, onClose, onProgress }) {
   const selOk = sel && byDay[sel] && (opened.has(sel) || byDay[sel].done);
   const current = selOk ? sel : activeList[0] || null;
   const todayState = byDay[data?.today];
+  // Ursprung der Animation = Mitte des Geschenks (relativ zum Fenster, das mittig sitzt)
+  const boxRef = useRef(null);
+  const [origin, setOrigin] = useState("calc(100% - 28px) -60px");
+  useLayoutEffect(() => {
+    if (!open) return;
+    const gift = document.querySelector('[data-testid="open-advent"]');
+    const box = boxRef.current;
+    if (!gift || !box) return;
+    const g = gift.getBoundingClientRect();
+    // Größe ohne Skalierung: offsetWidth/Height, Lage: Fenster ist zentriert
+    const w = box.offsetWidth, h = box.offsetHeight;
+    const left = (window.innerWidth - w) / 2, top = (window.innerHeight - h) / 2;
+    setOrigin(`${g.left + g.width / 2 - left}px ${g.top + g.height / 2 - top}px`);
+  }, [open]);
   const onChange = (state, countsForCard) => {
     setData((d) => ({ ...d, days: d.days.map((x) => (x.day === state.day ? state : x)) }));
     if (countsForCard) onProgress?.();
@@ -242,13 +257,14 @@ export default function AdventCalendar({ open, onClose, onProgress }) {
   return (
     <AnimatePresence>
       {open && (
-        <motion.div key="advent" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}
+        <motion.div key="advent" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}
           className="fixed inset-0 z-[70] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3" onClick={onClose} data-testid="advent-calendar">
           {/* wächst aus dem Geschenk oben rechts heraus (Dean 2026-12-01) */}
-          <motion.div className="relative w-full max-w-md max-h-[96vh] bg-[radial-gradient(ellipse_at_50%_30%,#2e1709,#150b06_55%,#0A0A0A)] border border-[#CCFF00]/40 overflow-hidden flex flex-col"
-            style={{ transformOrigin: "calc(100% - 28px) -60px" }}
-            initial={{ scale: 0.08, opacity: 0, borderRadius: 40 }} animate={{ scale: 1, opacity: 1, borderRadius: 0 }} exit={{ scale: 0.08, opacity: 0 }}
-            transition={{ type: "spring", stiffness: 260, damping: 26 }}
+          <motion.div ref={boxRef} className="relative w-full max-w-md max-h-[96vh] bg-[radial-gradient(ellipse_at_50%_30%,#2e1709,#150b06_55%,#0A0A0A)] border border-[#CCFF00]/40 overflow-hidden flex flex-col"
+            style={{ transformOrigin: origin }}
+            initial={{ scale: 0.06, opacity: 0, borderRadius: 24 }}
+            animate={{ scale: 1, opacity: 1, borderRadius: 0, transition: { duration: 0.42, ease: [0.16, 1, 0.3, 1], opacity: { duration: 0.14 } } }}
+            exit={{ scale: 0.06, opacity: 0, borderRadius: 24, transition: { duration: 0.28, ease: [0.5, 0, 0.75, 0], opacity: { duration: 0.2, delay: 0.08 } } }}
             onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={t("advent.title")}>
             <div className="flex items-start justify-between px-5 pt-5">
               <div>

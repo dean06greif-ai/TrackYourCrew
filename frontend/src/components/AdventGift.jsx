@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useI18n } from "../i18n";
 import { api } from "../lib/api";
+import { adventCache } from "../lib/advent";
 
 const Sparkle = ({ x, y, s, delay }) => (
   <motion.path
@@ -89,6 +90,7 @@ export default function AdventGift({ onOpen, active = false }) {
   useEffect(() => {
     let alive = true;
     api.get("/advent").then(({ data }) => {
+      adventCache.data = data;
       const d = (data?.days || []).find((x) => x.day === data.today);
       if (alive) setDot(!!(data?.active && d && !d.done));
     }).catch(() => {});
@@ -103,8 +105,11 @@ export default function AdventGift({ onOpen, active = false }) {
       data-testid="open-advent"
       className="fixed right-3 md:right-6 top-[80px] md:top-[88px] z-30 w-[46px] h-[46px] flex items-center justify-center drop-shadow-[0_0_12px_rgba(204,255,0,0.18)]"
       initial={{ opacity: 0, scale: 0.6 }}
-      animate={opening ? { opacity: 1, scale: 1.25, y: 0, rotate: 0 } : { opacity: 1, scale: 1, y: [0, -4, 0], rotate: [0, -4, 4, 0] }}
-      transition={{ opacity: { duration: 0.3 }, scale: { duration: 0.3 }, y: { duration: 2.6, repeat: Infinity, ease: "easeInOut" }, rotate: { duration: 2.6, repeat: Infinity, ease: "easeInOut" } }}
+      // Beim Öffnen: kurz größer, dann geht das Geschenk ins Fenster über (blendet aus, Fenster wächst aus seiner Mitte)
+      animate={opening ? { opacity: 0, scale: 1.3, y: 0, rotate: 0 } : { opacity: 1, scale: 1, y: [0, -4, 0], rotate: [0, -4, 4, 0] }}
+      transition={opening
+        ? { scale: { duration: 0.3, ease: [0.16, 1, 0.3, 1] }, opacity: { duration: 0.18, delay: 0.2 }, y: { duration: 0.2 }, rotate: { duration: 0.2 } }
+        : { opacity: { duration: 0.3, delay: 0.15 }, scale: { duration: 0.3 }, y: { duration: 2.6, repeat: Infinity, ease: "easeInOut" }, rotate: { duration: 2.6, repeat: Infinity, ease: "easeInOut" } }}
       whileHover={{ scale: 1.08 }}
       whileTap={{ scale: 0.9 }}
     >

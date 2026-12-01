@@ -50,3 +50,6 @@ export function formatAdvent(value, unit) {
 }
 
 export const isAdventSeason = (d = new Date()) => d.getMonth() === 11;
+
+// Letzter Stand vom Server (das Geschenk lädt ihn schon), damit das Fenster sofort in voller Höhe aufgeht
+export const adventCache = { data: null };
