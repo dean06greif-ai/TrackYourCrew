@@ -1,0 +1,65 @@
+"""Fitness-Adventskalender (Dean 2026-12-01)."""
+from datetime import date
+
+from conftest import patch_everywhere
+
+
+def _today(monkeypatch, d):
+    patch_everywhere(monkeypatch, "_advent_today", lambda tz=None: d)
+
+
+def _week_of(client, u):
+    return client.get("/api/goals/me", headers=u["headers"]).json()["current_week"]
+
+
+def test_ausserhalb_dezember_inaktiv(client, make_user, monkeypatch):
+    u = make_user("Advent1", handle="ADV01")
+    _today(monkeypatch, date(2026, 11, 30))
+    assert client.get("/api/advent", headers=u["headers"]).json()["active"] is False
+
+
+def test_tuerchen_zaehlt_tageswert_und_abhaken(client, make_user, monkeypatch):
+    u = make_user("Advent2", handle="ADV02")
+    d = date.today()
+    _today(monkeypatch, date(d.year, 12, 1) if d.month == 12 else date(2026, 12, 1))
+    data = client.get("/api/advent", headers=u["headers"]).json()
+    assert data["active"] and data["today"] == 1
+    door1 = data["days"][0]
+    assert door1["unlocked"] and not door1["done"] and door1["parts"][0]["amount"] == 30
+    assert data["days"][1]["unlocked"] is False
+    # im Türchen eintragen (Standard-Übung Liegestütze vorhanden -> zählt als Eintrag)
+    r = client.post("/api/advent/1/add", json={"part": 0, "amount": 20}, headers=u["headers"])
+    assert r.status_code == 200, r.text
+    assert r.json()["parts"][0]["value"] == 20
+    # noch nicht geschafft -> abhaken geht nicht
+    assert client.post("/api/advent/1/done", headers=u["headers"]).status_code == 400
+    client.post("/api/advent/1/add", json={"part": 0, "amount": 15}, headers=u["headers"])
+    r = client.post("/api/advent/1/done", headers=u["headers"])
+    assert r.status_code == 200 and r.json()["done"] is True and r.json()["parts"][0]["value"] == 35
+
+
+def test_zukunft_zu_und_nachholen_doppelt(client, make_user, monkeypatch):
+    u = make_user("Advent3", handle="ADV03")
+    _today(monkeypatch, date(2026, 12, 3))
+    assert client.post("/api/advent/5/add", json={"part": 0, "amount": 1}, headers=u["headers"]).status_code == 400
+    data = client.get("/api/advent", headers=u["headers"]).json()
+    d1 = data["days"][0]
+    assert d1["late"] is True and d1["parts"][0]["amount"] == 60 and d1["parts"][0]["exercise_key"] is None
+    r = client.post("/api/advent/1/add", json={"part": 0, "amount": 60}, headers=u["headers"])
+    assert r.json()["parts"][0]["value"] == 60
+    assert client.post("/api/advent/1/done", headers=u["headers"]).json()["done"] is True
+
+
+def test_uebung_ohne_plan_nur_im_tuerchen(client, make_user, monkeypatch):
+    u = make_user("Advent4", handle="ADV04")
+    _today(monkeypatch, date(2026, 12, 7))  # Burpees: keine passende Übung
+    r = client.post("/api/advent/7/add", json={"part": 0, "amount": 20}, headers=u["headers"])
+    assert r.status_code == 200 and r.json()["parts"][0]["value"] == 20 and r.json()["complete"] is True
+
+
+def test_export_enthaelt_advent(client, make_user, monkeypatch):
+    u = make_user("Advent5", handle="ADV05")
+    _today(monkeypatch, date(2026, 12, 7))
+    client.post("/api/advent/7/add", json={"part": 0, "amount": 5}, headers=u["headers"])
+    exp = client.get("/api/me/export", headers=u["headers"])
+    assert exp.status_code == 200 and exp.json()["advent"]

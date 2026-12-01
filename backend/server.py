@@ -7,6 +7,7 @@
   board.py        Fortschritt, Crew-Board, Ziel-Vorschläge, Animationen, Meilensteine, Auswertung
   push.py         Erinnerungen (Web Push), WebSocket
   stats.py        Prozent-Vergleiche
+  advent.py       Fitness-Adventskalender (nur Dezember)
 
 Alle Namen der Module werden hier weiter exportiert, damit `server.xyz` (Tests, dev_server) gültig bleibt.
 """
@@ -297,6 +298,7 @@ from usage import (  # noqa: F401
     run_weekly_report,
 )
 from transcribe import transcribe, voice_server_status  # noqa: F401
+from advent import ADVENT_TASKS, _advent_today, advent_add, advent_done, get_advent  # noqa: F401
 
 @app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
 async def site_root():

@@ -1,0 +1,216 @@
+// Fitness-Adventskalender (Dean 2026-12-01), nur im Dezember über den Geschenk-Knopf oben.
+// Türchen von heute und früher gehen auf. Drin: Aufgabe des Tages mit Stand (20/30), Eintragen direkt im
+// Türchen, „Fertig“ hakt ab, sobald das Ziel erreicht ist. Verpasste Türchen: doppelte Menge (Nachholen).
+import { useCallback, useEffect, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { X, Check, Lock } from "@phosphor-icons/react";
+import { toast } from "sonner";
+import { api } from "../lib/api";
+import { useI18n } from "../i18n";
+import ExerciseIcon from "./ExerciseIcon";
+import { ADVENT_LAYOUT, ADVENT_ARCH, ADVENT_ICONS, doorLook, quickSteps, formatAdvent } from "../lib/advent";
+
+const FACE = {
+  red: "linear-gradient(160deg, #a8262f, #7a161d)",
+  green: "linear-gradient(160deg, #2c6e3e, #1a4627)",
+  cream: "linear-gradient(160deg, #f4e8cc, #e0cb9c)",
+};
+const PATTERN = {
+  stripes: (c) => `repeating-linear-gradient(45deg, ${c === "cream" ? "rgba(168,38,47,.12)" : "rgba(255,255,255,.09)"} 0 8px, transparent 8px 18px)`,
+  dots: (c) => `radial-gradient(circle, ${c === "cream" ? "rgba(168,38,47,.25)" : "rgba(255,255,255,.22)"} 1.6px, transparent 2.2px) 0 0 / 14px 14px`,
+};
+
+function Door({ n, state, isToday, onOpen }) {
+  const [col, pat] = doorLook(n);
+  const [c, r, cs, rs] = ADVENT_LAYOUT[n];
+  const radius = ADVENT_ARCH.has(n) ? "50% 50% 8px 8px / 30px 30px 8px 8px" : "8px";
+  const grid = { gridColumn: `${c + 1} / span ${cs}`, gridRow: `${r + 1} / span ${rs}`, borderRadius: radius };
+  const big = cs * rs > 1;
+  if (state?.done) {
+    const part = state.parts[0];
+    return (
+      <button type="button" onClick={() => onOpen(n)} style={grid} data-testid={`advent-door-${n}`}
+        className="relative flex flex-col items-center justify-center gap-0.5 border-2 border-[#d6ae56]/45 bg-[radial-gradient(circle_at_50%_42%,#3d2614,#1b100a_70%)] shadow-[inset_0_6px_14px_rgba(0,0,0,.75)] overflow-hidden">
+        <span className="absolute left-1.5 top-0.5 font-anton text-[11px] text-[#fff3dc]/45">{n}</span>
+        <Check size={14} weight="bold" className="absolute right-1 top-1 text-[#CCFF00]" />
+        <span className="text-[#fff3dc]/80"><ExerciseIcon icon={ADVENT_ICONS[part.id] || "pushup"} size={big ? 34 : 24} /></span>
+        {part.unit !== "x" && (
+          <span className={`font-anton leading-none text-[#CCFF00] ${big ? "text-lg" : "text-[11px]"}`}>
+            {part.unit ? formatAdvent(part.amount, part.unit) : `×${formatAdvent(part.amount, "")}`}
+          </span>
+        )}
+      </button>
+    );
+  }
+  const unlocked = state?.unlocked;
+  const cream = col === "cream";
+  return (
+    <motion.button type="button" onClick={() => onOpen(n)} style={{ ...grid, background: FACE[col] }} data-testid={`advent-door-${n}`}
+      animate={isToday ? { boxShadow: ["0 0 0 2px #CCFF00, 0 0 8px rgba(204,255,0,.4)", "0 0 0 2px #CCFF00, 0 0 22px rgba(204,255,0,.9)"] } : {}}
+      transition={isToday ? { duration: 1.1, repeat: Infinity, repeatType: "reverse" } : {}}
+      className={`relative flex items-center justify-center border-2 border-[#d6ae56]/75 overflow-hidden ${unlocked ? "" : "opacity-80"}`}>
+      {PATTERN[pat] && <span className="absolute inset-0" style={{ background: PATTERN[pat](col) }} />}
+      {pat === "ribbon" && (<><span className="absolute top-0 bottom-0 left-[20%] w-2 -ml-1 bg-gradient-to-r from-[#b8893a] via-[#f1cf7a] to-[#b8893a]" />
+        <span className="absolute left-0 right-0 top-[24%] h-2 -mt-1 bg-gradient-to-b from-[#b8893a] via-[#f1cf7a] to-[#b8893a]" /></>)}
+      <span className={`relative font-anton leading-none ${big ? "text-5xl" : "text-2xl"} ${cream ? "text-[#9b1c24]" : "text-[#fff3dc]"} drop-shadow-[0_2px_0_rgba(0,0,0,.25)]`}>{n}</span>
+      {!unlocked && <Lock size={11} weight="bold" className={`absolute right-1 top-1 ${cream ? "text-[#9b1c24]/60" : "text-white/50"}`} />}
+      {unlocked && !isToday && <span className="absolute right-1.5 top-1.5 w-2 h-2 rounded-full bg-[#CCFF00]" />}
+    </motion.button>
+  );
+}
+
+function DoorDetail({ state, onClose, onChange }) {
+  const { t } = useI18n();
+  const [busy, setBusy] = useState(false);
+  const [custom, setCustom] = useState({});
+  const add = async (i, amount) => {
+    if (!(amount > 0) || busy) return;
+    setBusy(true);
+    try {
+      const { data } = await api.post(`/advent/${state.day}/add`, { part: i, amount });
+      onChange(data, !!state.parts[i].exercise_key);
+      setCustom((c) => ({ ...c, [i]: "" }));
+    } catch (e) {
+      toast.error(e.response?.data?.detail || t("common.error"), { duration: 2500 });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const finish = async () => {
+    setBusy(true);
+    try {
+      const { data } = await api.post(`/advent/${state.day}/done`);
+      onChange(data, false);
+      toast.success(t("advent.doneToast", { n: state.day }), { duration: 2500 });
+    } catch (e) {
+      toast.error(e.response?.data?.detail || t("common.error"), { duration: 2500 });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ duration: 0.22 }}
+      className="absolute inset-x-0 bottom-0 bg-[#0E0E0E] border-t border-[#CCFF00]/60 p-5 max-h-[85%] overflow-y-auto" data-testid="advent-detail">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-[10px] uppercase tracking-[0.3em] text-[#CCFF00]">{t("advent.door", { n: state.day })} · {t("advent.date", { n: state.day })}</p>
+          {state.late && !state.done && <p className="mt-1 text-xs text-[#FF8800]">{t("advent.late")}</p>}
+        </div>
+        <button type="button" onClick={onClose} aria-label={t("common.close")} className="text-ink-3 hover:text-white p-1"><X size={18} /></button>
+      </div>
+      <div className="mt-4 space-y-5">
+        {state.parts.map((p, i) => {
+          const pct = Math.min(100, (p.value / (p.amount || 1)) * 100);
+          const reached = p.value >= p.amount - 1e-9;
+          return (
+            <div key={i} data-testid={`advent-part-${i}`}>
+              <div className="flex items-center gap-3">
+                <span className="text-white"><ExerciseIcon icon={ADVENT_ICONS[p.id] || "pushup"} size={30} /></span>
+                <div className="flex-1 min-w-0">
+                  <p className="font-anton text-2xl leading-none tracking-tight uppercase">{p.unit === "x" ? t(`advent.ex.${p.id}`) : `${formatAdvent(p.amount, p.unit)} ${t(`advent.ex.${p.id}`)}`}</p>
+                  <p className="text-[11px] text-ink-3 mt-1">{p.exercise_key ? t("advent.counts") : t("advent.onlyHere")}</p>
+                </div>
+                <p className={`font-anton text-xl tabular-nums ${reached ? "text-[#CCFF00]" : "text-white"}`} data-testid={`advent-value-${i}`}>
+                  {p.unit === "x" ? (reached ? "✓" : "0/1") : p.unit === "min" ? `${formatAdvent(p.value, "min")}/${formatAdvent(p.amount, "min")}` : `${formatAdvent(p.value, "")}/${formatAdvent(p.amount, p.unit)}`}
+                </p>
+              </div>
+              <div className="mt-2 h-2 bg-[#1A1A1A] overflow-hidden"><div className="h-full bg-[#CCFF00] transition-[width] duration-300" style={{ width: `${pct}%` }} /></div>
+              {!state.done && (
+                p.unit === "x" ? (
+                  !reached && <button type="button" disabled={busy} onClick={() => add(i, 1)} className="mt-3 border border-[#333] px-3 py-2 text-xs uppercase tracking-widest hover:border-[#CCFF00] hover:text-[#CCFF00]" data-testid={`advent-did-${i}`}>{t("advent.didIt")}</button>
+                ) : (
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    {quickSteps(p.unit).map((q) => (
+                      <button key={q} type="button" disabled={busy} onClick={() => add(i, q)} className="border border-[#333] px-3 py-2 text-xs tabular-nums hover:border-[#CCFF00] hover:text-[#CCFF00]" data-testid={`advent-add-${i}-${q}`}>+{formatAdvent(q, p.unit === "min" ? "min" : "")}</button>
+                    ))}
+                    <input type="number" inputMode="decimal" min="0" value={custom[i] ?? ""} onChange={(e) => setCustom((c) => ({ ...c, [i]: e.target.value }))}
+                      placeholder={p.unit === "min" ? "min" : p.unit || "#"} className="w-20 bg-[#0A0A0A] border border-[#333] px-2 py-2 text-sm text-white" data-testid={`advent-input-${i}`} />
+                    <button type="button" disabled={busy || !(Number(custom[i]) > 0)} onClick={() => add(i, Number(custom[i]))} className="border border-[#CCFF00] text-[#CCFF00] px-3 py-2 text-xs uppercase tracking-widest disabled:opacity-40">{t("advent.add")}</button>
+                  </div>
+                )
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-6">
+        {state.done ? (
+          <p className="flex items-center gap-2 text-[#CCFF00] font-anton text-xl"><Check size={20} weight="bold" /> {t("advent.done")}</p>
+        ) : (
+          <button type="button" disabled={busy || !state.complete} onClick={finish} className="w-full bg-[#CCFF00] text-black font-bold uppercase tracking-widest text-sm py-3 hover:bg-[#D4FF33] disabled:opacity-40" data-testid="advent-finish">
+            {state.complete ? t("advent.markDone") : t("advent.notYet")}
+          </button>
+        )}
+      </div>
+    </motion.div>
+  );
+}
+
+export default function AdventCalendar({ open, onClose, onProgress }) {
+  const { t } = useI18n();
+  const [data, setData] = useState(null);
+  const [sel, setSel] = useState(null);
+  const load = useCallback(async () => {
+    try {
+      const { data: d } = await api.get("/advent");
+      setData(d);
+    } catch {
+      setData((x) => x || { active: false, days: [] });
+    }
+  }, []);
+  useEffect(() => { if (open) { load(); setSel(null); } }, [open, load]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const esc = (e) => e.key === "Escape" && (sel ? setSel(null) : onClose());
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [open, sel, onClose]);
+
+  const byDay = Object.fromEntries((data?.days || []).map((d) => [d.day, d]));
+  const done = (data?.days || []).filter((d) => d.done).length;
+  const openDoor = (n) => {
+    const s = byDay[n];
+    if (!s?.unlocked) {
+      toast(t("advent.locked", { n }), { id: "advent-locked", duration: 2000 });
+      return;
+    }
+    setSel(n);
+  };
+  const onChange = (state, countsForCard) => {
+    setData((d) => ({ ...d, days: d.days.map((x) => (x.day === state.day ? state : x)) }));
+    if (countsForCard) onProgress?.();
+  };
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div key="advent" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}
+          className="fixed inset-0 z-[70] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3" onClick={onClose} data-testid="advent-calendar">
+          <div className="relative w-full max-w-md h-[min(92vh,760px)] bg-[radial-gradient(ellipse_at_50%_30%,#2e1709,#150b06_55%,#0A0A0A)] border border-[#CCFF00]/40 overflow-hidden flex flex-col"
+            onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={t("advent.title")}>
+            <div className="flex items-start justify-between px-5 pt-5">
+              <div>
+                <p className="text-[10px] uppercase tracking-[0.35em] text-[#CCFF00]">★ {t("advent.title")} ★</p>
+                <p className="font-anton text-3xl tracking-tight mt-1">{data?.active ? t("advent.progress", { n: done }) : t("advent.title")}</p>
+              </div>
+              <button type="button" onClick={onClose} aria-label={t("common.close")} className="text-ink-3 hover:text-white p-1" data-testid="advent-close"><X size={20} /></button>
+            </div>
+            {data && !data.active && <p className="px-5 mt-6 text-sm text-ink-2">{t("advent.inactive")}</p>}
+            {data?.active && (
+              <div className="flex-1 min-h-0 px-5 pt-4 pb-5">
+                <div className="grid h-full gap-1.5" style={{ gridTemplateColumns: "repeat(6, 1fr)", gridTemplateRows: "repeat(7, 1fr)" }}>
+                  {Object.keys(ADVENT_LAYOUT).map(Number).map((n) => (
+                    <Door key={n} n={n} state={byDay[n]} isToday={n === data.today && !byDay[n]?.done} onOpen={openDoor} />
+                  ))}
+                </div>
+              </div>
+            )}
+            <AnimatePresence>
+              {sel && byDay[sel] && <DoorDetail key={sel} state={byDay[sel]} onClose={() => setSel(null)} onChange={onChange} />}
+            </AnimatePresence>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

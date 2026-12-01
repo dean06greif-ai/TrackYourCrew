@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Lightning, SignOut, Gear, Plus, Pulse, Flame, Trophy, ChartBar, UserPlus, Trash, X, Pause, Timer, ArrowCounterClockwise } from "@phosphor-icons/react";
+import { Lightning, SignOut, Gear, Plus, Pulse, Flame, Trophy, ChartBar, Gift, UserPlus, Trash, X, Pause, Timer, ArrowCounterClockwise } from "@phosphor-icons/react";
 import { useAuth } from "../contexts/AuthContext";
 import { api } from "../lib/api";
 import UserCard from "../components/UserCard";
-import { Ranking, Insights, FeedbackDialog, InstallSheet, Workout, LazyWhen, prefetchParts } from "../components/lazyParts";
+import { Ranking, Insights, FeedbackDialog, InstallSheet, Workout, AdventCalendar, LazyWhen, prefetchParts } from "../components/lazyParts";
+import { isAdventSeason } from "../lib/advent";
 import TourHost from "../components/TourHost";
 import ExerciseIcon from "../components/ExerciseIcon";
 import FitLabel from "../components/FitLabel";
@@ -385,6 +386,7 @@ export default function Dashboard() {
     }
   };
   const [showRanking, setShowRanking] = useState(false);
+  const [showAdvent, setShowAdvent] = useState(false); // Fitness-Adventskalender, nur im Dezember
   const [showInsights, setShowInsights] = useState(false);
   const [cancelDialog, setCancelDialog] = useState(null); // exercise key being canceled
   const [removeFriendDialog, setRemoveFriendDialog] = useState(null); // friend object pending removal
@@ -1541,6 +1543,18 @@ export default function Dashboard() {
           </div>
           <div className="flex items-center gap-1.5 md:gap-3" data-tour="header-tools">
             <MusicButton />
+            {isAdventSeason() && (
+              <button
+                onClick={() => { setShowAdvent(true); track("advent_opened"); }}
+                data-testid="open-advent"
+                aria-label={t("advent.button")}
+                title={t("advent.button")}
+                className="border border-[#CCFF00]/60 text-[#CCFF00] hover:bg-[#CCFF00]/10 px-2.5 md:px-4 py-2 text-xs uppercase tracking-widest flex items-center gap-2 transition-colors"
+              >
+                <Gift size={16} weight="duotone" />
+                <span className="hidden lg:inline">{t("advent.button")}</span>
+              </button>
+            )}
             <button
               onClick={() => { setShowInsights(true); track("insights_opened"); }}
               data-testid="open-insights"
@@ -2245,6 +2259,9 @@ export default function Dashboard() {
         users={board.users}
         meId={user.user_id}
       />
+      </LazyWhen>
+      <LazyWhen when={showAdvent}>
+        <AdventCalendar open={showAdvent} onClose={() => setShowAdvent(false)} onProgress={fetchBoard} />
       </LazyWhen>
       <LazyWhen when={showInsights}>
         <Insights open={showInsights} onClose={() => setShowInsights(false)} meId={user.user_id} />

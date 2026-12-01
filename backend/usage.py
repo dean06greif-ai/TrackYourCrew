@@ -34,6 +34,7 @@ EVENTS = {
     "invite_shared": "Einladungslink geteilt",
     "settings_saved": "Übungen gespeichert",
     "install_opened": "App-Installation geöffnet",
+    "advent_opened": "Adventskalender geöffnet",
 }
 PAGES = {"dashboard": "Dashboard", "settings": "Einstellungen", "login": "Login", "legal": "Impressum/Datenschutz", "join": "Einladung"}
 MAX_COUNT = 500          # je Meldung und Name

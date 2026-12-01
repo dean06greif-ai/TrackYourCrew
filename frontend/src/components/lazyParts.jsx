@@ -10,6 +10,7 @@ const loaders = {
   Workout: () => import("./Workout"),
   FeedbackDialog: () => import("./FeedbackDialog"),
   InstallSheet: () => import("./InstallSheet"),
+  AdventCalendar: () => import("./AdventCalendar"),
 };
 
 export const Ranking = lazy(loaders.Ranking);
@@ -18,6 +19,7 @@ export const GuidedTour = lazy(loaders.GuidedTour);
 export const Workout = lazy(loaders.Workout);
 export const FeedbackDialog = lazy(loaders.FeedbackDialog);
 export const InstallSheet = lazy(loaders.InstallSheet);
+export const AdventCalendar = lazy(loaders.AdventCalendar);
 
 let prefetched = false;
 export function prefetchParts() {

@@ -362,6 +362,7 @@ async def export_my_data(user: User = Depends(get_current_user)):
         "emojis_received": await db.emojis.find({"to_user_id": uid}, {"_id": 0}).to_list(5000),
         "challenges": await db.challenges.find(_challenge_query_for(uid), {"_id": 0}).to_list(5000),
         "feedback": await db.feedback.find({"user_id": uid}, {"_id": 0}).to_list(500),
+        "advent": await db.advent.find({"user_id": uid}, {"_id": 0}).to_list(50),
     }
 
 
@@ -392,6 +393,7 @@ async def delete_my_account(payload: AccountDelete, request: Request, response: 
     await db.feedback.delete_many({"user_id": uid})
     await db.push_subscriptions.delete_many({"user_id": uid})
     await db.usage.delete_many({"user_id": uid})
+    await db.advent.delete_many({"user_id": uid})
     await db.users.delete_one({"user_id": uid})
     # Crew aktualisiert ihr Board (die Karte verschwindet)
     await manager.send_to(audience - {uid}, {"type": "goals_updated", "user_id": uid})
