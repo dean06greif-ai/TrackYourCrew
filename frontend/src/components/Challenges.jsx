@@ -44,6 +44,16 @@ function fmtDate(iso, locale) {
   return new Date(y, m - 1, d).toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "2-digit" });
 }
 
+// Frage im Titel passend zur Übung (Dean 2026-12-01): „Wer schafft mehr Liegestütze?“, „Wer läuft weiter?“
+const DISTANCE_Q = { run: "run", bike: "bike", swim: "swim", walk: "walk", hike: "walk" };
+export function duelQuestion(t, ex) {
+  if (!ex) return t("chal.q.generic");
+  const u = (ex.unit || "").trim().toLowerCase();
+  if (DISTANCE_Q[ex.icon]) return t(`chal.q.${DISTANCE_Q[ex.icon]}`);
+  if (/^(min|s|sek|sec|h|std)\.?$/.test(u)) return t("chal.q.time");
+  return t("chal.q.more", { ex: exerciseLabel(ex) });
+}
+
 // Eine Challenge als Kachel
 export function ChallengeRow({ c, meId, onChanged, compact = false, board }) {
   const { t, locale } = useI18n();
@@ -93,7 +103,7 @@ export function ChallengeRow({ c, meId, onChanged, compact = false, board }) {
           <p className="text-sm text-white leading-snug">
             {c.kind === "team"
               ? t("chal.teamTitle", { name: otherNames, target: formatAmount(c.target || 0, ex?.unit, locale) })
-              : others.length > 1 ? t("chal.groupTitle", { name: otherNames }) : t("chal.duelTitle", { name: otherNames })}
+              : t(others.length > 1 ? "chal.groupTitle" : "chal.duelTitle", { name: otherNames, q: duelQuestion(t, ex) })}
           </p>
           <p className="text-[10px] uppercase tracking-widest text-ink-3 mt-1 flex items-center gap-1.5 flex-wrap">
             {ex && <><ExerciseIcon icon={ex.icon} size={11} /> {exerciseLabel(ex)} · </>}

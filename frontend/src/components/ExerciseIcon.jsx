@@ -19,11 +19,11 @@ const PushupSvg = ({ size = 24 }) => (
   </Stroke>
 );
 
-// Klimmzug: Stange, Arme im V, Kopf zwischen den Armen.
+// Klimmzug: Stange, Arme im V, Kopf zwischen den Armen. Hände greifen über die Stange (kleine Hubbel, Dean 2026-12-01).
 const PullupSvg = ({ size = 24 }) => (
   <Stroke size={size}>
     <line x1="3" y1="4" x2="29" y2="4" />
-    <polyline points="9,4 12.5,14 16,15.5 19.5,14 23,4" />
+    <polyline points="8.3,1.9 12.5,14 16,15.5 19.5,14 23.7,1.9" />
     <Head x={16} y={10.2} />
     <line x1="16" y1="15.5" x2="16" y2="22" />
     <polyline points="16,22 13,29" />
@@ -195,7 +195,7 @@ const PushDaySvg = ({ size = 24 }) => (
     <line x1="4" y1="5" x2="28" y2="5" />
     <rect x="2" y="2" width="3.2" height="6" rx="1" fill="currentColor" />
     <rect x="26.8" y="2" width="3.2" height="6" rx="1" fill="currentColor" />
-    <polyline points="10,5 11,12 16,14.5 21,12 22,5" />
+    <polyline points="9.7,2.8 11,12 16,14.5 21,12 22.3,2.8" />
     <Head x={16} y={10.6} />
     <line x1="16" y1="14.5" x2="16" y2="21.5" />
     <polyline points="16,21.5 12.5,29" />
