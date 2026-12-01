@@ -601,7 +601,7 @@ export default function UserCard({ entry, isMe, flash, canBoost, onBoost, onCanc
                       {updated_at ? `${t("card.lastSync")} · ${new Date(updated_at).toLocaleString(locale, { dateStyle: "short", timeStyle: "short" })}` : isMe ? `${t("card.lastSync")} · ${t("card.noEntries")}` : ""}
                     </p>
                     {!isMe && (
-                      <div className="flex items-center gap-1 shrink-0 -my-1" data-testid={`card-actions-${entry.user_id}`}>
+                      <div className="flex items-center gap-2 shrink-0 -my-1 -mr-1.5" data-testid={`card-actions-${entry.user_id}`}>
                         {onSendEmoji && <EmojiSender name={name} onSend={onSendEmoji} disabled={!!entry.starts_on} />}
                         {onChallenge && exercises.length > 0 && !entry.all_paused && !entry.starts_on && entry.accepts_challenges !== false && <ChallengeButton name={name} onClick={onChallenge} state={challengeState} />}
                       </div>

@@ -8,7 +8,7 @@ export const EMOJIS = ["😂", "😢", "🔥", "😎", "💪", "👏"];
 // Sprechblase wie das bisherige Symbol (mit Textstrichen), nur der Zipfel unten zeigt leicht nach links
 export function BubbleIcon({ size = 18, filled = false }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 256 256" fill="none" stroke="currentColor" strokeWidth="16"
+    <svg width={size} height={size} viewBox="0 0 256 256" fill="none" stroke="currentColor" strokeWidth="20"
       strokeLinejoin="round" strokeLinecap="round" aria-hidden>
       <path d="M40,48H216a8,8,0,0,1,8,8V184a8,8,0,0,1-8,8H142L94,226l8-34H40a8,8,0,0,1-8-8V56A8,8,0,0,1,40,48Z"
         fill={filled ? "currentColor" : "none"} fillOpacity={filled ? 0.18 : 0} />
@@ -21,7 +21,7 @@ export function BubbleIcon({ size = 18, filled = false }) {
 // Versus-Logo (Dean 2026-12-01): schräges „VS“, V etwas höher, S etwas tiefer. Farbe zeigt den Zustand:
 // none = keine Herausforderung (beide dunkelgrau), open = offene Einladung (weiß + neongelb),
 // active = laufendes Duell (beide neongelb).
-const VS_COLORS = { none: ["#5a5a5a", "#5a5a5a"], open: ["#ffffff", "#CCFF00"], active: ["#CCFF00", "#CCFF00"] };
+const VS_COLORS = { none: ["#707070", "#707070"], open: ["#ffffff", "#CCFF00"], active: ["#CCFF00", "#CCFF00"] };
 export function VsIcon({ size = 18, state = "open", className = "" }) {
   const [cv, cs] = VS_COLORS[state] || VS_COLORS.open;
   return (
@@ -68,9 +68,9 @@ export function EmojiSender({ name, onSend, disabled }) {
         aria-label={t("emoji.send", { name })}
         title={t("emoji.send", { name })}
         data-testid="emoji-open"
-        className={`${SMALL_BTN} ${open ? "text-[#CCFF00]" : "text-ink-3 hover:text-white"}`}
+        className={`${SMALL_BTN} ${open ? "text-[#CCFF00]" : "text-[#707070] hover:text-white"}`}
       >
-        <BubbleIcon size={18} filled={open} />
+        <BubbleIcon size={24} filled={open} />
       </button>
       <AnimatePresence>
         {open && (
