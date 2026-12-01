@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { api } from "../lib/api";
 import { useI18n } from "../i18n";
 import ExerciseIcon from "./ExerciseIcon";
-import { ADVENT_LAYOUT, ADVENT_ARCH, ADVENT_ICONS, doorLook, quickSteps, formatAdvent } from "../lib/advent";
+import { ADVENT_LAYOUT, ADVENT_ARCH, ADVENT_ICONS, doorLook, formatAdvent } from "../lib/advent";
 
 const FACE = {
   red: "linear-gradient(160deg, #a8262f, #7a161d)",
@@ -83,14 +83,31 @@ function Door({ n, state, isToday, opened, onOpen }) {
 function DoorDetail({ state, onClose, onChange }) {
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
-  const [custom, setCustom] = useState({});
+  // Eingabe wie beim Fortschritt (Dean 2026-12-01): − Zahl +, dann Speichern; so lässt sich auch verringern
+  const [draft, setDraft] = useState({});
+  useEffect(() => { setDraft({}); }, [state.day]);
+  const valOf = (i) => (draft[i] ?? state.parts[i].value);
+  const stepOf = (unit) => (unit === "km" || unit === "min" ? 0.5 : unit === "m" ? 50 : 5);
+  const save = async (i) => {
+    const v = Math.max(0, Number(valOf(i)) || 0);
+    if (busy) return;
+    setBusy(true);
+    try {
+      const { data } = await api.post(`/advent/${state.day}/set`, { part: i, value: v });
+      onChange(data, !!state.parts[i].exercise_key);
+      setDraft((d) => { const n = { ...d }; delete n[i]; return n; });
+    } catch (e) {
+      toast.error(e.response?.data?.detail || t("common.error"), { duration: 2500 });
+    } finally {
+      setBusy(false);
+    }
+  };
   const add = async (i, amount) => {
     if (!(amount > 0) || busy) return;
     setBusy(true);
     try {
       const { data } = await api.post(`/advent/${state.day}/add`, { part: i, amount });
       onChange(data, !!state.parts[i].exercise_key);
-      setCustom((c) => ({ ...c, [i]: "" }));
     } catch (e) {
       toast.error(e.response?.data?.detail || t("common.error"), { duration: 2500 });
     } finally {
@@ -139,12 +156,16 @@ function DoorDetail({ state, onClose, onChange }) {
                   !reached && <button type="button" disabled={busy} onClick={() => add(i, 1)} className="mt-2 border border-[#333] px-3 py-1.5 text-xs uppercase tracking-widest hover:border-[#CCFF00] hover:text-[#CCFF00]" data-testid={`advent-did-${i}`}>{t("advent.didIt")}</button>
                 ) : (
                   <div className="mt-2 flex items-center gap-1.5">
-                    {quickSteps(p.unit).map((q) => (
-                      <button key={q} type="button" disabled={busy} onClick={() => add(i, q)} className="border border-[#333] px-2.5 py-1.5 text-xs tabular-nums hover:border-[#CCFF00] hover:text-[#CCFF00]" data-testid={`advent-add-${i}-${q}`}>+{formatAdvent(q, p.unit === "min" ? "min" : "")}</button>
-                    ))}
-                    <input type="number" inputMode="decimal" min="0" value={custom[i] ?? ""} onChange={(e) => setCustom((c) => ({ ...c, [i]: e.target.value }))}
-                      placeholder={p.unit === "min" ? "min" : p.unit || "#"} className="w-14 min-w-0 flex-1 bg-[#0A0A0A] border border-[#333] px-2 py-1.5 text-xs text-white" data-testid={`advent-input-${i}`} />
-                    <button type="button" disabled={busy || !(Number(custom[i]) > 0)} onClick={() => add(i, Number(custom[i]))} className="border border-[#CCFF00] text-[#CCFF00] px-2.5 py-1.5 text-[11px] uppercase tracking-widest disabled:opacity-40">{t("advent.add")}</button>
+                    <button type="button" disabled={busy} onClick={() => setDraft((d) => ({ ...d, [i]: Math.max(0, +(valOf(i) - stepOf(p.unit)).toFixed(2)) }))}
+                      aria-label="−" className="w-9 h-9 border border-[#333] flex items-center justify-center text-lg hover:border-[#CCFF00] hover:text-[#CCFF00]" data-testid={`advent-minus-${i}`}>−</button>
+                    <input type="number" inputMode="decimal" min="0" step={stepOf(p.unit)} value={valOf(i)}
+                      onChange={(e) => setDraft((d) => ({ ...d, [i]: e.target.value === "" ? "" : Number(e.target.value) }))}
+                      onKeyDown={(e) => e.key === "Enter" && save(i)}
+                      className="w-0 flex-1 h-9 bg-[#0A0A0A] border border-[#333] px-2 text-center font-anton text-lg text-white tabular-nums" data-testid={`advent-input-${i}`} />
+                    <button type="button" disabled={busy} onClick={() => setDraft((d) => ({ ...d, [i]: +((Number(valOf(i)) || 0) + stepOf(p.unit)).toFixed(2) }))}
+                      aria-label="+" className="w-9 h-9 border border-[#333] flex items-center justify-center text-lg hover:border-[#CCFF00] hover:text-[#CCFF00]" data-testid={`advent-plus-${i}`}>+</button>
+                    <button type="button" disabled={busy || draft[i] === undefined || Number(draft[i]) === p.value} onClick={() => save(i)}
+                      className="h-9 border border-[#CCFF00] text-[#CCFF00] px-3 text-[11px] uppercase tracking-widest disabled:opacity-30" data-testid={`advent-save-${i}`}>{t("advent.save")}</button>
                   </div>
                 )
               )}

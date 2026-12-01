@@ -298,7 +298,7 @@ from usage import (  # noqa: F401
     run_weekly_report,
 )
 from transcribe import transcribe, voice_server_status  # noqa: F401
-from advent import ADVENT_TASKS, _advent_today, advent_add, advent_done, get_advent  # noqa: F401
+from advent import ADVENT_TASKS, _advent_today, advent_add, advent_done, advent_set, get_advent  # noqa: F401
 
 @app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
 async def site_root():

@@ -1,7 +1,6 @@
 // Deutsch. Erzeugt aus einer gemeinsamen Liste; Schlüssel in allen Sprachen gleich.
 // Fachbegriffe wie Streak, Boost, Rank, Crew bleiben bewusst englisch.
 const t = {
-  "advent.add": "Eintragen",
   "advent.button": "Adventskalender",
   "advent.catchUp": "nachholen",
   "advent.counts": "Zählt auch für deine Karte",
@@ -35,6 +34,7 @@ const t = {
   "advent.notYet": "Erst das Ziel schaffen",
   "advent.onlyHere": "Zählt nur im Kalender",
   "advent.progress": "{n} von 24 geschafft",
+  "advent.save": "Speichern",
   "advent.title": "Fitness-Adventskalender",
   "advent.today": "heute",
   "advent.todayDone": "Heutiges Türchen geschafft ✓",

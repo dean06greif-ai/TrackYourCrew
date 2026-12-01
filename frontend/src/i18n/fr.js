@@ -1,7 +1,6 @@
 // Französisch. Erzeugt aus einer gemeinsamen Liste; Schlüssel in allen Sprachen gleich.
 // Fachbegriffe wie Streak, Boost, Rank, Crew bleiben bewusst englisch.
 const t = {
-  "advent.add": "Ajouter",
   "advent.button": "Calendrier de l'Avent",
   "advent.catchUp": "rattraper",
   "advent.counts": "Compte aussi pour ta carte",
@@ -35,6 +34,7 @@ const t = {
   "advent.notYet": "Atteins l'objectif pour valider",
   "advent.onlyHere": "Compte seulement dans le calendrier",
   "advent.progress": "{n} sur 24 faits",
+  "advent.save": "Enregistrer",
   "advent.title": "Calendrier de l'Avent fitness",
   "advent.today": "aujourd'hui",
   "advent.todayDone": "Case du jour faite ✓",

@@ -1,7 +1,6 @@
 // Spanisch. Erzeugt aus einer gemeinsamen Liste; Schlüssel in allen Sprachen gleich.
 // Fachbegriffe wie Streak, Boost, Rank, Crew bleiben bewusst englisch.
 const t = {
-  "advent.add": "Añadir",
   "advent.button": "Calendario de Adviento",
   "advent.catchUp": "recuperar",
   "advent.counts": "También cuenta para tu tarjeta",
@@ -35,6 +34,7 @@ const t = {
   "advent.notYet": "Alcanza la meta para completar",
   "advent.onlyHere": "Solo cuenta en el calendario",
   "advent.progress": "{n} de 24 hechos",
+  "advent.save": "Guardar",
   "advent.title": "Calendario de Adviento fitness",
   "advent.today": "hoy",
   "advent.todayDone": "Puerta de hoy hecha ✓",

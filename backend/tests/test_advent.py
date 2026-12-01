@@ -74,3 +74,23 @@ def test_alte_uebung_ohne_icon_wird_am_namen_erkannt(client, make_user, monkeypa
     _today(monkeypatch, date(2026, 12, 1))
     door = client.get("/api/advent", headers=u["headers"]).json()["days"][0]
     assert door["parts"][0]["exercise_key"] is not None
+
+
+def test_wert_setzen_auch_verringern(client, make_user, monkeypatch):
+    u = make_user("Advent7", handle="ADV07")
+    _today(monkeypatch, date(2026, 12, 1))
+    client.post("/api/advent/1/add", json={"part": 0, "amount": 50}, headers=u["headers"])
+    r = client.post("/api/advent/1/set", json={"part": 0, "value": 25}, headers=u["headers"])
+    assert r.status_code == 200 and r.json()["parts"][0]["value"] == 25
+    # auch auf der Karte (Tageswert der Übung) korrigiert
+    board = client.get("/api/board", headers=u["headers"]).json()
+    me = next(x for x in board["users"] if x["user_id"] == u["user_id"])
+    assert me["values"]["ex2"] == 25
+
+
+def test_wert_setzen_nur_im_tuerchen(client, make_user, monkeypatch):
+    u = make_user("Advent8", handle="ADV08")
+    _today(monkeypatch, date(2026, 12, 7))  # Burpees: keine passende Übung
+    client.post("/api/advent/7/add", json={"part": 0, "amount": 30}, headers=u["headers"])
+    r = client.post("/api/advent/7/set", json={"part": 0, "value": 12}, headers=u["headers"])
+    assert r.json()["parts"][0]["value"] == 12

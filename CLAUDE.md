@@ -155,7 +155,7 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
   (Anordnung/Farben wie in den Advent-Videos, `lib/advent.js`), Backend `backend/advent.py` (`ADVENT_TASKS`, `db.advent`).
   Türchen von heute und früher gehen auf; Stand = Tageswerte der passenden Übung (gleiches Icon) + Einträge im Türchen;
   „Eintragen“ schreibt bei passender Übung einen normalen Eintrag (zählt für die Karte), sonst nur im Türchen; Abhaken erst ab Ziel.
-  Verpasst = doppelte Menge, zählt nur Eintrag im Türchen. Videos: `promo/advent/make_day.py` (Anleitung docs/ADVENT-CHALLENGE.md).
+  Verpasst = doppelte Menge, zählt nur Eintrag im Türchen. Eingabe wie beim Fortschritt (− Zahl + Speichern, `POST /advent/{day}/set`, setzt den Stand, auch nach unten). Videos: `promo/advent/make_day.py` (Anleitung docs/ADVENT-CHALLENGE.md).
 - **Rückgängig (2026-11-29):** Meldung nach Spracheintrag hat „Rückgängig“ (`undoVoiceRef` im Dashboard).
 
 ## Aufbau

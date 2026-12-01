@@ -234,6 +234,56 @@ async def advent_add(day: int, payload: AdventAdd, user: User = Depends(get_curr
     return await _door_state(user.user_id, g, doc, day, door, today.year)
 
 
+class AdventSet(BaseModel):
+    part: int = 0
+    value: float
+
+
+@api_router.post("/advent/{day}/set")
+async def advent_set(day: int, payload: AdventSet, user: User = Depends(get_current_user)):
+    """Stand im Türchen direkt setzen (auch verringern, z. B. nach einem Tippfehler, Dean 2026-12-01).
+    Heute + passende Übung: der Tageswert der Übung wird so gesetzt, dass der Stand stimmt; sonst nur im Türchen."""
+    from board import update_progress
+    from core import ProgressUpdate
+    today, door = await _ctx(user)
+    if not door or day not in ADVENT_TASKS or day > door:
+        raise HTTPException(status_code=400, detail="Dieses Türchen ist noch zu")
+    if not (0 <= payload.part < len(ADVENT_TASKS[day])) or not (0 <= payload.value <= 100000):
+        raise HTTPException(status_code=400, detail="Ungültiger Wert")
+    g = await _load_goals(user.user_id)
+    doc = await _advent_doc(user.user_id, today.year)
+    state = await _door_state(user.user_id, g, doc, day, door, today.year)
+    if state["done"]:
+        raise HTTPException(status_code=400, detail="Schon abgehakt")
+    part = ADVENT_TASKS[day][payload.part]
+    want = min(1.0, payload.value) if part["unit"] == "x" else payload.value
+    extra = float(((doc.get("extra") or {}).get(str(day)) or {}).get(str(payload.part), 0))
+    key = state["parts"][payload.part]["exercise_key"]
+    wrote = False
+    if key and day == door and day <= 24:
+        start_monday = _week_monday(g, 1)
+        week = (today - timedelta(days=today.weekday()) - start_monday).days // 7 + 1
+        entry = await db.progress_entries.find_one({"user_id": user.user_id, "week_number": week}, {"_id": 0}) or {}
+        days = {k: dict(v) for k, v in (entry.get("days") or {}).items()}
+        if not (entry.get("values") and not days):
+            ex = next(e for e in g["exercises"] if e["key"] == key)
+            per = _convert(1, ex.get("unit", ""), part["unit"]) or 1
+            # andere passende Übungen zählen auch mit: nur den Rest auf diese Übung legen
+            others = state["parts"][payload.part]["value"] - extra - (
+                (_convert(float(days.get(str(today.weekday()), {}).get(key, 0) or 0), ex.get("unit", ""), part["unit"]) or 0))
+            mine = max(0.0, want - extra - others)
+            day_vals = days.setdefault(str(today.weekday()), {})
+            day_vals[key] = (1 if mine > 0 else 0) if part["unit"] == "x" else round(mine / per, 2)
+            await update_progress(ProgressUpdate(week_number=week, days=days), user)
+            wrote = True
+    if not wrote:
+        await db.advent.update_one({"user_id": user.user_id, "year": today.year},
+                                   {"$set": {f"extra.{day}.{payload.part}": round(want, 2)},
+                                    "$setOnInsert": {"user_id": user.user_id, "year": today.year}}, upsert=True)
+    doc = await _advent_doc(user.user_id, today.year)
+    return await _door_state(user.user_id, g, doc, day, door, today.year)
+
+
 @api_router.post("/advent/{day}/done")
 async def advent_done(day: int, user: User = Depends(get_current_user)):
     today, door = await _ctx(user)

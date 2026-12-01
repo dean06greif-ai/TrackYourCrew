@@ -1,7 +1,6 @@
 // Englisch (Standard, Fallback). Erzeugt aus einer gemeinsamen Liste; Schlüssel in allen Sprachen gleich.
 // Fachbegriffe wie Streak, Boost, Rank, Crew bleiben bewusst englisch.
 const t = {
-  "advent.add": "Add",
   "advent.button": "Advent calendar",
   "advent.catchUp": "catch up",
   "advent.counts": "Counts for your card too",
@@ -35,6 +34,7 @@ const t = {
   "advent.notYet": "Reach the goal to finish",
   "advent.onlyHere": "Only counts in the calendar",
   "advent.progress": "{n} of 24 done",
+  "advent.save": "Save",
   "advent.title": "Fitness Advent Calendar",
   "advent.today": "today",
   "advent.todayDone": "Today's door is done ✓",
