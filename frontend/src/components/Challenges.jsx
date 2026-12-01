@@ -103,7 +103,8 @@ export function ChallengeRow({ c, meId, onChanged, compact = false, board }) {
           <p className="text-sm text-white leading-snug">
             {c.kind === "team"
               ? t("chal.teamTitle", { name: otherNames, target: formatAmount(c.target || 0, ex?.unit, locale) })
-              : t(others.length > 1 ? "chal.groupTitle" : "chal.duelTitle", { name: otherNames, q: duelQuestion(t, ex) })}
+              // Frage nur als Ganzes umbrechen (Dean 2026-12-01): passt sie nicht mehr in die Zeile, kommt sie komplett darunter
+              : <>{t(others.length > 1 ? "chal.groupTitle" : "chal.duelTitle", { name: otherNames })} <span className="inline-block">{duelQuestion(t, ex)}</span></>}
           </p>
           <p className="text-[10px] uppercase tracking-widest text-ink-3 mt-1 flex items-center gap-1.5 flex-wrap">
             {ex && <><ExerciseIcon icon={ex.icon} size={11} /> {exerciseLabel(ex)} · </>}
