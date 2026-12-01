@@ -6,11 +6,11 @@ als Aktivität. Videos auf Englisch, Posting jeden Tag um 0:00 Uhr.
 
 Wochentage 2026: 1. Dez. = Dienstag. Wochenenden: 5./6., 12./13., 19./20. Dezember. 24. = Donnerstag (Finale).
 
-| Tag | Wochentag | Aufgabe (Video-Text) | In der App | Türchen-Form |
+| Tag | Wochentag | Aufgabe (Video-Text) | In der App | Eigenes im Video (Öffnen, Licht, Funken) |
 |---|---|---|---|---|
-| 1 | Di | 30 push-ups | Übung Push-ups | klassisches Holztürchen |
-| 2 | Mi | 50 squats | Übung Squats | runder Weihnachtsball |
-| 3 | Do | 1:30 min plank | Übung Plank | Geschenk mit Schleife |
+| 1 | Di | 30 push-ups | Übung Push-ups | schwingt nach links, Gold-Licht, Sterne |
+| 2 | Mi | 10 pull-ups (too hard? slow negatives) | Übung Pull-ups | klappt nach oben, Eis-Licht, Schnee |
+| 3 | Do | 50 squats | Übung Squats | schwingt nach rechts, Rosa-Licht, Konfetti |
 | 4 | Fr | 40 sit-ups | Übung Sit-ups | Lebkuchenhaus-Fenster |
 | 5 | Sa | 5 km run | Übung Running | Stern |
 | 6 | So | Go to the gym | Aktivität Gym | Nikolausstiefel |
@@ -18,7 +18,7 @@ Wochentage 2026: 1. Dez. = Dienstag. Wochenenden: 5./6., 12./13., 19./20. Dezemb
 | 8 | Di | 40 lunges | Übung Lunges | Zuckerstange |
 | 9 | Mi | 2:30 min plank | Übung Plank | Glocke |
 | 10 | Do | 50 push-ups | Übung Push-ups | Tannenbaum |
-| 11 | Fr | 10 pull-ups | Übung Pull-ups | Kerze |
+| 11 | Fr | 1:30 min plank | Übung Plank | Kerze |
 | 12 | Sa | 20 km bike ride | Übung Cycling | Schlitten |
 | 13 | So | Swim 500 m | Aktivität Swimming | Eiswürfel / Iglu |
 | 14 | Mo | 75 squats | Übung Squats | Mütze |

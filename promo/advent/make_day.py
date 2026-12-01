@@ -22,10 +22,27 @@ ROOT = Path(__file__).parent
 # Tag -> Zahl, Wort, Zeile darunter, Icon (Website), Öffnen (wie die Tür aufgeht), Funken (was herauskommt).
 # Zahl leer = kein Hochzählen. Öffnen: swing-left, swing-right, flip-up, flip-down, double (nur 24).
 DAYS = {
-    1: dict(num="30", word="PUSH-UPS", line="Split them up if you need to.", icon="pushup", open="swing-left", flair="stars"),
-    2: dict(num="50", word="SQUATS", line="Slow down, go deep.", icon="squat", open="flip-up", flair="snow"),
-    24: dict(num="", word="FINALE", line="100 push-ups · 100 sit-ups · 10 km run", icon="fullbody", open="double", flair="confetti"),
+    # Jeder Tag bringt etwas Eigenes mit (Dean 2026-12-01): Art des Öffnens, Funken, Lichtfarbe, Figur
+    1: dict(num="30", word="PUSH-UPS", line="Split them up if you need to.", icon="pushup", open="swing-left", flair="stars", light="warm"),
+    2: dict(num="10", word="PULL-UPS", line="Too hard? Do slow negatives.", icon="pullup", open="flip-up", flair="snow", light="ice"),
+    3: dict(num="50", word="SQUATS", line="Slow down, go deep.", icon="squat", open="swing-right", flair="confetti", light="candy"),
+    24: dict(num="", word="FINALE", line="100 push-ups · 100 sit-ups · 10 km run", icon="fullbody", open="double", flair="confetti", light="warm"),
 }
+
+# Icon je Tag für schon geöffnete Türchen im Kalender (Plan: docs/ADVENT-CHALLENGE.md)
+PLAN_ICONS = {1: "pushup", 2: "pullup", 3: "squat", 4: "situp", 5: "run", 6: "gym", 7: "jump", 8: "lower", 9: "plank",
+              10: "pushup", 11: "plank", 12: "bike", 13: "swim", 14: "squat", 15: "jump", 16: "situp", 17: "pushup",
+              18: "situp", 19: "run", 20: "pushday", 21: "jump", 22: "plank", 23: "squat", 24: "fullbody"}
+# Lichtfarbe im Türchen und beim Übergang: (innen, Übergang)
+LIGHTS = {
+    "warm": ("radial-gradient(circle at 50% 55%, #fff9d6 0, #ffd36b 22%, #ff8a00 55%, #4a1d00 100%)",
+             "radial-gradient(circle at 50% 46%, #fffdf2 0, #ffe7a3 35%, #ffb347 75%, #ff8a1f 100%)"),
+    "ice": ("radial-gradient(circle at 50% 55%, #ffffff 0, #dcf2ff 24%, #7cc4ff 58%, #0d2a4a 100%)",
+            "radial-gradient(circle at 50% 46%, #ffffff 0, #e6f6ff 40%, #a3d6ff 80%, #5aa9f0 100%)"),
+    "candy": ("radial-gradient(circle at 50% 55%, #fff6fb 0, #ffc6df 24%, #ff5c8a 58%, #4a0b22 100%)",
+              "radial-gradient(circle at 50% 46%, #fffafd 0, #ffd9ea 40%, #ff9dbd 80%, #ff6a93 100%)"),
+}
+CHECK = """<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>"""
 
 W, H = 1080, 1920
 # Kalender (Dean 2026-12-01): Türchen unterschiedlich groß, je schwerer die Aufgabe, desto größer.
@@ -77,6 +94,12 @@ def icon_svg(icon: str, ids: bool) -> str:
         svg = svg.replace('<circle cx="26.5"', '<g id="task-body"><circle cx="26.5"', 1)
         svg = svg.replace('3.5,21"></polyline>', '3.5,21"></polyline></g>', 1)
         svg = svg.replace('<line x1="21.5"', '<line id="task-arm" x1="21.5"', 1)
+    if ids and icon == "pullup":
+        svg = svg.replace('<polyline points="8.3,1.9', '<polyline id="pu-arms" points="8.3,1.9', 1)
+        svg = svg.replace('<circle cx="16" cy="10.2"', '<circle id="pu-head" cx="16" cy="10.2"', 1)
+        svg = svg.replace('<line x1="16" y1="15.5"', '<line id="pu-torso" x1="16" y1="15.5"', 1)
+        svg = svg.replace('<polyline points="16,22 13,29">', '<polyline id="pu-leg1" points="16,22 13,29">', 1)
+        svg = svg.replace('<polyline points="16,22 19,29">', '<polyline id="pu-leg2" points="16,22 19,29">', 1)
     return svg
 
 
@@ -181,6 +204,11 @@ def cal_scene(day: int, cfg: dict) -> str:
         col, pat = door_look(n)
         arch = " arch" if n in ARCH else ""
         pos = f"left:{x}px;top:{y}px;width:{w}px;height:{h}px"
+        if n < day:
+            # schon geöffnet: Inneres mit dem Icon der Übung und Haken (Dean 2026-12-01)
+            cells.append(f'<div class="cell opened{arch}" id="cal-c{n}" style="{pos}"><i class="ico" style="width:{int(min(w, h) * 0.5)}px;height:{int(min(w, h) * 0.5)}px">'
+                         f'{icon_svg(PLAN_ICONS[n], ids=False)}</i><b class="tick">{CHECK}</b><span class="onum" data-layout-ignore>{n}</span></div>')
+            continue
         if n != day:
             cells.append(f'<div class="cell face c-{col} p-{pat}{arch}" id="cal-c{n}" style="{pos}">{front_html(n, w, h)}</div>')
             continue
@@ -253,7 +281,12 @@ def cal_scene(day: int, cfg: dict) -> str:
     .face span {{ position: relative; z-index: 2; font-family: 'Anton'; line-height: 1; color: #fff3dc; text-shadow: 0 3px 0 rgba(0,0,0,.28); }}
     .c-cream span {{ color: #9b1c24; text-shadow: 0 2px 0 rgba(255,255,255,.5); }}
     .cell.today {{ perspective: 800px; }}
-    .inside {{ position: absolute; inset: 0; overflow: hidden; border-radius: 10px; background: radial-gradient(circle at 50% 55%, #fff9d6 0, #ffd36b 22%, #ff8a00 55%, #4a1d00 100%); }}
+    .inside {{ position: absolute; inset: 0; overflow: hidden; border-radius: 10px; background: {LIGHTS[cfg.get("light", "warm")][0]}; }}
+    .opened {{ border-radius: 10px; border: 2px solid rgba(214,174,86,.45); background: radial-gradient(circle at 50% 42%, #3d2614 0, #1b100a 70%);
+      box-shadow: inset 0 8px 18px rgba(0,0,0,.75); display: flex; align-items: center; justify-content: center; overflow: hidden; }}
+    .opened .ico {{ display: block; color: rgba(255,243,220,.78); }}
+    .opened .tick {{ position: absolute; right: 6px; top: 6px; width: 20px; height: 20px; color: {LIME}; filter: drop-shadow(0 0 4px rgba(204,255,0,.7)); }}
+    .opened .onum {{ position: absolute; left: 8px; top: 5px; font: 400 18px 'Anton'; color: rgba(255,243,220,.45); }}
     .inside.arch {{ border-radius: 50% 50% 10px 10px / 46px 46px 10px 10px; }}
     .rays {{ position: absolute; left: 50%; top: 55%; width: 520px; height: 520px; margin: -260px 0 0 -260px;
       background: repeating-conic-gradient(rgba(255,255,255,.55) 0 8deg, transparent 8deg 22deg); border-radius: 50%; opacity: 0; }}
@@ -271,7 +304,7 @@ def cal_scene(day: int, cfg: dict) -> str:
     #cal-shine i {{ position: absolute; top: -50%; left: -70%; width: 30%; height: 200%; transform: rotate(20deg);
       background: linear-gradient(90deg, transparent, rgba(255,255,255,.10), transparent); display: block; }}
     #cal-big {{ position: absolute; opacity: 0; }}
-    #cal-flash {{ position: absolute; inset: 0; background: radial-gradient(circle at 50% 46%, #fffdf2 0, #ffe7a3 35%, #ffb347 75%, #ff8a1f 100%); opacity: 0; }}
+    #cal-flash {{ position: absolute; inset: 0; background: {LIGHTS[cfg.get("light", "warm")][1]}; opacity: 0; }}
   </style>
   <div id="root" data-composition-id="cal" data-width="{W}" data-height="{H}">
     <div id="cal-egg" data-layout-allow-overflow data-layout-allow-safe-zone><div id="cal-grid" data-layout-allow-overflow data-layout-allow-safe-zone>
@@ -328,6 +361,15 @@ def task_scene(day: int, cfg: dict) -> str:
         # Körper dreht sich um die Fußspitzen (3.5|21), die Hand bleibt am Boden, die Schulter geht mit
         fig = """tl.fromTo("#task-body", { rotation: 0 }, { rotation: 12, svgOrigin: "3.5 21", duration: 0.32, yoyo: true, repeat: 7, ease: "sine.inOut" }, 0.9);
     tl.fromTo("#task-arm", { attr: { x1: 21.5, y1: 14.6 } }, { attr: { x1: 22.4, y1: 18.5 }, duration: 0.32, yoyo: true, repeat: 7, ease: "sine.inOut" }, 0.9);"""
+    elif icon == "pullup":
+        # Klimmzug: Hände bleiben an der Stange, Ellbogen beugen sich, Körper zieht hoch
+        up = "0.32, yoyo: true, repeat: 7, ease: \"sine.inOut\""
+        fig = "\n    ".join([
+            f'tl.fromTo("#pu-arms", {{ attr: {{ points: "8.3,1.9 12.5,14 16,15.5 19.5,14 23.7,1.9" }} }}, {{ attr: {{ points: "8.3,1.9 10.6,9.4 16,11.5 21.4,9.4 23.7,1.9" }}, duration: {up} }}, 0.9);',
+            f'tl.fromTo("#pu-head", {{ attr: {{ cy: 10.2 }} }}, {{ attr: {{ cy: 6.4 }}, duration: {up} }}, 0.9);',
+            f'tl.fromTo("#pu-torso", {{ attr: {{ y1: 15.5, y2: 22 }} }}, {{ attr: {{ y1: 11.5, y2: 18 }}, duration: {up} }}, 0.9);',
+            f'tl.fromTo("#pu-leg1", {{ attr: {{ points: "16,22 13,29" }} }}, {{ attr: {{ points: "16,18 13,25" }}, duration: {up} }}, 0.9);',
+            f'tl.fromTo("#pu-leg2", {{ attr: {{ points: "16,22 19,29" }} }}, {{ attr: {{ points: "16,18 19,25" }}, duration: {up} }}, 0.9);'])
     else:
         fig = """tl.fromTo("#task-fig-in", { y: 0, scaleY: 1 }, { y: 10, scaleY: 0.94, transformOrigin: "50% 100%", duration: 0.32, yoyo: true, repeat: 7, ease: "sine.inOut" }, 0.9);"""
     baubles = ""
@@ -339,7 +381,7 @@ def task_scene(day: int, cfg: dict) -> str:
     {FONTS}
     #root {{ position: absolute; inset: 0; color: #fff; font-family: 'Manrope'; }}
     #task-bg {{ position: absolute; inset: 0; background: radial-gradient(circle at 50% 46%, rgba(204,255,0,.20) 0, rgba(204,255,0,0) 52%); }}
-    #task-flash {{ position: absolute; inset: 0; background: radial-gradient(circle at 50% 46%, #fffdf2 0, #ffe7a3 35%, #ffb347 75%, #ff8a1f 100%); }}
+    #task-flash {{ position: absolute; inset: 0; background: {LIGHTS[cfg.get("light", "warm")][1]}; }}
     .t-center {{ position: absolute; left: 0; right: 0; text-align: center; }}
     #task-kicker {{ top: 330px; display: flex; align-items: center; justify-content: center; gap: 14px; font: 700 28px 'Manrope'; letter-spacing: .42em; color: {LIME}; text-transform: uppercase; }}
     #task-kicker i {{ display: block; width: 22px; height: 22px; color: {GOLD}; }}
