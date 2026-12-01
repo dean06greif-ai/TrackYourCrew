@@ -1,26 +1,60 @@
 // Schwebendes Geschenk rechts unter der Kopfzeile (Dean 2026-12-01): öffnet den Adventskalender.
-// Wippt leicht; der Punkt zeigt, dass das heutige Türchen noch nicht abgehakt ist.
+// Ohne Kreis drumherum, rotes Weihnachtsgeschenk mit Goldschleife und Neon-Funkeln (Stil der Website).
+// Der Punkt zeigt, dass das heutige Türchen noch nicht abgehakt ist.
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useI18n } from "../i18n";
 import { api } from "../lib/api";
 
-export function GiftArt({ size = 40 }) {
+const Sparkle = ({ x, y, s, delay }) => (
+  <motion.path
+    d={`M${x} ${y - s} Q${x} ${y} ${x + s} ${y} Q${x} ${y} ${x} ${y + s} Q${x} ${y} ${x - s} ${y} Q${x} ${y} ${x} ${y - s} Z`}
+    fill="#CCFF00"
+    animate={{ opacity: [0, 1, 0], scale: [0.4, 1, 0.4] }}
+    style={{ transformOrigin: `${x}px ${y}px` }}
+    transition={{ duration: 1.8, repeat: Infinity, delay, ease: "easeInOut" }}
+  />
+);
+
+export function GiftArt({ size = 56, sparkles = true }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" style={{ overflow: "visible" }}>
       <defs>
-        <linearGradient id="gift-box" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#6c5bc4" /><stop offset="1" stopColor="#2f2763" /></linearGradient>
-        <linearGradient id="gift-lid" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#8473d8" /><stop offset="1" stopColor="#3d3380" /></linearGradient>
-        <linearGradient id="gift-rib" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffb347" /><stop offset=".5" stopColor="#ff6a2b" /><stop offset="1" stopColor="#b8221b" /></linearGradient>
+        <linearGradient id="ag-box" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#c41f2c" /><stop offset=".55" stopColor="#e0303a" /><stop offset="1" stopColor="#8e1520" />
+        </linearGradient>
+        <linearGradient id="ag-lid" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ff5a64" /><stop offset="1" stopColor="#b81d28" />
+        </linearGradient>
+        <linearGradient id="ag-gold" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#fff2b8" /><stop offset=".45" stopColor="#f5c451" /><stop offset="1" stopColor="#a8781f" />
+        </linearGradient>
+        <linearGradient id="ag-gold-v" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#b8862a" /><stop offset=".5" stopColor="#ffe08a" /><stop offset="1" stopColor="#b8862a" />
+        </linearGradient>
+        <radialGradient id="ag-shadow" cx=".5" cy=".5" r=".5"><stop offset="0" stopColor="#000" stopOpacity=".55" /><stop offset="1" stopColor="#000" stopOpacity="0" /></radialGradient>
       </defs>
-      <rect x="12" y="29" width="40" height="27" rx="3" fill="url(#gift-box)" />
-      <rect x="9" y="21" width="46" height="11" rx="3" fill="url(#gift-lid)" />
-      <rect x="28.5" y="21" width="7" height="35" fill="url(#gift-rib)" />
-      <rect x="9" y="24.5" width="46" height="4" fill="url(#gift-rib)" opacity=".85" />
-      <path d="M32 21 C26 11 15 11 17 18 C18.5 22 27 22 32 21 Z" fill="url(#gift-rib)" />
-      <path d="M32 21 C38 11 49 11 47 18 C45.5 22 37 22 32 21 Z" fill="url(#gift-rib)" />
-      <circle cx="32" cy="21" r="3.6" fill="#ff8a3a" />
-      <path d="M13 30 h38" stroke="#000" strokeOpacity=".25" strokeWidth="1.5" />
+      <ellipse cx="32" cy="59" rx="20" ry="3.5" fill="url(#ag-shadow)" />
+      {/* Paket */}
+      <rect x="13" y="31" width="38" height="25" rx="2.5" fill="url(#ag-box)" />
+      <rect x="13" y="31" width="38" height="4" fill="#000" opacity=".22" />
+      <rect x="28.5" y="31" width="7" height="25" fill="url(#ag-gold-v)" />
+      {/* Deckel */}
+      <rect x="10" y="23" width="44" height="10" rx="2.5" fill="url(#ag-lid)" />
+      <rect x="12" y="24.3" width="16" height="1.6" rx=".8" fill="#fff" opacity=".35" />
+      <rect x="28" y="23" width="8" height="10" fill="url(#ag-gold-v)" />
+      {/* Schleife */}
+      <path d="M32 23 C27 12 16 11 17.5 18.5 C18.6 23 26 23.5 32 23 Z" fill="url(#ag-gold)" />
+      <path d="M32 23 C37 12 48 11 46.5 18.5 C45.4 23 38 23.5 32 23 Z" fill="url(#ag-gold)" />
+      <path d="M31 22.5 C27.5 16 21.5 14.5 21 18 C21 20.5 26 22 31 22.5 Z" fill="#a8781f" opacity=".55" />
+      <path d="M33 22.5 C36.5 16 42.5 14.5 43 18 C43 20.5 38 22 33 22.5 Z" fill="#a8781f" opacity=".55" />
+      <path d="M30 24 L25.5 31 L28.5 30 L30.5 32.5 Z M34 24 L38.5 31 L35.5 30 L33.5 32.5 Z" fill="url(#ag-gold)" />
+      <circle cx="32" cy="23" r="3.6" fill="url(#ag-gold)" stroke="#a8781f" strokeWidth=".8" />
+      {sparkles && (<>
+        <Sparkle x={8} y={14} s={3.2} delay={0} />
+        <Sparkle x={56} y={10} s={2.6} delay={0.7} />
+        <Sparkle x={57} y={40} s={2.2} delay={1.3} />
+      </>)}
     </svg>
   );
 }
@@ -44,14 +78,15 @@ export default function AdventGift({ onOpen }) {
       aria-label={t("advent.button")}
       title={t("advent.button")}
       data-testid="open-advent"
-      className="fixed right-4 md:right-6 top-[84px] md:top-[92px] z-30 w-14 h-14 rounded-full bg-[#26262b]/90 border border-white/10 shadow-[0_8px_24px_rgba(0,0,0,.55)] flex items-center justify-center"
+      className="fixed right-3 md:right-6 top-[80px] md:top-[88px] z-30 w-16 h-16 flex items-center justify-center drop-shadow-[0_0_14px_rgba(204,255,0,0.18)]"
       initial={{ opacity: 0, scale: 0.6 }}
-      animate={{ opacity: 1, scale: 1, y: [0, -5, 0], rotate: [0, -3, 3, 0] }}
+      animate={{ opacity: 1, scale: 1, y: [0, -5, 0], rotate: [0, -4, 4, 0] }}
       transition={{ opacity: { duration: 0.3 }, scale: { duration: 0.3 }, y: { duration: 2.6, repeat: Infinity, ease: "easeInOut" }, rotate: { duration: 2.6, repeat: Infinity, ease: "easeInOut" } }}
+      whileHover={{ scale: 1.08 }}
       whileTap={{ scale: 0.9 }}
     >
-      <GiftArt size={36} />
-      {dot && <span className="absolute top-1 right-1 w-3 h-3 rounded-full bg-[#CCFF00] border-2 border-[#26262b]" />}
+      <GiftArt size={56} />
+      {dot && <span className="absolute top-[18px] right-[5px] w-2.5 h-2.5 rounded-full bg-[#CCFF00] shadow-[0_0_8px_rgba(204,255,0,0.9)]" />}
     </motion.button>
   );
 }
