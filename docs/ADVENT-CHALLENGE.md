@@ -64,3 +64,5 @@ Kamera fliegt ins Licht, Zahl zählt hoch (Ticks synchron), Abspann „See you t
 Icons: `node tools/export-icons.mjs` (aus `frontend/src/components/ExerciseIcon.jsx`).
 Geräusche: Kenney CC0 + eigene (`python tools/make_rustle.py`). Musik nur in TikTok dazu.
 Beschreibung: 5 Hashtags, z. B. `#adventchallenge #fitnesschallenge #<übung> #adventcalendar #christmasworkout`.
+Unten im Bild je Tag eine eigene Szene (`SCENES` in make_day.py: Tannen, Rentiere, Geschenke, reihum; weitere
+dazu bauen, Stil gleich lassen). Offene Türchen zeigen Icon, Menge (`PLAN_AMOUNT`, mit × bzw. Einheit) und Haken.

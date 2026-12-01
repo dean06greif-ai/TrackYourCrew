@@ -33,6 +33,10 @@ DAYS = {
 PLAN_ICONS = {1: "pushup", 2: "pullup", 3: "squat", 4: "situp", 5: "run", 6: "gym", 7: "jump", 8: "lower", 9: "plank",
               10: "pushup", 11: "plank", 12: "bike", 13: "swim", 14: "squat", 15: "jump", 16: "situp", 17: "pushup",
               18: "situp", 19: "run", 20: "pushday", 21: "jump", 22: "plank", 23: "squat", 24: "fullbody"}
+# Menge je Tag für geöffnete Türchen (mit × bzw. Einheit, damit es nicht wie eine Türchennummer aussieht)
+PLAN_AMOUNT = {1: "×30", 2: "×10", 3: "×50", 4: "×40", 5: "5 km", 6: "", 7: "×20", 8: "×40", 9: "2:30", 10: "×50",
+               11: "1:30", 12: "20 km", 13: "500 m", 14: "×75", 15: "×300", 16: "×60", 17: "×100", 18: "×100",
+               19: "10 km", 20: "", 21: "×30", 22: "4:00", 23: "×100", 24: ""}
 # Lichtfarbe im Türchen und beim Übergang: (innen, Übergang)
 LIGHTS = {
     "warm": ("radial-gradient(circle at 50% 55%, #fff9d6 0, #ffd36b 22%, #ff8a00 55%, #4a1d00 100%)",
@@ -207,7 +211,7 @@ def cal_scene(day: int, cfg: dict) -> str:
         if n < day:
             # schon geöffnet: Inneres mit dem Icon der Übung und Haken (Dean 2026-12-01)
             cells.append(f'<div class="cell opened{arch}" id="cal-c{n}" style="{pos}"><i class="ico" style="width:{int(min(w, h) * 0.5)}px;height:{int(min(w, h) * 0.5)}px">'
-                         f'{icon_svg(PLAN_ICONS[n], ids=False)}</i><b class="tick">{CHECK}</b><span class="onum" data-layout-ignore>{n}</span></div>')
+                         f'{icon_svg(PLAN_ICONS[n], ids=False)}</i>{f'<span class="amt" style="font-size:{max(18, int(min(w, h) * 0.2))}px">{PLAN_AMOUNT[n]}</span>' if PLAN_AMOUNT.get(n) else ''}<b class="tick">{CHECK}</b><span class="onum" data-layout-ignore>{n}</span></div>')
             continue
         if n != day:
             cells.append(f'<div class="cell face c-{col} p-{pat}{arch}" id="cal-c{n}" style="{pos}">{front_html(n, w, h)}</div>')
@@ -284,7 +288,9 @@ def cal_scene(day: int, cfg: dict) -> str:
     .inside {{ position: absolute; inset: 0; overflow: hidden; border-radius: 10px; background: {LIGHTS[cfg.get("light", "warm")][0]}; }}
     .opened {{ border-radius: 10px; border: 2px solid rgba(214,174,86,.45); background: radial-gradient(circle at 50% 42%, #3d2614 0, #1b100a 70%);
       box-shadow: inset 0 8px 18px rgba(0,0,0,.75); display: flex; align-items: center; justify-content: center; overflow: hidden; }}
+    .opened {{ flex-direction: column; gap: 2px; }}
     .opened .ico {{ display: block; color: rgba(255,243,220,.78); }}
+    .opened .amt {{ font-family: 'Anton'; line-height: 1; color: {LIME}; text-shadow: 0 0 8px rgba(204,255,0,.45); }}
     .opened .tick {{ position: absolute; right: 6px; top: 6px; width: 20px; height: 20px; color: {LIME}; filter: drop-shadow(0 0 4px rgba(204,255,0,.7)); }}
     .opened .onum {{ position: absolute; left: 8px; top: 5px; font: 400 18px 'Anton'; color: rgba(255,243,220,.45); }}
     .inside.arch {{ border-radius: 50% 50% 10px 10px / 46px 46px 10px 10px; }}
@@ -474,6 +480,71 @@ SOUNDS = {"door-open": ("door-open.wav", 0.32), "door-whoosh": ("door-whoosh.wav
           **{f"rustle{i}": (f"rustle-{i}.wav", round((n + 1) * dt, 2)) for i, (_, _, n, dt) in enumerate(EGG)}, "outro": ("outro.wav", 0.56)}
 
 
+SCENES = ["trees", "reindeer", "gifts"]
+
+
+def tree_svg(x, h, z, rnd):
+    w = h * 0.62
+    lights = "".join(f'<circle cx="{rnd.uniform(-w * .3, w * .3):.0f}" cy="{rnd.uniform(h * .3, h * .85):.0f}" r="4" fill="{rnd.choice([LIME, RED, GOLD])}"/>' for _ in range(5))
+    return (f'<svg class="tree" style="left:{x - w / 2:.0f}px;bottom:70px;width:{w:.0f}px;height:{h + 20:.0f}px;z-index:{z}" viewBox="{-w / 2:.0f} -20 {w:.0f} {h + 20:.0f}">'
+            f'<path d="M0,0 L{w * .32:.0f},{h * .38:.0f} L{w * .18:.0f},{h * .38:.0f} L{w * .44:.0f},{h * .7:.0f} L{w * .26:.0f},{h * .7:.0f} L{w * .5:.0f},{h:.0f} '
+            f'L{-w * .5:.0f},{h:.0f} L{-w * .26:.0f},{h * .7:.0f} L{-w * .44:.0f},{h * .7:.0f} L{-w * .18:.0f},{h * .38:.0f} L{-w * .32:.0f},{h * .38:.0f} Z" fill="#11301b"/>'
+            f'{lights}<path transform="translate(0,-8) scale(.7)" fill="{LIME}" d="M0,-14 L4,-4 L14,-4 L6,3 L9,13 L0,7 L-9,13 L-6,3 L-14,-4 L-4,-4 Z"/></svg>')
+
+
+def reindeer_svg(i, x, scale, flip, red_nose):
+    w, h = 170 * scale, 160 * scale
+    tf = ' transform="translate(170,0) scale(-1,1)"' if flip else ""
+    nose = RED if red_nose else "#24160d"
+    return (f'<svg class="tree" id="rd{i}" style="left:{x - w / 2:.0f}px;bottom:66px;width:{w:.0f}px;height:{h:.0f}px;z-index:1" viewBox="0 0 170 160"><g{tf}>'
+            '<g stroke="#6a4528" stroke-width="8" stroke-linecap="round"><line x1="40" y1="98" x2="36" y2="152"/><line x1="54" y1="100" x2="58" y2="152"/>'
+            '<line x1="92" y1="100" x2="96" y2="152"/><line x1="104" y1="98" x2="112" y2="152"/></g>'
+            '<g fill="#6a4528"><ellipse cx="72" cy="86" rx="48" ry="22"/><path d="M102 74 L120 36 L136 42 L122 88 Z"/>'
+            '<ellipse cx="136" cy="40" rx="17" ry="10" transform="rotate(16 136 40)"/><path d="M124 32 l-9 -4 l7 9 z"/></g>'
+            '<ellipse cx="25" cy="80" rx="7" ry="5" fill="#e9dcc5"/>'
+            '<g stroke="#a8804f" stroke-width="4" fill="none" stroke-linecap="round"><path d="M128 30 C124 18 118 11 108 5 M120 16 L111 19"/>'
+            '<path d="M140 30 C145 17 152 11 162 7 M150 16 L159 21"/></g>'
+            f'<path d="M106 70 L124 78" stroke="{RED}" stroke-width="5" stroke-linecap="round"/><circle cx="115" cy="80" r="4.5" fill="{GOLD}"/>'
+            f'<circle cx="151" cy="45" r="5" fill="{nose}"/></g></svg>')
+
+
+def gifts_svg(x, scale, flip):
+    w, h = 200 * scale, 200 * scale
+    tf = ' transform="translate(200,0) scale(-1,1)"' if flip else ""
+    def box(bx, by, bw, bh, col, rib):
+        return (f'<rect x="{bx}" y="{by}" width="{bw}" height="{bh}" rx="5" fill="{col}"/>'
+                f'<rect x="{bx + bw / 2 - 5}" y="{by}" width="10" height="{bh}" fill="{rib}"/><rect x="{bx}" y="{by + bh * .4}" width="{bw}" height="10" fill="{rib}"/>'
+                f'<ellipse cx="{bx + bw / 2 - 11}" cy="{by - 5}" rx="12" ry="7" fill="none" stroke="{rib}" stroke-width="5"/>'
+                f'<ellipse cx="{bx + bw / 2 + 11}" cy="{by - 5}" rx="12" ry="7" fill="none" stroke="{rib}" stroke-width="5"/>')
+    return (f'<svg class="tree" style="left:{x - w / 2:.0f}px;bottom:66px;width:{w:.0f}px;height:{h:.0f}px;z-index:1" viewBox="0 0 200 200"><g{tf}>'
+            + box(8, 112, 104, 84, "#a8262f", GOLD) + box(118, 136, 76, 60, "#1f5c34", "#e8d5a8") + box(34, 52, 66, 54, "#efe2c4", RED)
+            + '</g></svg>')
+
+
+def cane_svg(x, h, flip):
+    w = h * 0.32
+    tf = ' transform="translate(60,0) scale(-1,1)"' if flip else ""
+    return (f'<svg class="tree" style="left:{x - w / 2:.0f}px;bottom:70px;width:{w:.0f}px;height:{h:.0f}px;z-index:2" viewBox="0 0 60 190"><g{tf}>'
+            '<path d="M40 186 L40 48 C40 16 10 16 10 42" fill="none" stroke="#f4efe6" stroke-width="13" stroke-linecap="round"/>'
+            f'<path d="M40 186 L40 48 C40 16 10 16 10 42" fill="none" stroke="{RED}" stroke-width="13" stroke-dasharray="11 13"/></g></svg>')
+
+
+def scene_html(scene, rnd):
+    """Deko auf der Schneewehe unten (außerhalb der Fläche, die TikTok freihält). Rückgabe: (html, tweens)."""
+    if scene == "reindeer":
+        parts = [tree_svg(40, 240, 0, rnd), tree_svg(1000, 260, 0, rnd),
+                 reindeer_svg(0, 270, 1.15, False, True), reindeer_svg(1, 520, 0.95, False, False), reindeer_svg(2, 790, 1.05, True, False)]
+        js = [f'tl.fromTo("#rd{i}", {{ rotation: -1.5 }}, {{ rotation: 1.5, transformOrigin: "50% 100%", duration: {1.1 + i * 0.2:.1f}, yoyo: true, repeat: {int(TOTAL / (1.1 + i * 0.2))}, ease: "sine.inOut" }}, {i * 0.3:.1f});'
+              for i in range(3)]
+        return "".join(parts), js
+    if scene == "gifts":
+        parts = [tree_svg(40, 250, 0, rnd), tree_svg(990, 270, 0, rnd), gifts_svg(240, 1.05, False), gifts_svg(820, 0.95, True),
+                 cane_svg(420, 170, False), cane_svg(650, 150, True)]
+        return "".join(parts), []
+    parts = [tree_svg(x, h, z, rnd) for x, h, z in ((40, 250, 0), (175, 170, 1), (830, 200, 1), (975, 290, 0), (300, 120, 2), (720, 130, 2))]
+    return "".join(parts), []
+
+
 def index(day: int, cfg: dict) -> str:
     rnd = random.Random(day)
     flakes, tweens = [], []
@@ -497,17 +568,9 @@ def index(day: int, cfg: dict) -> str:
         bulbs.append(f'<i class="bulb" id="bl{i}" style="left:{x - 9:.0f}px;top:{y + 2:.0f}px;background:{col};box-shadow:0 0 18px 4px {col}aa"></i>')
         p = rnd.uniform(0.5, 0.9)
         tweens.append(f'tl.fromTo("#bl{i}", {{ opacity: 1 }}, {{ opacity: 0.35, duration: {p:.2f}, yoyo: true, repeat: {int(TOTAL / p)}, ease: "sine.inOut" }}, {rnd.uniform(0, 0.5):.2f});')
-    # Tannen auf der Schneewehe (nur Deko, unter dem Bereich, den TikTok frei lässt)
-    tree_svgs = []
-    for x, h, z in ((40, 250, 0), (175, 170, 1), (830, 200, 1), (975, 290, 0), (300, 120, 2), (720, 130, 2)):
-        w = h * 0.62
-        lights = "".join(f'<circle cx="{rnd.uniform(-w * .3, w * .3):.0f}" cy="{rnd.uniform(h * .3, h * .85):.0f}" r="4" fill="{rnd.choice([LIME, RED, GOLD])}"/>' for _ in range(5))
-        tree_svgs.append(
-            f'<svg class="tree" style="left:{x - w / 2:.0f}px;bottom:70px;width:{w:.0f}px;height:{h + 20:.0f}px;z-index:{z}" viewBox="{-w / 2:.0f} -20 {w:.0f} {h + 20:.0f}">'
-            f'<path d="M0,0 L{w * .32:.0f},{h * .38:.0f} L{w * .18:.0f},{h * .38:.0f} L{w * .44:.0f},{h * .7:.0f} L{w * .26:.0f},{h * .7:.0f} L{w * .5:.0f},{h:.0f} '
-            f'L{-w * .5:.0f},{h:.0f} L{-w * .26:.0f},{h * .7:.0f} L{-w * .44:.0f},{h * .7:.0f} L{-w * .18:.0f},{h * .38:.0f} L{-w * .32:.0f},{h * .38:.0f} Z" fill="#11301b"/>'
-            f'{lights}<path transform="translate(0,-8) scale(.7)" fill="{LIME}" d="M0,-14 L4,-4 L14,-4 L6,3 L9,13 L0,7 L-9,13 L-6,3 L-14,-4 L-4,-4 Z"/></svg>')
-    trees = "".join(tree_svgs)
+    # Szene auf der Schneewehe, je Tag etwas anders (Dean 2026-12-01: Tannen, Rentiere, Geschenke …)
+    trees, scene_js = scene_html(cfg.get("scene") or SCENES[(day - 1) % len(SCENES)], rnd)
+    tweens.extend(scene_js)
     t1, t2 = T_CAL, T_CAL + T_TASK
     _, eff_sounds = effect_js("double" if day == 24 else cfg["open"], T_OPEN, random.Random(0))
     cues = [(name, T_OPEN + dt, vol) for name, dt, vol in eff_sounds]
