@@ -15,12 +15,13 @@ const FACE = {
   green: "linear-gradient(160deg, #2c6e3e, #1a4627)",
   cream: "linear-gradient(160deg, #f4e8cc, #e0cb9c)",
 };
+const BACK = { red: "#6a1218", green: "#163d26", cream: "#c9b385" }; // Rückseite: einfarbig
 const PATTERN = {
   stripes: (c) => `repeating-linear-gradient(45deg, ${c === "cream" ? "rgba(168,38,47,.12)" : "rgba(255,255,255,.09)"} 0 8px, transparent 8px 18px)`,
   dots: (c) => `radial-gradient(circle, ${c === "cream" ? "rgba(168,38,47,.25)" : "rgba(255,255,255,.22)"} 1.6px, transparent 2.2px) 0 0 / 14px 14px`,
 };
 
-function Door({ n, state, isToday, onOpen }) {
+function Door({ n, state, isToday, opened, onOpen }) {
   const [col, pat] = doorLook(n);
   const [c, r, cs, rs] = ADVENT_LAYOUT[n];
   const radius = ADVENT_ARCH.has(n) ? "50% 50% 8px 8px / 30px 30px 8px 8px" : "8px";
@@ -44,17 +45,38 @@ function Door({ n, state, isToday, onOpen }) {
   }
   const unlocked = state?.unlocked;
   const cream = col === "cream";
+  const part = state?.parts?.[0];
+  // Türchen richtig öffnen (Dean 2026-12-01): Vorderseite schwingt an der linken Kante auf, Rückseite einfarbig,
+  // dahinter Licht mit Icon und Stand. Bleibt offen (gemerkt), bis es abgehakt ist.
   return (
-    <motion.button type="button" onClick={() => onOpen(n)} style={{ ...grid, background: FACE[col] }} data-testid={`advent-door-${n}`}
+    <motion.button type="button" onClick={() => onOpen(n)} style={{ ...grid, perspective: 600, zIndex: opened ? 5 : 1 }} data-testid={`advent-door-${n}`}
       animate={isToday ? { boxShadow: ["0 0 0 2px #CCFF00, 0 0 8px rgba(204,255,0,.4)", "0 0 0 2px #CCFF00, 0 0 22px rgba(204,255,0,.9)"] } : {}}
       transition={isToday ? { duration: 1.1, repeat: Infinity, repeatType: "reverse" } : {}}
-      className={`relative flex items-center justify-center border-2 border-[#d6ae56]/75 overflow-hidden ${unlocked ? "" : "opacity-80"}`}>
-      {PATTERN[pat] && <span className="absolute inset-0" style={{ background: PATTERN[pat](col) }} />}
-      {pat === "ribbon" && (<><span className="absolute top-0 bottom-0 left-[20%] w-2 -ml-1 bg-gradient-to-r from-[#b8893a] via-[#f1cf7a] to-[#b8893a]" />
-        <span className="absolute left-0 right-0 top-[24%] h-2 -mt-1 bg-gradient-to-b from-[#b8893a] via-[#f1cf7a] to-[#b8893a]" /></>)}
-      <span className={`relative font-anton leading-none ${big ? "text-5xl" : "text-2xl"} ${cream ? "text-[#9b1c24]" : "text-[#fff3dc]"} drop-shadow-[0_2px_0_rgba(0,0,0,.25)]`}>{n}</span>
-      {!unlocked && <Lock size={11} weight="bold" className={`absolute right-1 top-1 ${cream ? "text-[#9b1c24]/60" : "text-white/50"}`} />}
-      {unlocked && !isToday && <span className="absolute right-1.5 top-1.5 w-2 h-2 rounded-full bg-[#CCFF00]" />}
+      className="relative">
+      {unlocked && (
+        <span className="absolute inset-0 overflow-hidden flex flex-col items-center justify-center gap-0.5"
+          style={{ borderRadius: radius, background: "radial-gradient(circle at 50% 55%, #fff9d6 0, #ffd36b 24%, #ff8a00 62%, #4a1d00 100%)" }}>
+          {opened && part && (<>
+            <span className="text-[#3a1a00]"><ExerciseIcon icon={ADVENT_ICONS[part.id] || "pushup"} size={big ? 34 : 22} /></span>
+            <span className={`font-anton leading-none text-[#3a1a00] tabular-nums ${big ? "text-base" : "text-[10px]"}`}>
+              {part.unit === "x" ? "" : `${formatAdvent(part.value, part.unit === "min" ? "min" : "")}/${formatAdvent(part.amount, part.unit === "min" ? "min" : "")}`}
+            </span>
+          </>)}
+        </span>
+      )}
+      <motion.span className="absolute inset-0" style={{ transformOrigin: "0% 50%", transformStyle: "preserve-3d", borderRadius: radius }}
+        initial={false} animate={{ rotateY: opened ? -105 : 0 }} transition={{ duration: 0.65, ease: [0.3, 1.4, 0.5, 1] }}>
+        <span className={`absolute inset-0 flex items-center justify-center border-2 border-[#d6ae56]/75 overflow-hidden ${unlocked ? "" : "opacity-80"}`}
+          style={{ background: FACE[col], borderRadius: radius, backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}>
+          {PATTERN[pat] && <span className="absolute inset-0" style={{ background: PATTERN[pat](col) }} />}
+          {pat === "ribbon" && (<><span className="absolute top-0 bottom-0 left-[20%] w-2 -ml-1 bg-gradient-to-r from-[#b8893a] via-[#f1cf7a] to-[#b8893a]" />
+            <span className="absolute left-0 right-0 top-[24%] h-2 -mt-1 bg-gradient-to-b from-[#b8893a] via-[#f1cf7a] to-[#b8893a]" /></>)}
+          <span className={`relative font-anton leading-none ${big ? "text-5xl" : "text-2xl"} ${cream ? "text-[#9b1c24]" : "text-[#fff3dc]"} drop-shadow-[0_2px_0_rgba(0,0,0,.25)]`}>{n}</span>
+          {!unlocked && <Lock size={11} weight="bold" className={`absolute right-1 top-1 ${cream ? "text-[#9b1c24]/60" : "text-white/50"}`} />}
+          {unlocked && !isToday && <span className="absolute right-1.5 top-1.5 w-2 h-2 rounded-full bg-[#CCFF00]" />}
+        </span>
+        <span className="absolute inset-0 border-2 border-black/20" style={{ background: BACK[col], borderRadius: radius, transform: "rotateY(180deg)", backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }} />
+      </motion.span>
     </motion.button>
   );
 }
@@ -90,7 +112,7 @@ function DoorDetail({ state, onClose, onChange }) {
   };
   return (
     <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ duration: 0.22 }}
-      className="absolute inset-x-0 bottom-0 bg-[#0E0E0E] border-t border-[#CCFF00]/60 p-5 max-h-[85%] overflow-y-auto" data-testid="advent-detail">
+      className="absolute inset-x-0 bottom-0 z-20 bg-[#0E0E0E] border-t border-[#CCFF00]/60 p-5 max-h-[85%] overflow-y-auto" data-testid="advent-detail">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-[10px] uppercase tracking-[0.3em] text-[#CCFF00]">{t("advent.door", { n: state.day })} · {t("advent.date", { n: state.day })}</p>
@@ -146,10 +168,15 @@ function DoorDetail({ state, onClose, onChange }) {
   );
 }
 
+const OPEN_KEY = `tyc_advent_open_${new Date().getFullYear()}`;
+
 export default function AdventCalendar({ open, onClose, onProgress }) {
   const { t } = useI18n();
   const [data, setData] = useState(null);
   const [sel, setSel] = useState(null);
+  const [opened, setOpened] = useState(() => {
+    try { return new Set(JSON.parse(localStorage.getItem(OPEN_KEY) || "[]")); } catch { return new Set(); }
+  });
   const load = useCallback(async () => {
     try {
       const { data: d } = await api.get("/advent");
@@ -174,7 +201,11 @@ export default function AdventCalendar({ open, onClose, onProgress }) {
       toast(t("advent.locked", { n }), { id: "advent-locked", duration: 2000 });
       return;
     }
-    setSel(n);
+    if (s.done || opened.has(n)) { setSel(n); return; }
+    const next = new Set(opened).add(n);
+    setOpened(next);
+    try { localStorage.setItem(OPEN_KEY, JSON.stringify([...next])); } catch { /* egal */ }
+    window.setTimeout(() => setSel(n), 700); // erst aufschwingen lassen
   };
   const onChange = (state, countsForCard) => {
     setData((d) => ({ ...d, days: d.days.map((x) => (x.day === state.day ? state : x)) }));
@@ -200,7 +231,7 @@ export default function AdventCalendar({ open, onClose, onProgress }) {
               <div className="flex-1 min-h-0 px-5 pt-4 pb-5">
                 <div className="grid h-full gap-1.5" style={{ gridTemplateColumns: "repeat(6, 1fr)", gridTemplateRows: "repeat(7, 1fr)" }}>
                   {Object.keys(ADVENT_LAYOUT).map(Number).map((n) => (
-                    <Door key={n} n={n} state={byDay[n]} isToday={n === data.today && !byDay[n]?.done} onOpen={openDoor} />
+                    <Door key={n} n={n} state={byDay[n]} isToday={n === data.today && !byDay[n]?.done} opened={opened.has(n)} onOpen={openDoor} />
                   ))}
                 </div>
               </div>
