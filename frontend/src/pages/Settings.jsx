@@ -1003,6 +1003,13 @@ export default function Settings() {
         <h1 className="font-anton text-4xl md:text-5xl leading-none tracking-tight mb-8">
           {t("settings.account")}
         </h1>
+        {/* Betreiber-Insights (nur Admin, Text nur Deutsch wie /mikrotest) */}
+        {user.is_admin && (
+          <Link to="/admin" className="flex items-center justify-between border border-[#CCFF00]/40 bg-[#121212] p-5 mb-8 hover:border-[#CCFF00]" data-testid="admin-link">
+            <span><span className="block font-anton text-xl tracking-tight">Insights</span><span className="block text-xs text-ink-2 mt-1">Besucher, neue Accounts, Aktivität (nur für dich sichtbar)</span></span>
+            <span className="text-[#CCFF00] text-xl">→</span>
+          </Link>
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-[auto,1fr] gap-6 items-start">
           <div className="flex flex-col items-center gap-3">

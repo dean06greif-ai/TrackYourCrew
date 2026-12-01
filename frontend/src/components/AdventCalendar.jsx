@@ -21,6 +21,47 @@ const PATTERN = {
   dots: (c) => `radial-gradient(circle, ${c === "cream" ? "rgba(168,38,47,.25)" : "rgba(255,255,255,.22)"} 1.6px, transparent 2.2px) 0 0 / 14px 14px`,
 };
 
+// Türchen 24 = Finale (Dean 2026-12-02: „noch nen Tick fancier“): Samtrot, goldener Innenrahmen im Bogen,
+// goldene 24 mit Glanz, der regelmäßig darüberläuft, Stern obendrauf, kleines Funkeln.
+const GOLD_TEXT = { backgroundImage: "linear-gradient(175deg, #fff6cf 0%, #f7d16a 38%, #d9a23a 62%, #fff0b0 80%, #b9852b 100%)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" };
+const Twinkle = ({ style, delay, size = 9 }) => (
+  <motion.svg viewBox="0 0 10 10" width={size} height={size} className="absolute pointer-events-none" style={style}
+    animate={{ opacity: [0, 1, 0], scale: [0.3, 1, 0.3], rotate: [0, 45, 90] }} transition={{ duration: 2.2, repeat: Infinity, delay, ease: "easeInOut" }}>
+    <path d="M5 0 Q5.6 4.4 10 5 Q5.6 5.6 5 10 Q4.4 5.6 0 5 Q4.4 4.4 5 0Z" fill="#fff3c4" />
+  </motion.svg>
+);
+function FinaleFace({ radius }) {
+  const { t } = useI18n();
+  const inner = "calc(50% - 6px) calc(50% - 6px) 5px 5px / 24px 24px 5px 5px";
+  return (
+    <span className="absolute inset-0 overflow-hidden" style={{ borderRadius: radius, background: "radial-gradient(ellipse at 50% 30%, #c4303a 0%, #8f1a23 48%, #5a0d13 100%)" }} data-testid="advent-finale">
+      {/* feines Samt-Muster */}
+      <span className="absolute inset-0 opacity-40" style={{ background: "repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0 2px, transparent 2px 6px)" }} />
+      {/* goldener Innenrahmen im Bogen */}
+      <span className="absolute inset-[5px] border-[1.5px] border-[#e9c46a]/80" style={{ borderRadius: inner, boxShadow: "inset 0 0 18px rgba(0,0,0,.35)" }} />
+      <span className="absolute inset-[9px] border border-[#e9c46a]/30" style={{ borderRadius: inner }} />
+      {/* Inhalt */}
+      <span className="absolute inset-0 flex flex-col items-center justify-center">
+        <motion.svg viewBox="0 0 24 24" width="22" height="22" className="mb-1 drop-shadow-[0_0_6px_rgba(255,214,102,.8)]"
+          animate={{ scale: [1, 1.12, 1] }} transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}>
+          <defs><linearGradient id="fin-star" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff6cf" /><stop offset="1" stopColor="#d9a23a" /></linearGradient></defs>
+          <path d="M12 1.8l2.9 6.4 7 .7-5.3 4.7 1.5 6.9L12 17l-6.1 3.5 1.5-6.9L2.1 8.9l7-.7z" fill="url(#fin-star)" stroke="#a8781f" strokeWidth=".6" />
+        </motion.svg>
+        <span className="font-anton leading-none text-6xl" style={{ ...GOLD_TEXT, filter: "drop-shadow(0 2px 0 rgba(60,8,12,.55)) drop-shadow(0 0 10px rgba(255,200,90,.25))" }}>24</span>
+        <span className="mt-1.5 text-[8px] font-bold uppercase tracking-[0.45em] pl-[0.45em]" style={GOLD_TEXT}>{t("advent.finale")}</span>
+      </span>
+      {/* Glanz, der alle paar Sekunden schräg darüberläuft */}
+      <motion.span className="absolute inset-y-0 w-1/2 pointer-events-none"
+        style={{ background: "linear-gradient(100deg, transparent 0%, rgba(255,240,200,.0) 30%, rgba(255,240,200,.32) 50%, rgba(255,240,200,0) 70%, transparent 100%)", left: 0 }}
+        initial={{ x: "-120%" }} animate={{ x: ["-120%", "260%"] }} transition={{ duration: 1.4, repeat: Infinity, repeatDelay: 3.2, ease: "easeInOut" }} />
+      <Twinkle style={{ left: "16%", top: "22%" }} delay={0} />
+      <Twinkle style={{ right: "15%", top: "34%" }} delay={0.8} size={7} />
+      <Twinkle style={{ left: "22%", bottom: "16%" }} delay={1.5} size={7} />
+      <Twinkle style={{ right: "20%", bottom: "24%" }} delay={0.4} size={8} />
+    </span>
+  );
+}
+
 function Door({ n, state, isToday, opened, onOpen }) {
   const [col, pat] = doorLook(n);
   const [c, r, cs, rs] = ADVENT_LAYOUT[n];
@@ -71,7 +112,8 @@ function Door({ n, state, isToday, opened, onOpen }) {
           {PATTERN[pat] && <span className="absolute inset-0" style={{ background: PATTERN[pat](col) }} />}
           {pat === "ribbon" && (<><span className="absolute top-0 bottom-0 left-[20%] w-2 -ml-1 bg-gradient-to-r from-[#b8893a] via-[#f1cf7a] to-[#b8893a]" />
             <span className="absolute left-0 right-0 top-[24%] h-2 -mt-1 bg-gradient-to-b from-[#b8893a] via-[#f1cf7a] to-[#b8893a]" /></>)}
-          <span className={`relative font-anton leading-none ${big ? "text-5xl" : "text-2xl"} ${cream ? "text-[#9b1c24]" : "text-[#fff3dc]"} drop-shadow-[0_2px_0_rgba(0,0,0,.25)]`}>{n}</span>
+          {n === 24 ? <FinaleFace radius={radius} /> : (
+          <span className={`relative font-anton leading-none ${big ? "text-5xl" : "text-2xl"} ${cream ? "text-[#9b1c24]" : "text-[#fff3dc]"} drop-shadow-[0_2px_0_rgba(0,0,0,.25)]`}>{n}</span>)}
           {unlocked && !isToday && <span className="absolute right-1.5 top-1.5 w-2 h-2 rounded-full bg-[#CCFF00]" />}
         </span>
         <span className="absolute inset-0 border-2 border-black/20" style={{ background: BACK[col], borderRadius: radius, transform: "rotateY(180deg)", backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }} />

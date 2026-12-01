@@ -7,6 +7,8 @@ from fastapi.exception_handlers import http_exception_handler
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from dotenv import load_dotenv
 from motor.motor_asyncio import AsyncIOMotorClient
+import asyncio
+from zoneinfo import ZoneInfo
 import base64
 import hashlib
 import os
@@ -338,6 +340,11 @@ async def get_current_user(request: Request) -> User:
         await db.users.update_one({"user_id": user_doc["user_id"]}, {"$set": {"tz": tzname}})
         await db.user_goals.update_one({"user_id": user_doc["user_id"]}, {"$set": {"tz": tzname}})
         user_doc["tz"] = tzname
+    # Zuletzt gesehen (Betreiber-Insights), höchstens alle 5 Minuten geschrieben
+    now_ = datetime.now(timezone.utc)
+    seen = user_doc.get("last_seen")
+    if not seen or str(seen) < (now_ - timedelta(minutes=5)).isoformat():
+        await db.users.update_one({"user_id": user_doc["user_id"]}, {"$set": {"last_seen": now_.isoformat()}})
     if not user_doc.get("handle"):
         h = await _generate_unique_handle()
         await db.users.update_one({"user_id": user_doc["user_id"]}, {"$set": {"handle": h}})
@@ -451,7 +458,18 @@ async def _upsert_google_user(email: str, name: str, picture: Optional[str], lan
         "rules_from_week": 1,
         "pause_loss_from_week": 1,
     })
+    asyncio.create_task(_notify_signup(name, lang))
     return user_id, True
+
+
+async def _notify_signup(name: str, lang: str) -> None:
+    """Telegram an den Betreiber bei jedem neuen Account (Dean 2026-12-02)."""
+    try:
+        total = await db.users.count_documents({})
+        when = datetime.now(timezone.utc).astimezone(ZoneInfo("Europe/Berlin")).strftime("%d.%m. %H:%M")
+        await _send_telegram(f"🎉 Neuer Account #{total}: {name} ({lang}) · {when}")
+    except Exception:  # noqa: BLE001 – Meldung ist nur nett, darf den Login nie stören
+        logger.exception("signup notify failed")
 
 
 def _challenge_query_for(uid: str) -> dict:

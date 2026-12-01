@@ -14,6 +14,7 @@ import { startUsage, setPage } from "./lib/usage";
 const Legal = lazy(() => import("./pages/Legal"));
 const MicTest = lazy(() => import("./pages/MicTest"));
 const SoundTest = lazy(() => import("./pages/SoundTest"));
+const Admin = lazy(() => import("./pages/Admin"));
 
 // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
 
@@ -73,6 +74,7 @@ function AppRouter() {
             </ProtectedRoute>
           }
         />
+        <Route path="/admin" element={<ProtectedRoute><Suspense fallback={null}><Admin /></Suspense></ProtectedRoute>} />
         <Route path="/join/:handle" element={<JoinPage />} />
         {/* Rückkehr vom direkten Google-Login: AuthContext hat schon angemeldet */}
         <Route path="/auth/callback" element={<AuthCallbackRedirect />} />

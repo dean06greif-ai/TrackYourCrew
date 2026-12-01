@@ -107,6 +107,11 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
   `/me/percentiles`, `hooks/usePercentiles.js`); Werte rechnet der Server aus den Einträgen.
 - **Ranking** (`Ranking.jsx`, Titel „Crew Ranking“ seit 2026-11-30, Reiter „Gesamt“ = Punkte für die Crew): All-Time-Summe je Übungsart in der Crew, aus Board-Daten. Reiter „Rekorde“ (`crewRecords` in lib/score.js): Serien,
   geschaffte/verfehlte Wochen (`streak.failed_weeks`), Erfolgsquote. Auswertung zeigt Aktivitäten (`activityStats`); Wochen-Diagramm „Deine Entwicklung“ entfernt (Dean 2026-11-30).
+- **Betreiber-Insights (2026-12-02):** Seite `/admin` (`pages/Admin.jsx`, nur Deutsch, Link oben in den Einstellungen) nur für
+  `ADMIN_EMAILS` (Env, Komma-Liste; `/auth/me` liefert dann `is_admin`). Besucher der Login-Seite anonym gezählt (`lib/visits.js`,
+  `POST /api/visit`, `db.visits` Tagessummen: Seite login/join, Herkunft, Gerät, Sprache, Zeit bis Klick, Verweildauer; nichts im
+  Browser gespeichert). `GET /api/admin/insights` (`backend/admin.py`): Trichter, Tagesreihe, neue Accounts mit `users.last_seen`
+  (alle 5 Min in `get_current_user`). Telegram bei jedem neuen Account (`_notify_signup` in core.py). Datenschutztext nennt es.
 - **Direkter Google-Login (2026-11-28):** mit `REACT_APP_GOOGLE_CLIENT_ID` (+ Redirect-URI `<website>/auth/callback`)
   Website -> Google -> `/auth/callback` -> `POST /auth/google/exchange` (`lib/googleAuth.js`); ohne Variable alter Weg.
 - **Tutorial (im Code „tour“, neu 2026-11-30):** reine Runde durch die App, nichts erzwingen, kurze motivierende Texte.

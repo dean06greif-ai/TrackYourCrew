@@ -22,6 +22,7 @@ const t = {
   "advent.ex.situps": "Abdos",
   "advent.ex.squats": "Squats",
   "advent.ex.swim": "Nage",
+  "advent.finale": "Finale",
   "advent.hint": "Touche une case pour l’ouvrir",
   "advent.inactive": "Le calendrier de l'Avent revient en décembre.",
   "advent.introStart": "Commence par la case {n} →",

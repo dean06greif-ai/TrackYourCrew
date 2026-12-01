@@ -80,6 +80,15 @@ function Privacy() {
         Der Betreiber erhält daraus wöchentlich nur zusammengefasste Zahlen (z. B. „30 aktive Nutzer, Stoppuhr
         12× genutzt“) per Telegram. Die Zähler werden nach spätestens 12 Monaten gelöscht und mit deinem Konto
         entfernt. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (Verbesserung des Angebots).</P>
+      <P><strong className="text-white">Besucherzählung und Kontoübersicht.</strong> Auf der Anmeldeseite zählen wir
+        anonym, wie viele Besuche es pro Tag gibt, woher sie ungefähr kommen (z. B. TikTok, YouTube, Google, direkt),
+        welche Geräteart und Browsersprache genutzt wird, wie viele auf „Mit Google anmelden“ tippen und wie lange
+        man ungefähr auf der Seite bleibt. Gespeichert werden nur Tagessummen auf unserem eigenen Server; wir
+        speichern dafür nichts in deinem Browser, keine IP-Adresse und keine Kennung, ein Rückschluss auf dich ist
+        nicht möglich. Für eingeloggte Nutzer sieht der Betreiber in einer internen Übersicht je Konto Name,
+        Zeitpunkt der Anmeldung, wann du zuletzt da warst, ungefähre Nutzungsdauer und ob schon etwas eingetragen
+        wurde; bei einer neuen Anmeldung bekommt er eine kurze Nachricht mit Name und Sprache per Telegram.
+        Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (Verbesserung des Angebots, Betrieb).</P>
       <P><strong className="text-white">Zeitzone.</strong> Dein Gerät übermittelt seine Zeitzone (z. B.
         „Europe/Berlin“), damit deine Woche zur richtigen Uhrzeit endet. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.</P>
       <P><strong className="text-white">Erinnerungen (optional).</strong> Wenn du Erinnerungen einschaltest, speichern

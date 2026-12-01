@@ -22,6 +22,7 @@ const t = {
   "advent.ex.situps": "Sit-ups",
   "advent.ex.squats": "Kniebeugen",
   "advent.ex.swim": "Schwimmen",
+  "advent.finale": "Finale",
   "advent.hint": "Tippe auf ein Türchen",
   "advent.inactive": "Der Adventskalender kommt im Dezember wieder.",
   "advent.introStart": "Starte mit Türchen {n} →",

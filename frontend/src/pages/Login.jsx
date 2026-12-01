@@ -4,6 +4,7 @@ import { Lightning, GoogleLogo, WarningCircle, UsersThree, Fire, Barbell } from 
 import { API } from "../lib/api";
 import { useI18n, LANGUAGES, getLang, hasStoredLanguage } from "../i18n";
 import { directGoogleEnabled, startGoogleLogin } from "../lib/googleAuth";
+import { trackVisit } from "../lib/visits";
 
 // Auf der Login-Seite selbst gewählte Sprache an den Google-Login weitergeben,
 // damit ein neues Konto gleich in dieser Sprache startet.
@@ -101,6 +102,14 @@ export default function Login() {
   const wakeAbortRef = useRef(null);
   const wakeLogRef = useRef(null);
 
+  // Anonyme Besucherzählung (lib/visits): Besuch, Klick auf Login, Verweildauer. Über Einladungslink = "join".
+  const clickRef = useRef(() => {});
+  useEffect(() => {
+    let invited = false;
+    try { invited = !!window.localStorage.getItem("tyc_join"); } catch { /* egal */ }
+    clickRef.current = trackVisit(invited ? "join" : "login");
+  }, []);
+
   // Auto-scroll Terminal-Log nach unten, wenn neue Zeile dazukommt.
   useEffect(() => {
     const el = wakeLogRef.current;
@@ -162,6 +171,7 @@ export default function Login() {
   };
 
   const handleLogin = async () => {
+    clickRef.current();
     // Direkter Google-Login: sofort zu Google, der Server wacht währenddessen auf (Dean 2026-11-28)
     if (directGoogleEnabled()) {
       startGoogleLogin(hasStoredLanguage() ? getLang() : null);

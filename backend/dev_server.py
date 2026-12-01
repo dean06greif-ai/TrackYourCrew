@@ -46,6 +46,9 @@ import server  # noqa: E402
 
 assert isinstance(server.client, AsyncMongoMockClient), "Testmodus darf nie gegen echtes MongoDB laufen"
 
+import admin  # noqa: E402
+admin.ADMIN_EMAILS.add("dean@dev.localhost")  # Testmodus: Dean sieht /admin
+
 from fastapi import HTTPException, Query  # noqa: E402
 from fastapi.responses import RedirectResponse  # noqa: E402
 

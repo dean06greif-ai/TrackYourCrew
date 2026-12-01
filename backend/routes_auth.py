@@ -224,7 +224,8 @@ async def me(request: Request, response: Response, user: User = Depends(get_curr
                 {"$set": {"expires_at": new_expires.isoformat()}}
             )
             _set_session_cookies(response, token, 30 * 24 * 3600)
-    return user.model_dump(mode="json")
+    from admin import is_admin
+    return {**user.model_dump(mode="json"), **({"is_admin": True} if is_admin(user) else {})}
 
 @api_router.post("/auth/logout")
 async def logout(request: Request, response: Response):

@@ -35,6 +35,9 @@ services:
         sync: false
       - key: TELEGRAM_CHAT_ID
         sync: false
+      # Wer /admin (Betreiber-Insights) sehen darf, Komma-Liste von E-Mails
+      - key: ADMIN_EMAILS
+        sync: false
       # Spracheingabe am iPhone über den Server (optional, kostenloses Groq-Konto)
       - key: GROQ_API_KEY
         sync: false
