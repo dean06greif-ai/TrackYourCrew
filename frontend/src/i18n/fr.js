@@ -22,6 +22,7 @@ const t = {
   "advent.ex.situps": "Abdos",
   "advent.ex.squats": "Squats",
   "advent.ex.swim": "Nage",
+  "advent.hint": "Touche une case pour l’ouvrir",
   "advent.inactive": "Le calendrier de l'Avent revient en décembre.",
   "advent.late": "Rattrapage : quantité double, seul ce que tu ajoutes ici compte",
   "advent.locked": "S'ouvre le {n} décembre",

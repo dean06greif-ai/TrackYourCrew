@@ -22,6 +22,7 @@ const t = {
   "advent.ex.situps": "Abdominales",
   "advent.ex.squats": "Sentadillas",
   "advent.ex.swim": "Nadar",
+  "advent.hint": "Toca una puerta para abrirla",
   "advent.inactive": "El calendario de Adviento vuelve en diciembre.",
   "advent.late": "Recuperar: el doble, solo cuenta lo que añadas aquí",
   "advent.locked": "Se abre el {n} de diciembre",
