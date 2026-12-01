@@ -230,14 +230,17 @@ const LegDaySvg = ({ size = 24 }) => (
   </Stroke>
 );
 
-// Oberkörper: von vorn, beide Arme angespannt (Doppel-Bizeps).
+// Oberkörper: von vorn, Doppel-Bizeps mit Bogen am Oberarm, Oberkörper als gefülltes V (Dean 2026-12-01).
 const UpperSvg = ({ size = 24 }) => (
   <Stroke size={size}>
-    <Head x={16} y={6.5} />
-    <polyline points="4.5,8 7,15 12,14 16,11 20,14 25,15 27.5,8" />
-    <line x1="16" y1="11" x2="16" y2="21" />
-    <polyline points="16,21 12.5,29" />
-    <polyline points="16,21 19.5,29" />
+    <Head x={16} y={5.6} />
+    <path d="M5.5,13.5 L7.5,6.5" />
+    <path d="M26.5,13.5 L24.5,6.5" />
+    <path d="M11,11.2 Q8,9 5.5,13.5" />
+    <path d="M21,11.2 Q24,9 26.5,13.5" />
+    <path d="M11,11.2 L21,11.2 L18,19 L14,19 Z" fill="currentColor" />
+    <polyline points="14.5,19 13,28" />
+    <polyline points="17.5,19 19,28" />
   </Stroke>
 );
 

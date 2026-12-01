@@ -98,7 +98,7 @@ export function ChallengeRow({ c, meId, onChanged, compact = false, board }) {
       <div className="flex items-start gap-3">
         {c.kind === "team"
           ? <UsersThree size={18} weight="bold" className="shrink-0 mt-0.5" style={{ color: ex?.color || "#CCFF00" }} />
-          : <span className="mt-0.5 text-white"><VsIcon size={24} /></span>}
+          : <span className="mt-0.5"><VsIcon size={24} state={c.status === "active" ? "active" : c.status === "pending" ? "open" : "none"} /></span>}
         <div className="min-w-0 flex-1">
           <p className="text-sm text-white leading-snug">
             {c.kind === "team"

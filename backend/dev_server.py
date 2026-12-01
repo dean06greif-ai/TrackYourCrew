@@ -57,8 +57,9 @@ DEMO_USERS = {
     # Faktoren >= 1 am Ende ergeben eine Serie (Streak), damit die Karten nicht überall „0“ zeigen.
     # base = Startwerte (Laufen km, Liegestütze, Klimmzüge): Fortgeschrittene statt Anfänger, Liegestütze so,
     # dass im Ranking verschiedene Ränge stehen (Kai A, Jax A, Remy C, Anton D; Dean 2026-11-30)
-    "dean":  {"name": "Jax",   "handle": "JAX01",  "start_weeks_ago": 8, "base": (18, 1060, 70), "skill": [1.05, 1.1, 0.7, 1.0, 1.02, 1.0, 1.05, 1.1, 1.0]},
-    "anton": {"name": "Kai",   "handle": "KAI07",  "start_weeks_ago": 8, "base": (22, 1000, 90), "skill": [1.0, 1.0, 1.1, 1.0, 1.05, 1.0, 1.0, 1.0, 1.0]},
+    # Dean 2026-12-01: Jax -> Dean, Kai -> Laurenz, Werte getauscht; Dean in Woche 12 (Push-ups Platz 1)
+    "dean":  {"name": "Dean",    "handle": "DEAN01", "start_weeks_ago": 11, "base": (22, 1000, 90), "skill": [1.0, 1.0, 1.1, 1.0, 1.05, 1.0, 1.0, 1.0, 1.0]},
+    "anton": {"name": "Laurenz", "handle": "LAUR07", "start_weeks_ago": 8, "base": (18, 1060, 70), "skill": [1.05, 1.1, 0.7, 1.0, 1.02, 1.0, 1.05, 1.1, 1.0]},
     "mia":   {"name": "Remy",  "handle": "REMY22", "start_weeks_ago": 5, "base": (20, 460, 75), "skill": [1.2, 1.0, 0.6, 1.0, 1.1, 1.0]},
     "leo":   {"name": "Anton", "handle": "ANTON33", "start_weeks_ago": 2, "base": (15, 360, 60), "skill": [1.0, 1.0, 1.0]},
 }

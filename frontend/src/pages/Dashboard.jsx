@@ -21,7 +21,7 @@ import CrewRequests from "../components/CrewRequests";
 import { consumePendingJoin } from "./JoinPage";
 import GoalHint from "../components/GoalHint";
 import { usePercentiles } from "../hooks/usePercentiles";
-import ChallengesSection, { CHALLENGES_EVENT } from "../components/Challenges";
+import ChallengesSection, { CHALLENGES_EVENT, useChallenges } from "../components/Challenges";
 import { tourEvent, tourNeed, TOUR_EVENT } from "../lib/tour";
 import { countVisit, currentPlatform, markLogged, readInstallState, shouldAutoShow, writeInstallState } from "../lib/install";
 import { amountParts } from "../lib/amount";
@@ -116,6 +116,20 @@ export default function Dashboard() {
   }, [pushBurst, t]);
   // Herausfordern direkt von der Karte: Dialog mit dieser Person öffnen
   const [challengeFor, setChallengeFor] = useState(null);
+  // VS-Knopf auf der Karte zeigt den Stand mit dieser Person (Dean 2026-12-01): grau / weiß+gelb / gelb
+  const [challengeList] = useChallenges(!!user);
+  const challengeStateOf = useMemo(() => {
+    const m = {};
+    for (const c of challengeList || []) {
+      if (c.status !== "pending" && c.status !== "active") continue;
+      for (const p of c.participants || []) {
+        if (p.user_id === user?.user_id || p.status === "declined") continue;
+        if (c.status === "active" && p.status === "accepted") m[p.user_id] = "active";
+        else if (m[p.user_id] !== "active") m[p.user_id] = "open";
+      }
+    }
+    return m;
+  }, [challengeList, user]);
 
   // Verpasste Emojis beim Besuch nachholen (nacheinander auf der eigenen Karte), dann als gesehen merken.
   const unseenLoadedRef = useRef(false);
@@ -2202,6 +2216,7 @@ export default function Dashboard() {
                     burst={(emojiQueues[u.user_id] || [])[0] || null}
                     onBurstDone={(id) => burstDone(u.user_id, id)}
                     onSendEmoji={u.user_id === user.user_id ? undefined : (e) => sendEmoji(u.user_id, e)}
+                    challengeState={challengeStateOf[u.user_id] || "none"}
                     onChallenge={u.user_id === user.user_id || !(me?.exercises || []).some((e) => !isActivity(e)) ? undefined : () => setChallengeFor(u.user_id)}
                   />
                 </div>

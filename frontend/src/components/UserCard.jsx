@@ -37,7 +37,7 @@ function useIsTouchDevice() {
   return isTouch;
 }
 
-export default function UserCard({ entry, isMe, flash, canBoost, onBoost, onCancelBoost, hasBoostedThisWeek, hideBoostButtons, celebrating, failing, pendingCelebration, pendingFailing, onCelebrationShown, onFailingShown, isOnline, isActive, seenEffects, onMarkSeen, onSendEmoji, onChallenge, burst, onBurstDone }) {
+export default function UserCard({ entry, isMe, flash, canBoost, onBoost, onCancelBoost, hasBoostedThisWeek, hideBoostButtons, celebrating, failing, pendingCelebration, pendingFailing, onCelebrationShown, onFailingShown, isOnline, isActive, seenEffects, onMarkSeen, onSendEmoji, onChallenge, challengeState = "none", burst, onBurstDone }) {
   const { t, locale } = useI18n();
   const { name, picture, week_number, values, handle, streak, all_time } = entry;
   const updated_at = entry.last_active_at || entry.updated_at; // „Stand“: letzter Eintrag, auch aus früheren Wochen
@@ -603,7 +603,7 @@ export default function UserCard({ entry, isMe, flash, canBoost, onBoost, onCanc
                     {!isMe && (
                       <div className="flex items-center gap-1 shrink-0 -my-1" data-testid={`card-actions-${entry.user_id}`}>
                         {onSendEmoji && <EmojiSender name={name} onSend={onSendEmoji} disabled={!!entry.starts_on} />}
-                        {onChallenge && exercises.length > 0 && !entry.all_paused && !entry.starts_on && entry.accepts_challenges !== false && <ChallengeButton name={name} onClick={onChallenge} />}
+                        {onChallenge && exercises.length > 0 && !entry.all_paused && !entry.starts_on && entry.accepts_challenges !== false && <ChallengeButton name={name} onClick={onChallenge} state={challengeState} />}
                       </div>
                     )}
                   </div>
