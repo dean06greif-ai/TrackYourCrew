@@ -69,6 +69,7 @@ export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
   const finish = useCallback(() => { onNeedRef.current?.("end"); onEnd(); }, [onEnd]);
   const next = useCallback(() => (last ? finish() : onStep(step + 1)), [last, finish, onStep, step]);
   const back = useCallback(() => { if (step > 0) onStep(step - 1); }, [onStep, step]);
+  // Scrollen sofort (hinter der Abdunklung sieht man es nicht, Dean 2026-12-01: schneller).
   // Ziel öffnen lassen, suchen, so ins Bild holen, dass auch die Erklärkarte Platz hat, vermessen.
   // Ablauf je Schritt (ruhig, Dean 2026-11-30): alter Rahmen blendet aus -> kurz warten -> Seite
   // öffnet/scrollt hinter der Abdunklung -> erst wenn alles steht, blenden Rahmen und Karte ein.
@@ -106,12 +107,12 @@ export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
           const fits = r.top >= HEADER && r.top + r.height <= vpNow.h - EDGE && !overlaps(placeCard(r, card, vpNow), card, r);
           const docTop = r.top + window.scrollY;
           if (!fits) {
-            if (docTop < HEADER) window.scrollTo({ top: 0, behavior: "smooth" });
+            if (docTop < HEADER) window.scrollTo({ top: 0, behavior: "instant" });
             else {
               const need = r.height + GAP + card.h;
               const room = vpNow.h - HEADER - EDGE;
               const want = need <= room ? HEADER + (room - need) / 2 : HEADER;
-              window.scrollTo({ top: Math.max(0, docTop - want), behavior: "smooth" });
+              window.scrollTo({ top: Math.max(0, docTop - want), behavior: "instant" });
             }
           }
         }
@@ -119,8 +120,8 @@ export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
         same = key === lastKey ? same + 1 : 0;
         lastKey = key;
         if (!shown) {
-          // 3 gleiche Messungen hintereinander (~0,45 s) = Seite steht -> jetzt einblenden
-          if (same >= 2 || Date.now() - started > 2500) {
+          // 2 gleiche Messungen hintereinander (~0,1 s) = Seite steht -> jetzt einblenden (Dean 2026-12-01: schneller)
+          if (same >= 1 || Date.now() - started > 1400) {
             shown = true;
             cur = { r, sx: window.scrollX, sy: window.scrollY };
             setBase(cur);
@@ -138,14 +139,14 @@ export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
         same = 0;
         lastKey = "none";
       }
-      timer = window.setTimeout(measure, 150);
+      timer = window.setTimeout(measure, shown ? 150 : 80);
     };
     // erst kurz ausblenden lassen, dann öffnen (Formular, Crew …) und vermessen
     const startTimer = window.setTimeout(() => {
       if (cfg.needs) onNeedRef.current?.(cfg.needs);
       started = Date.now();
       measure();
-    }, cfg.target ? 260 : 0);
+    }, cfg.target ? 120 : 0);
     const onResize = () => setVp({ w: window.innerWidth, h: window.innerHeight });
     const onScroll = () => setScroll({ x: window.scrollX, y: window.scrollY });
     window.addEventListener("resize", onResize);
@@ -200,13 +201,13 @@ export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
             initial={{ opacity: 0, ...spot }}
             animate={{ opacity: 1, ...spot }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.35, ease: "easeOut" }}
+            transition={{ duration: 0.22, ease: "easeOut" }}
             className="absolute border-4 border-white"
             style={{ boxShadow: "0 0 0 9999px rgba(0,0,0,0.68), 0 0 18px 2px rgba(255,255,255,0.6)" }}
             data-testid="tour-spotlight"
           />
         ) : (
-          <motion.div key="dim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }} className="absolute inset-0 bg-black/[0.68]" />
+          <motion.div key="dim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }} className="absolute inset-0 bg-black/[0.68]" />
         )}
       </AnimatePresence>
 
@@ -217,7 +218,7 @@ export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
         key={step}
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: settled && cardH ? 1 : 0, y: settled ? 0 : 8 }}
-        transition={{ duration: 0.35, ease: "easeOut" }}
+        transition={{ duration: 0.22, ease: "easeOut" }}
         className="absolute pointer-events-auto bg-[#0E0E0E] border border-[#CCFF00] shadow-[0_10px_40px_rgba(0,0,0,0.7)] p-4"
         style={{ width: cardW, left: pos.left, top: Math.max(EDGE, pos.top), pointerEvents: settled ? "auto" : "none" }}
         role="dialog"
