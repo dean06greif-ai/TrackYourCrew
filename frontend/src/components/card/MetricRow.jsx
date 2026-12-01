@@ -117,13 +117,15 @@ export function MetricRow({ exercise, value, canBoost, onBoost, onCancelBoost, i
             <button
               onClick={() => onBoost(exercise.key)}
               data-testid={`boost-button-${exercise.key}`}
-              className="ml-2 inline-flex items-center gap-1 px-2 py-1 border border-[#FF8800]/60 text-[#FF8800] hover:bg-[#FF8800] hover:text-black transition-colors text-[10px] uppercase tracking-widest"
+              aria-label={t("boost.button")}
+              className="ml-1 w-7 h-7 inline-flex items-center justify-center rounded-full border border-[#FF8800]/35 text-[#FF8800]/80 hover:text-[#FF8800] hover:border-[#FF8800] hover:bg-[#FF8800]/10 hover:shadow-[0_0_12px_rgba(255,136,0,0.35)] transition-all"
               title={t("boost.tooltip", {
                 pct: Number.isFinite(Number(exercise.progression_pct)) ? exercise.progression_pct : 10,
                 boost: Number.isFinite(Number(exercise.boost_pct)) ? exercise.boost_pct : 2 * (Number(exercise.progression_pct) || 10),
               })}
             >
-              <Flame size={11} weight="fill" /> Boost
+              {/* schlichter Flammen-Knopf statt Kasten mit Text (Dean 2026-12-01) */}
+              <Flame size={14} weight="fill" />
             </button>
           )}
         </div>

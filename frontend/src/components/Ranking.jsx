@@ -195,11 +195,12 @@ export default function Ranking({ open, onClose, users = [], meId }) {
                 {showRecords ? (
                 <div className="flex-1 overflow-y-auto scrollbar-dark p-6 space-y-4" data-testid="ranking-records">
                   {records.map((rec) => {
+                    if (!rec.rows.length) return null; // z. B. noch keine Herausforderung
                     // Top 3; bin ich nicht dabei, zusätzlich meine Zeile
                     const shown = rec.rows.map((r) => ({ ...r, place: rec.rows.findIndex((x) => x.value === r.value) + 1 })).filter((r, i) => i < 3 || r.user.user_id === meId);
-                    const fmtRec = (v) => (rec.id === "rate" ? `${v} %` : String(v));
+                    const fmtRec = (v) => (rec.id === "rate" || rec.id === "winrate" ? `${v} %` : String(v));
                     return (
-                      <div key={rec.id} className="border border-[#1A1A1A] bg-[#121212] p-4" data-testid={`record-${rec.id}`}>
+                      <div key={rec.id} className={`border border-[#1A1A1A] bg-[#121212] p-4 ${rec.id === "boosts" ? "opacity-75" : ""}`} data-testid={`record-${rec.id}`}>
                         <p className="text-[10px] uppercase tracking-[0.25em] text-ink-2 mb-3">{t(`ranking.rec.${rec.id}`)}</p>
                         <div className="space-y-2">
                           {shown.map((r) => {

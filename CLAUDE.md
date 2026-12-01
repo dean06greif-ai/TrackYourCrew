@@ -96,6 +96,11 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
   danach `missed`; `expires_in`/`seen` im Challenge-Objekt. Push an Eingeladene mit eingeschalteten Erinnerungen. Fenster `components/ChallengeReadyCheck.jsx`
   (ablaufender Balken, eigene Sounds `playChallengePop/Accept` in utils/soundEffects – keine fremden Aufnahmen). Angenommen = verbindlich.
   Im Herausfordern-Dialog grüner Punkt = online.
+  Seit 2026-12-01: kein Popup von selbst, erst Meldung unten (`challenge-notice`) bzw. „Öffnen“ in der Kachel, erst dann `seen` + 60 s.
+  Annehmen nur mit derselben Übung (gleiches Icon, sonst gleiche Einheit; `lib/challengeMatch.js` + `accept_challenge`).
+  Schalter „Herausforderungen erhalten“ (`/me/challenges-setting`, `users.accept_challenges`, Board `accepts_challenges`).
+  Board `challenge_stats` {won,total} -> Rekorde „wins“/„winrate“ (ab 3)/„boosts“. Bereich einklappbar (`tyc_chal_closed`), Logo `VsIcon` (CardActions).
+  Boost in den Einstellungen aus -> Boost dieser Woche fällt weg (`_drop_current_boost`).
 - **Emojis + Herausfordern auf der Karte:** fremde Karten haben unten Sprechblasen-Knopf (`components/CardActions.jsx`)
   und „Herausfordern“; `POST /api/emoji`, Live-Event `emoji`, verpasste über `/me/emojis/unseen`, Animation `EmojiBurst`.
 - **Prozent-Vergleiche:** nur echte Daten, je Übungsart erst ab `STATS_MIN_USERS` (50) Nutzern (`/me/stat-kinds`,

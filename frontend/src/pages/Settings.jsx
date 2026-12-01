@@ -103,6 +103,21 @@ export default function Settings() {
     if (!user) return;
     api.get("/me/friend-requests-setting").then(({ data }) => setAcceptRequests(data?.accept !== false)).catch(() => {});
   }, [user]);
+  // Herausforderungen erhalten (Dean 2026-12-01): aus = niemand kann einen herausfordern
+  const [acceptChallenges, setAcceptChallenges] = useState(true);
+  useEffect(() => {
+    if (!user) return;
+    api.get("/me/challenges-setting").then(({ data }) => setAcceptChallenges(data?.accept !== false)).catch(() => {});
+  }, [user]);
+  const toggleAcceptChallenges = async (next) => {
+    setAcceptChallenges(next);
+    try {
+      await api.put("/me/challenges-setting", { accept: next });
+    } catch (e) {
+      setAcceptChallenges(!next);
+      toast.error(e.response?.data?.detail || t("common.updateFailed"), { duration: 2500 });
+    }
+  };
   const toggleAcceptRequests = async (next) => {
     setAcceptRequests(next);
     try {
@@ -1172,6 +1187,22 @@ export default function Settings() {
                 </button>
                 <div className="flex-1">
                   <p className="font-anton text-xl tracking-tight">{t("settings.acceptRequests")}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-5 border border-[#222] bg-[#121212] p-5" data-testid="accept-challenges-row">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={acceptChallenges}
+                  onClick={() => toggleAcceptChallenges(!acceptChallenges)}
+                  data-testid="accept-challenges-toggle"
+                  className={`relative w-14 h-7 border transition-colors flex-shrink-0 ${acceptChallenges ? "bg-[#CCFF00] border-[#CCFF00]" : "bg-[#0A0A0A] border-[#333] hover:border-[#555]"}`}
+                >
+                  <span className={`absolute top-1/2 -translate-y-1/2 w-5 h-5 transition-all ${acceptChallenges ? "left-[30px] bg-black" : "left-0.5 bg-[#555]"}`} />
+                </button>
+                <div className="flex-1">
+                  <p className="font-anton text-xl tracking-tight">{t("settings.acceptChallenges")}</p>
+                  <p className="text-xs text-ink-3 mt-1">{t("settings.acceptChallengesHint")}</p>
                 </div>
               </div>
             </div>

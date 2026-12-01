@@ -18,14 +18,18 @@ export function BubbleIcon({ size = 18, filled = false }) {
 }
 
 // Herausfordern-Symbol: „VS“ im Kasten, im Schrift-Stil der Seite (Dean 2026-11-25, Vorschlag 3)
-export function VsIcon({ size = 18 }) {
+// Versus-Logo (Dean 2026-12-01: überall gleich): Kästchen mit „VS“, dahinter ein versetztes gelbes „VS“.
+// shade = Farbe des versetzten VS (auf gelbem Grund dunkler wählen, sonst sieht man es nicht)
+export function VsIcon({ size = 18, shade = "#CCFF00", className = "" }) {
+  const off = Math.max(1, Math.round(size * 0.08));
   return (
     <span
       aria-hidden
-      className="font-anton inline-flex items-center justify-center leading-none tracking-[0.02em] border-[1.5px] border-current"
+      className={`relative font-anton inline-flex items-center justify-center leading-none tracking-[0.02em] border-[1.5px] border-current shrink-0 ${className}`}
       style={{ width: size, height: size, fontSize: Math.round(size * 0.52) }}
     >
-      VS
+      <span className="absolute inset-0 flex items-center justify-center" style={{ color: shade, transform: `translate(${off}px, ${off}px)` }}>VS</span>
+      <span className="relative">VS</span>
     </span>
   );
 }

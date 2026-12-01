@@ -508,6 +508,18 @@ export function renderChallengeLoop(ctx, seconds, urgentFrom = Infinity) {
   }
 }
 
+// Meldung „X fordert dich heraus“ (Dean 2026-12-01): kurzes, helles Doppel-Pling
+export function playChallengeNotify() {
+  if (!soundEffects.ensureRunning()) return;
+  const ctx = soundEffects.audioContext;
+  const now = ctx.currentTime;
+  const out = ctx.createGain();
+  out.gain.value = 0.16;
+  out.connect(ctx.destination);
+  bell(ctx, out, NOTE.A4, now, 0.7, 0.3, 0.005);
+  bell(ctx, out, NOTE.D5, now + 0.12, 0.9, 0.3, 0.005);
+}
+
 // Kurzer Einzel-Sound beim Erscheinen (für Stellen ohne Schleife)
 export function playChallengePop() {
   const loop = startChallengeLoop();

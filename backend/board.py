@@ -8,7 +8,7 @@ from typing import Optional, List
 from datetime import datetime, timezone
 from core import ProgressUpdate, User, _notify, _picture_ref, api_router, db, get_current_user, manager
 from goals import _calc_week_number, _tz, _compute_user_state, _current_week_of, _exercise_status, _get_pct_for_week, _load_goals, _progress_by_week, _round_goal, _starts_on
-from social import _get_friend_ids_ordered
+from social import _get_friend_ids_ordered, _challenge_stats
 
 # -------------------- Progress --------------------
 async def _week_done(user_id: str, g: dict, week: int) -> bool:
@@ -390,6 +390,8 @@ async def _board_entry(u: dict, viewer_id: str, week: Optional[int] = None) -> d
         "is_online": u["user_id"] in manager.online_user_ids(),
         # Workout-Modus läuft gerade (Intervall-Timer) -> Crew sieht „LIVE · Runde 3/8 · 34“
         "live": _live_of(u["user_id"]) if not week else None,
+        # Einstellung „Herausforderungen erhalten“ (Dean 2026-12-01): aus -> kein Herausfordern-Knopf
+        "accepts_challenges": u.get("accept_challenges", True) is not False,
     }
 
 
@@ -467,6 +469,10 @@ async def board(week: Optional[int] = None, user: User = Depends(get_current_use
     by_id = {u["user_id"]: u for u in users_docs}
     users = [by_id[uid] for uid in target_ids if uid in by_id]
     result = [await _board_entry(u, user.user_id, week) for u in users]
+    # Siege aus Herausforderungen fürs Crew Ranking (Dean 2026-12-01)
+    chal = await _challenge_stats([u["user_id"] for u in result])
+    for e in result:
+        e["challenge_stats"] = chal.get(e["user_id"], {"won": 0, "total": 0})
     visible = set(target_ids)
     return {"week_number": week, "users": result, "online_user_ids": sorted(manager.online_user_ids() & visible)}
 
@@ -482,7 +488,9 @@ async def board_user(target_id: str, week: Optional[int] = None, user: User = De
     u = await db.users.find_one({"user_id": target_id}, {"_id": 0})
     if not u:
         raise HTTPException(status_code=404, detail="Nicht gefunden")
-    return {"week_number": week, "user": await _board_entry(u, user.user_id, week)}
+    entry = await _board_entry(u, user.user_id, week)
+    entry["challenge_stats"] = (await _challenge_stats([target_id]))[target_id]
+    return {"week_number": week, "user": entry}
 
 # -------------------- Seen Effects (Animationen pro Viewer 1× pro Event) --------------------
 # Ziel: Wenn jemand die Usercard eines anderen Users öffnet, soll die

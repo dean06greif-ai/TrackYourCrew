@@ -242,6 +242,35 @@ async def _challenge_out(c: dict, viewer_id: str) -> dict:
     return out
 
 
+async def _challenge_stats(user_ids: list) -> dict:
+    """Siege je Person aus beendeten Challenges (Crew Ranking, Dean 2026-12-01).
+    Zählt nur angenommene Teilnahmen; Team-Challenge geschafft = Sieg für alle im Team.
+    Rückgabe {user_id: {"won": n, "total": n}}."""
+    stats = {uid: {"won": 0, "total": 0} for uid in user_ids}
+    if not user_ids:
+        return stats
+    rows = await db.challenges.find(
+        {"monday": {"$lt": (_this_monday() - timedelta(days=6)).isoformat()},
+         "$or": [{"participants.user_id": {"$in": user_ids}}, {"from_user_id": {"$in": user_ids}},
+                 {"to_user_id": {"$in": user_ids}}]}, {"_id": 0}).to_list(5000)
+    for c in rows:
+        if sum(1 for p in _participants(c) if p["status"] == "accepted") < 2:
+            continue  # abgelehnt/verfallen: kein Ergebnis
+        winners = (c.get("result") or {}).get("winners")
+        if winners is None:  # noch nicht eingefroren -> einmal auswerten (friert das Ergebnis ein)
+            out = await _challenge_out(c, c["from_user_id"])
+            if out["status"] != "finished":
+                continue
+            winners = out.get("winners") or []
+        for p in _participants(c):
+            uid = p["user_id"]
+            if uid in stats and p["status"] == "accepted":
+                stats[uid]["total"] += 1
+                if uid in winners or "team" in winners:
+                    stats[uid]["won"] += 1
+    return stats
+
+
 class ChallengeCreate(BaseModel):
     to_user_ids: Optional[List[str]] = None
     to_user_id: Optional[str] = None  # alte Clients: nur eine Person
@@ -289,6 +318,12 @@ async def create_challenge(payload: ChallengeCreate, user: User = Depends(get_cu
     friends = set(await _get_friend_ids_ordered(user.user_id))
     if any(t not in friends for t in targets):
         raise HTTPException(status_code=404, detail="Nicht in deiner Crew")
+    # Einstellung „Herausforderungen erhalten“ aus (Dean 2026-12-01)
+    off = await db.users.find({"user_id": {"$in": targets}, "accept_challenges": False},
+                              {"_id": 0, "name": 1}).to_list(10)
+    if off:
+        raise HTTPException(status_code=400, detail=", ".join(u.get("name", "?") for u in off)
+                            + " nimmt gerade keine Herausforderungen an")
     g = await _load_goals(user.user_id)
     ex = next((e for e in g.get("exercises", []) if e["key"] == payload.from_key), None)
     if not ex or _exercise_status(ex) != "active":
@@ -355,9 +390,16 @@ async def accept_challenge(cid: str, payload: ChallengeAccept, user: User = Depe
     if not ex or _exercise_status(ex) != "active":
         raise HTTPException(status_code=404, detail="Übung nicht gefunden")
     creator_key = next((p.get("key") for p in _participants(c) if p["user_id"] == c["from_user_id"]), None)
-    fex = _ex_brief(await _load_goals(c["from_user_id"]), creator_key)
+    fex = c.get("ex") or _ex_brief(await _load_goals(c["from_user_id"]), creator_key)
     if fex and not _same_unit(fex["unit"], ex.get("unit", "")):
         raise HTTPException(status_code=400, detail="Die Einheiten passen nicht zusammen")
+    # Nur dieselbe Übung (Dean 2026-12-01): hat man eine Übung mit gleichem Icon (= gleiche Übungsart),
+    # muss es die sein; sonst reicht die gleiche Einheit.
+    if fex and fex.get("icon"):
+        same = [e["key"] for e in g.get("exercises", []) if e.get("icon") == fex["icon"]
+                and _exercise_status(e) == "active" and e.get("type") != "activity"]
+        if same and payload.to_key not in same:
+            raise HTTPException(status_code=400, detail="Bitte mit derselben Übung annehmen")
     parts = _set_participant(c, user.user_id, status="accepted", key=payload.to_key)
     await db.challenges.update_one({"id": cid}, {"$set": {"participants": parts}})
     c["participants"] = parts
@@ -815,6 +857,19 @@ async def join_via_invite(payload: FriendJoinRequest, user: User = Depends(get_c
     await _drop_requests(user.user_id, target["user_id"])
     await manager.send_to({target["user_id"]}, {"type": "friend_joined", "user_id": user.user_id})
     return {"ok": True, "friend": _public_user(target)}
+
+
+@api_router.get("/me/challenges-setting")
+async def get_challenges_setting(user: User = Depends(get_current_user)):
+    doc = await db.users.find_one({"user_id": user.user_id}, {"_id": 0, "accept_challenges": 1}) or {}
+    return {"accept": doc.get("accept_challenges", True) is not False}
+
+
+@api_router.put("/me/challenges-setting")
+async def set_challenges_setting(payload: FriendRequestsSetting, user: User = Depends(get_current_user)):
+    """Herausforderungen erhalten an/aus (gleiches Format wie die Freundschaftsanfragen)."""
+    await db.users.update_one({"user_id": user.user_id}, {"$set": {"accept_challenges": bool(payload.accept)}})
+    return {"accept": bool(payload.accept)}
 
 
 @api_router.get("/me/friend-requests-setting")

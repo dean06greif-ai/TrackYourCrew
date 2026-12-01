@@ -13,13 +13,23 @@ export function crewScore(entry) {
 
 // Rekorde der Crew (Dean 2026-11-28): je Kategorie alle absteigend sortiert, Gleichstand -> Name.
 // „rate“ = Erfolgsquote in % (nur wer schon eine Woche abgeschlossen hat).
-export const RECORDS = ["best", "current", "weeks", "failed", "rate"];
+// Dazu (Dean 2026-12-01): Siege aus Herausforderungen, Siegquote (ab 3 Herausforderungen) und
+// dezent am Ende die meisten Boosts.
+export const RECORDS = ["best", "current", "weeks", "failed", "rate", "wins", "winrate", "boosts"];
+export const WINRATE_MIN = 3;
 export function crewRecords(users) {
   const stats = (users || []).map((u) => {
     const s = u?.streak || {};
     const weeks = (s.completed_weeks || []).length;
     const failed = Number(s.failed_weeks) || 0;
+    const ch = u?.challenge_stats || {};
+    const total = Number(ch.total) || 0;
+    const won = Number(ch.won) || 0;
+    const boosts = (u?.exercises || []).reduce((n, e) => n + (e.boosted_weeks || []).length, 0);
     return {
+      wins: total ? won : null,
+      winrate: total >= WINRATE_MIN ? Math.round((won / total) * 100) : null,
+      boosts: boosts || null,
       user: u,
       best: Number(s.best) || 0,
       current: Number(s.current) || 0,

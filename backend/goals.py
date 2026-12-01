@@ -759,33 +759,39 @@ async def boost_exercise(payload: BoostRequest, user: User = Depends(get_current
     })
     return {"ok": True, "boost": new_boost}
 
-@api_router.delete("/boost")
-async def cancel_boost(user: User = Depends(get_current_user)):
-    g = await _load_goals(user.user_id)
+async def _drop_current_boost(user_id: str, user_name: str = "") -> bool:
+    """Boost dieser Woche zurücknehmen (falls vorhanden). True, wenn einer entfernt wurde."""
+    g = await _load_goals(user_id)
     sd = g["start_date"]
     if isinstance(sd, str):
         sd = datetime.fromisoformat(sd)
     cur_week = _calc_week_number(sd, g.get("tz"))
     existing_keys = {e["key"] for e in g["exercises"]}
-    boosts = g.get("boosts", [])
     # Nur Boosts beachten, deren Uebung noch existiert. Verwaiste Eintraege
     # werden ohnehin nicht ausgewertet und beim naechsten /boost aufgeraeumt.
     target = next(
-        (b for b in boosts
+        (b for b in g.get("boosts", [])
          if b["week_number"] == cur_week and b.get("exercise_key") in existing_keys),
         None,
     )
     if not target:
-        raise HTTPException(status_code=404, detail="Kein aktiver Boost diese Woche")
+        return False
     await db.user_goals.update_one(
-        {"user_id": user.user_id},
+        {"user_id": user_id},
         {"$pull": {"boosts": {"week_number": cur_week, "exercise_key": target["exercise_key"]}}},
     )
-    await _notify(user.user_id, {
+    await _notify(user_id, {
         "type": "boost_canceled",
-        "user_id": user.user_id,
-        "user_name": user.name,
+        "user_id": user_id,
+        "user_name": user_name,
         "exercise_key": target["exercise_key"],
         "week_number": cur_week,
     })
+    return True
+
+
+@api_router.delete("/boost")
+async def cancel_boost(user: User = Depends(get_current_user)):
+    if not await _drop_current_boost(user.user_id, user.name):
+        raise HTTPException(status_code=404, detail="Kein aktiver Boost diese Woche")
     return {"ok": True}

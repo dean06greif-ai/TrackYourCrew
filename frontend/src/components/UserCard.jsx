@@ -603,7 +603,7 @@ export default function UserCard({ entry, isMe, flash, canBoost, onBoost, onCanc
                     {!isMe && (
                       <div className="flex items-center gap-1 shrink-0 -my-1" data-testid={`card-actions-${entry.user_id}`}>
                         {onSendEmoji && <EmojiSender name={name} onSend={onSendEmoji} disabled={!!entry.starts_on} />}
-                        {onChallenge && exercises.length > 0 && !entry.all_paused && !entry.starts_on && <ChallengeButton name={name} onClick={onChallenge} />}
+                        {onChallenge && exercises.length > 0 && !entry.all_paused && !entry.starts_on && entry.accepts_challenges !== false && <ChallengeButton name={name} onClick={onChallenge} />}
                       </div>
                     )}
                   </div>

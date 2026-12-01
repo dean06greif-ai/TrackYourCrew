@@ -15,7 +15,7 @@ from google.oauth2 import id_token
 from google.auth.transport import requests as g_requests
 import i18n_messages
 from core import AuthPreferencesUpdate, BACKEND_PUBLIC_URL, CustomStepsUpdate, FRONTEND_URL, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_CLOCK_SKEW_SECONDS, HideBoostButtonsUpdate, LiveSaveUpdate, ProfileUpdate, SESSION_HINT_COOKIE, User, _audience, _challenge_query_for, _create_session_and_set_cookie, _notify, _rename_defaults, _set_session_cookies, _upsert_google_user, api_router, db, get_current_user, manager
-from goals import _load_goals
+from goals import _load_goals, _drop_current_boost
 
 # -------------------- Auth routes --------------------
 
@@ -305,6 +305,10 @@ async def set_hide_boost_buttons(payload: HideBoostButtonsUpdate, user: User = D
         {"user_id": user.user_id},
         {"$set": {"hide_boost_buttons": bool(payload.hide_boost_buttons)}}
     )
+    # Boost ausgeschaltet (Dean 2026-12-01): laufender Boost dieser Woche wird zurückgenommen,
+    # wer ihn in derselben Woche wieder einschaltet, kann frei neu wählen.
+    if payload.hide_boost_buttons:
+        await _drop_current_boost(user.user_id, user.name)
     return {"hide_boost_buttons": bool(payload.hide_boost_buttons)}
 
 # -------------------- Custom Steps (Schrittweiten) --------------------

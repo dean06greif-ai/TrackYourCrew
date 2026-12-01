@@ -1,8 +1,10 @@
 // Ready-Check für Herausforderungen (Dean 2026-11-26): Wer herausgefordert wird, bekommt ein Fenster
 // mit einem Balken, der in 60 Sekunden abläuft. Annehmen = verbindlich (kein Zurück), sonst verpasst.
+// Seit 2026-12-01 kein Popup mehr von selbst: erst eine Meldung unten, Antippen öffnet das Fenster,
+// erst dann laufen die 60 Sekunden (auch „Öffnen“ in der Challenge-Kachel, Ereignis CHALLENGE_OPEN_EVENT).
 // Eigene Sounds (utils/soundEffects): Signal beim Erscheinen, Bestätigung beim Annehmen.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Sword, UsersThree, Check } from "@phosphor-icons/react";
+import { UsersThree, Check, X } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { api } from "../lib/api";
 import { useI18n } from "../i18n";
@@ -10,10 +12,10 @@ import { formatAmount } from "../lib/amount";
 import { exerciseLabel, detectExerciseKind } from "../lib/exercises";
 import { avatarSrc } from "../lib/api";
 import ExerciseIcon from "./ExerciseIcon";
-import { useChallenges, CHALLENGES_EVENT } from "./Challenges";
-import { startChallengeLoop, playChallengeAccept, playChallengeDecline, preloadChallengeSounds } from "../utils/soundEffects";
-
-const sameUnit = (a, b) => (a || "").trim().toLowerCase().replace(/\.$/, "") === (b || "").trim().toLowerCase().replace(/\.$/, "");
+import { useChallenges, CHALLENGES_EVENT, CHALLENGE_OPEN_EVENT } from "./Challenges";
+import { VsIcon } from "./CardActions";
+import { challengeCandidates } from "../lib/challengeMatch";
+import { startChallengeLoop, playChallengeAccept, playChallengeDecline, playChallengeNotify, preloadChallengeSounds } from "../utils/soundEffects";
 
 export default function ChallengeReadyCheck({ board, meId }) {
   const { t, locale } = useI18n();
@@ -36,23 +38,45 @@ export default function ChallengeReadyCheck({ board, meId }) {
     return () => document.removeEventListener("visibilitychange", h);
   }, []);
 
-  // Nächste offene Einladung -> dem Server „gesehen“ melden (ab jetzt laufen die 60 s) -> Fenster öffnen
+  // Öffnen = dem Server „gesehen“ melden (ab jetzt laufen die 60 s) -> Fenster
   const opening = useRef(false);
-  useEffect(() => {
-    if (cur || !list || !visible || opening.current) return;
-    const c = list.find((x) => x.my_status === "invited" && x.expires_in > 0 && !handled.current.has(x.id));
-    if (!c) return;
+  const open = (id) => {
+    if (cur || opening.current) return;
     opening.current = true;
-    api.post(`/challenges/${c.id}/seen`)
+    api.post(`/challenges/${id}/seen`)
       .then(({ data }) => {
-        if (data?.my_status !== "invited" || !(data.expires_in > 0)) { handled.current.add(c.id); return; }
+        if (data?.my_status !== "invited" || !(data.expires_in > 0)) {
+          handled.current.add(id);
+          window.dispatchEvent(new Event(CHALLENGES_EVENT));
+          return;
+        }
         setCur({ c: data, deadline: Date.now() + data.expires_in * 1000 });
         setPhase("ask");
         setPick("");
       })
-      .catch(() => {}) // offline: beim nächsten Laden erneut
+      .catch(() => {}) // offline: später erneut
       .finally(() => { opening.current = false; });
-  }, [list, cur, visible]);
+  };
+  const openRef = useRef(open);
+  openRef.current = open;
+  useEffect(() => {
+    const h = (e) => openRef.current(e.detail);
+    window.addEventListener(CHALLENGE_OPEN_EVENT, h);
+    return () => window.removeEventListener(CHALLENGE_OPEN_EVENT, h);
+  }, []);
+
+  // Offene Einladung: schon geöffnet (Frist läuft) -> Fenster wieder zeigen, sonst nur die Meldung
+  const [hidden, setHidden] = useState(() => new Set()); // Meldung weggeklickt (bleibt in der Kachel)
+  const invite = list?.find((x) => x.my_status === "invited" && x.expires_in > 0 && !handled.current.has(x.id)) || null;
+  useEffect(() => {
+    if (!cur && invite?.seen && visible) openRef.current(invite.id);
+  }, [invite, cur, visible]);
+  const notified = useRef(new Set());
+  useEffect(() => {
+    if (!invite || invite.seen || cur || notified.current.has(invite.id)) return;
+    notified.current.add(invite.id);
+    playChallengeNotify();
+  }, [invite, cur]);
 
   // Sounds gleich beim Öffnen des Dashboards laden (dann startet der Sound beim Herausfordern sofort)
   useEffect(() => { preloadChallengeSounds(); }, []);
@@ -87,19 +111,40 @@ export default function ChallengeReadyCheck({ board, meId }) {
   // Passende eigene Übung (gleiche Einheit, am liebsten gleiche Art)
   const c = cur?.c;
   const myExercises = useMemo(() => ((board?.users || []).find((u) => u.user_id === meId)?.exercises || []).filter((e) => e.type !== "activity" && !e.paused), [board, meId]);
-  const candidates = useMemo(() => (c?.ex ? myExercises.filter((e) => sameUnit(e.unit, c.ex.unit)) : []), [myExercises, c]);
+  const candidates = useMemo(() => challengeCandidates(myExercises, c?.ex), [myExercises, c]);
   const kind = c?.ex ? detectExerciseKind(c.ex.name) : null;
   const preferred = candidates.find((e) => kind && detectExerciseKind(e.name) === kind) || candidates[0];
   const chosen = pick || preferred?.key || "";
 
-  if (!c) return null;
+  if (!c) {
+    if (!invite || invite.seen || hidden.has(invite.id)) return null;
+    const by = invite.participants.find((p) => p.user_id === invite.creator_id)?.name || "";
+    return (
+      <div className="fixed inset-x-0 bottom-4 z-[55] flex justify-center px-4 pointer-events-none" data-testid="challenge-notice">
+        <div className="pointer-events-auto w-full max-w-md flex items-center gap-3 border border-[#CCFF00]/60 bg-[#0B0B0B]/95 backdrop-blur px-3 py-2.5 shadow-[0_0_40px_rgba(204,255,0,0.15)] animate-[rc-notice_.3s_ease-out]">
+          <span className="text-white">{invite.kind === "team" ? <UsersThree size={22} weight="bold" className="text-[#CCFF00]" /> : <VsIcon size={24} />}</span>
+          <button type="button" onClick={() => open(invite.id)} className="flex-1 min-w-0 text-left" data-testid="challenge-notice-open">
+            <p className="text-sm text-white leading-tight truncate">{t("chal.live.created", { name: by })}</p>
+            <p className="text-[10px] uppercase tracking-widest text-ink-3 mt-0.5 truncate">
+              {invite.ex ? `${exerciseLabel(invite.ex)} · ` : ""}{t("chal.notice.tap")}
+            </p>
+          </button>
+          <button type="button" onClick={() => open(invite.id)} className="bg-[#CCFF00] text-black font-bold uppercase tracking-widest text-[11px] px-3 py-2 hover:bg-[#D4FF33]">
+            {t("chal.open")}
+          </button>
+          <button type="button" aria-label={t("common.close")} onClick={() => setHidden((s) => new Set(s).add(invite.id))} className="text-ink-3 hover:text-white p-1" data-testid="challenge-notice-hide">
+            <X size={14} weight="bold" />
+          </button>
+        </div>
+      </div>
+    );
+  }
   const from = c.participants.find((p) => p.user_id === c.creator_id)?.name || "";
   const total = (c.accept_seconds || 60) * 1000;
   const pct = Math.max(0, Math.min(100, (left / total) * 100));
   const urgent = left < 10000;
   // Farbton: 75 (Neon-Gelbgrün) bei vollem Balken -> 0 (Rot) am Ende
   const barHue = Math.round(75 * Math.min(1, pct / 70));
-  const Icon = c.kind === "team" ? UsersThree : Sword;
 
   const close = () => {
     handled.current.add(c.id);
@@ -153,7 +198,7 @@ export default function ChallengeReadyCheck({ board, meId }) {
       <div className="w-full max-w-md border border-[#CCFF00]/60 bg-[#0B0B0B] shadow-[0_0_60px_rgba(204,255,0,0.15)]" role="dialog" aria-modal="true">
         <div className="p-5 text-center">
           <p className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.35em] text-[#CCFF00]">
-            {phase === "accepted" ? <Check size={12} weight="bold" /> : <Icon size={12} weight="fill" />}
+            {phase === "accepted" ? <Check size={12} weight="bold" /> : c.kind === "team" ? <UsersThree size={12} weight="fill" /> : <VsIcon size={14} shade="#4d6000" />}
             {t(c.kind === "team" ? "chal.rc.kickerTeam" : "chal.rc.kickerDuel")}
           </p>
           <h2 className="font-anton text-3xl leading-tight tracking-tight mt-3">
@@ -168,7 +213,9 @@ export default function ChallengeReadyCheck({ board, meId }) {
           {/* Du gegen sie bzw. ihr zusammen – mit dem Stand dieser Woche */}
           <div className="mt-5 flex items-center gap-3" data-testid="rc-versus">
             {avatar(creator, from, theirVal)}
-            <span className="font-anton text-2xl text-[#CCFF00] shrink-0">{c.kind === "team" ? "+" : "VS"}</span>
+            {c.kind === "team"
+              ? <span className="font-anton text-2xl text-[#CCFF00] shrink-0">+</span>
+              : <span className="text-white shrink-0"><VsIcon size={46} /></span>}
             {avatar(me, t("chal.rc.you"), myVal)}
           </div>
           <p className="mt-3 text-[10px] uppercase tracking-widest text-ink-3">{t("chal.rc.thisWeek")}</p>
@@ -197,46 +244,65 @@ export default function ChallengeReadyCheck({ board, meId }) {
 
         {phase !== "accepted" && (
           <>
-            {/* ablaufender Balken */}
-            {/* Farbe wandert von Neon über Orange zu Rot, Lichtschimmer läuft durch, die Spitze glüht;
-                in den letzten 10 s pulsiert der Balken (Dean 2026-11-30: „cooler animieren“) */}
+            {/* ablaufender Balken als Zündschnur (Dean 2026-12-01: Abbrennen im Balken, kein Punkt):
+                vorne der noch frische Teil (Neon -> Rot, Lichtschimmer), an der Kante glüht er weiß-orange,
+                dahinter bleibt ein verkohlter Rest mit nachglimmender Glut; in den letzten 10 s pulsiert er */}
             <div className="relative h-2.5 bg-[#141414] overflow-visible" data-testid="rc-bar">
+              {/* verkohlter Rest */}
+              <div
+                aria-hidden
+                className="absolute inset-y-0 right-0"
+                style={{
+                  left: `${pct}%`,
+                  transition: "left 100ms linear",
+                  background: "linear-gradient(90deg, rgba(255,110,20,.85) 0, #6b2a0c 5px, #2a150b 22px, #1a120e 60px, #151210 100%)",
+                }}
+              >
+                <span
+                  className="absolute inset-0"
+                  style={{
+                    backgroundImage: "radial-gradient(circle at 30% 40%, rgba(255,90,0,.55) 0 1px, transparent 1.6px), radial-gradient(circle at 75% 70%, rgba(255,140,40,.4) 0 0.8px, transparent 1.4px)",
+                    backgroundSize: "11px 100%, 17px 100%",
+                    maskImage: "linear-gradient(90deg, #000 0, rgba(0,0,0,.6) 40px, transparent 140px)",
+                    WebkitMaskImage: "linear-gradient(90deg, #000 0, rgba(0,0,0,.6) 40px, transparent 140px)",
+                    animation: "rc-ember 1.3s ease-in-out infinite",
+                  }}
+                />
+              </div>
+              {/* frischer Teil */}
               <div
                 className="relative h-full transition-[width] duration-100 ease-linear overflow-hidden"
                 style={{
                   width: `${pct}%`,
                   background: `linear-gradient(90deg, hsl(${barHue} 100% 35%), hsl(${barHue} 100% 50%))`,
-                  boxShadow: `0 0 14px hsl(${barHue} 100% 50% / .7)`,
+                  boxShadow: `0 0 14px hsl(${barHue} 100% 50% / .6)`,
                   animation: urgent ? "rc-urgent 0.5s ease-in-out infinite" : undefined,
                 }}
               >
                 <span
                   aria-hidden
                   className="absolute inset-y-0 left-0 w-1/3"
-                  style={{ background: "linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent)", animation: `rc-shimmer ${urgent ? 0.7 : 1.6}s linear infinite` }}
+                  style={{ background: "linear-gradient(90deg, transparent, rgba(255,255,255,.5), transparent)", animation: `rc-shimmer ${urgent ? 0.7 : 1.6}s linear infinite` }}
+                />
+                {/* die Hitze frisst sich von der Kante in den Balken */}
+                <span
+                  aria-hidden
+                  className="absolute inset-y-0 right-0 w-8"
+                  style={{ background: "linear-gradient(90deg, transparent, rgba(255,170,60,.85) 60%, #fff6e0)", animation: "rc-flicker 0.14s steps(2) infinite" }}
                 />
               </div>
-              {/* Zündschnur: die Spitze brennt weiß glühend ab und sprüht Funken */}
+              {/* glühende Kante mit Funken */}
               {pct > 0 && (
-                <span aria-hidden className="absolute inset-y-0 pointer-events-none" style={{ left: `${pct}%`, transition: "left 100ms linear" }}>
+                <span aria-hidden className="absolute -inset-y-0.5 pointer-events-none" style={{ left: `${pct}%`, transition: "left 100ms linear" }}>
                   <span
-                    className="absolute inset-y-0 right-0 w-10"
-                    style={{ background: "linear-gradient(90deg, transparent, rgba(255,255,255,.9))" }}
+                    className="absolute inset-y-0 -left-px w-[2px] bg-white"
+                    style={{ boxShadow: "0 0 6px 2px rgba(255,230,180,.95), 0 0 16px 5px rgba(255,120,0,.6)", animation: "rc-flicker 0.12s steps(2) infinite" }}
                   />
-                  <span
-                    className="absolute top-1/2 -right-2 w-4 h-4 rounded-full bg-white"
-                    style={{
-                      transform: "translateY(-50%)",
-                      filter: "blur(1.5px)",
-                      boxShadow: `0 0 10px 4px rgba(255,255,255,.95), 0 0 26px 8px hsl(${barHue} 100% 55% / .75)`,
-                      animation: "rc-flicker 0.12s steps(2) infinite",
-                    }}
-                  />
-                  {[0, 1, 2, 3].map((n) => (
+                  {[0, 1, 2].map((n) => (
                     <span
                       key={n}
-                      className="absolute top-1/2 left-0 w-1 h-1 rounded-full bg-white"
-                      style={{ boxShadow: "0 0 6px 2px rgba(255,255,255,.9)", animation: `rc-sparkfly-${n % 2} ${0.5 + n * 0.12}s ease-out ${n * 0.13}s infinite` }}
+                      className="absolute top-1/2 left-0 w-[3px] h-[3px] rounded-full bg-[#FFE7B0]"
+                      style={{ boxShadow: "0 0 4px 1px rgba(255,170,60,.9)", animation: `rc-sparkfly-${n % 2} ${0.5 + n * 0.15}s ease-out ${n * 0.17}s infinite` }}
                     />
                   ))}
                 </span>

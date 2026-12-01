@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Sword, UsersThree, Trophy, X, Check, Plus } from "@phosphor-icons/react";
+import { UsersThree, Trophy, X, Check, Plus, CaretDown } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { api } from "../lib/api";
 import { useI18n, formatNumber } from "../i18n";
@@ -7,6 +7,10 @@ import { formatAmount, amountParts } from "../lib/amount";
 import { exerciseLabel, detectExerciseKind } from "../lib/exercises";
 import ExerciseIcon from "./ExerciseIcon";
 import { track } from "../lib/usage";
+import { VsIcon } from "./CardActions";
+
+// Ready-Check öffnen (Ereignis an ChallengeReadyCheck, detail = Challenge-ID)
+export const CHALLENGE_OPEN_EVENT = "tyc:challenge-open";
 
 // Crew-Challenges (Plan 12e, Gruppen seit 2026-11-25). Herausforderung für die laufende Kalenderwoche:
 // Duell („wer schafft am meisten?“) oder gemeinsames Ziel, mit einer oder mehreren Personen aus der Crew.
@@ -48,19 +52,9 @@ export function ChallengeRow({ c, meId, onChanged, compact = false, board }) {
   const others = c.participants.filter((p) => p.user_id !== meId);
   const active = others.filter((p) => p.status !== "declined");
   const otherNames = (active.length ? active : others).map((p) => p.name).join(", ");
-  const Icon = c.kind === "team" ? UsersThree : Sword;
   const highlight = c.winners || c.leaders || [];
   const invited = c.participants.filter((p) => p.status === "invited").map((p) => p.name);
   const declined = c.participants.filter((p) => p.status === "declined").map((p) => p.name);
-
-  // Annehmen: passende eigene Übung vorschlagen (gleiche Art, sonst gleiche Einheit)
-  const myExercises = useMemo(() => ((board?.users || []).find((u) => u.user_id === meId)?.exercises || []).filter((e) => e.type !== "activity"), [board, meId]);
-  const fromKind = ex ? detectExerciseKind(ex.name) : null;
-  const unitOk = (e) => (e.unit || "").trim().toLowerCase().replace(/\.$/, "") === (ex?.unit || "").trim().toLowerCase().replace(/\.$/, "");
-  const candidates = myExercises.filter(unitOk);
-  const preferred = candidates.find((e) => fromKind && detectExerciseKind(e.name) === fromKind) || candidates[0];
-  const [pick, setPick] = useState(preferred?.key || "");
-  useEffect(() => { if (!pick && preferred) setPick(preferred.key); }, [preferred, pick]);
 
   const act = async (fn, okMsg) => {
     setBusy(true);
@@ -92,7 +86,9 @@ export function ChallengeRow({ c, meId, onChanged, compact = false, board }) {
   return (
     <div className={`border bg-[#121212] ${compact ? "p-3" : "p-4"} ${c.my_status === "invited" && (c.status === "pending" || c.status === "active") ? "border-[#CCFF00]/50" : "border-[#222]"}`} data-testid={`challenge-${c.id}`} data-status={c.status}>
       <div className="flex items-start gap-3">
-        <Icon size={18} weight="bold" className="shrink-0 mt-0.5" style={{ color: ex?.color || "#CCFF00" }} />
+        {c.kind === "team"
+          ? <UsersThree size={18} weight="bold" className="shrink-0 mt-0.5" style={{ color: ex?.color || "#CCFF00" }} />
+          : <span className="mt-0.5 text-white"><VsIcon size={20} /></span>}
         <div className="min-w-0 flex-1">
           <p className="text-sm text-white leading-snug">
             {c.kind === "team"
@@ -147,22 +143,14 @@ export function ChallengeRow({ c, meId, onChanged, compact = false, board }) {
       )}
 
       {(c.status === "pending" || c.status === "active") && c.my_status === "invited" && (
-        <div className="mt-3 flex flex-col sm:flex-row gap-2">
-          {candidates.length > 0 ? (
-            <select value={pick} onChange={(e) => setPick(e.target.value)} className="flex-1 min-w-0 bg-[#0A0A0A] border border-[#333] text-white text-sm px-3 py-2" data-testid={`challenge-pick-${c.id}`} aria-label={t("chal.yourExercise")}>
-              {candidates.map((e) => <option key={e.key} value={e.key}>{exerciseLabel(e)}</option>)}
-            </select>
-          ) : (
-            <p className="flex-1 text-xs text-ink-3">{t("chal.noMatch")}</p>
-          )}
-          <div className="flex gap-2">
-            <button type="button" disabled={busy || !pick} onClick={() => act(() => api.post(`/challenges/${c.id}/accept`, { to_key: pick }), t("chal.accepted"))} className="flex-1 sm:flex-none bg-[#CCFF00] text-black font-bold uppercase tracking-widest text-xs px-4 py-2.5 hover:bg-[#D4FF33] disabled:opacity-40 flex items-center justify-center gap-1.5" data-testid={`challenge-accept-${c.id}`}>
-              <Check size={13} weight="bold" /> {t("chal.accept")}
-            </button>
-            <button type="button" disabled={busy} onClick={() => act(() => api.post(`/challenges/${c.id}/decline`))} className="border border-[#333] text-ink-2 hover:text-white uppercase tracking-widest text-xs px-3 py-2.5" data-testid={`challenge-decline-${c.id}`}>
-              {t("chal.decline")}
-            </button>
-          </div>
+        // Annehmen nur über den Ready-Check (Dean 2026-12-01): Öffnen startet die 60 Sekunden
+        <div className="mt-3 flex gap-2">
+          <button type="button" disabled={busy} onClick={() => window.dispatchEvent(new CustomEvent(CHALLENGE_OPEN_EVENT, { detail: c.id }))} className="flex-1 bg-[#CCFF00] text-black font-bold uppercase tracking-widest text-xs px-4 py-2.5 hover:bg-[#D4FF33] disabled:opacity-40 flex items-center justify-center gap-1.5" data-testid={`challenge-open-${c.id}`}>
+            <Check size={13} weight="bold" /> {t("chal.open")}
+          </button>
+          <button type="button" disabled={busy} onClick={() => act(() => api.post(`/challenges/${c.id}/decline`))} className="border border-[#333] text-ink-2 hover:text-white uppercase tracking-widest text-xs px-3 py-2.5" data-testid={`challenge-decline-${c.id}`}>
+            {t("chal.decline")}
+          </button>
         </div>
       )}
       {c.status === "pending" && c.creator_id === meId && (
@@ -181,7 +169,7 @@ function ChallengeDialog({ open, onClose, board, meId, onDone, presetTo, onlineI
   const { t, locale } = useI18n();
   // Ready-Check: nur wer gerade online ist, kann in 60 s annehmen -> grüner Punkt
   const isOn = (id) => !!onlineIds?.has?.(id);
-  const friends = (board?.users || []).filter((u) => u.user_id !== meId && !u.all_paused);
+  const friends = (board?.users || []).filter((u) => u.user_id !== meId && !u.all_paused && u.accepts_challenges !== false);
   const myExercises = ((board?.users || []).find((u) => u.user_id === meId)?.exercises || []).filter((e) => e.type !== "activity");
   const [to, setTo] = useState([]);
   const [adding, setAdding] = useState(false);
@@ -298,7 +286,7 @@ function ChallengeDialog({ open, onClose, board, meId, onDone, presetTo, onlineI
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2" role="radiogroup">
-              {[["duel", Sword], ["team", UsersThree]].map(([k, I]) => (
+              {[["duel", VsIcon], ["team", UsersThree]].map(([k, I]) => (
                 <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)} data-testid={`challenge-kind-${k}`}
                   className={`border p-3 text-left transition-colors ${kind === k ? "border-[#CCFF00] bg-[#CCFF00]/10" : "border-[#222] hover:border-[#444]"}`}>
                   <span className="flex items-center gap-2 text-xs uppercase tracking-widest text-white"><I size={15} weight="bold" className="text-[#CCFF00]" /> {t(`chal.kind.${k}`)}</span>
@@ -354,6 +342,9 @@ export default function ChallengesSection({ board, meId, openFor = null, onClose
   const { t } = useI18n();
   const [list, reload] = useChallenges(true);
   const hasFriends = (board?.users || []).some((u) => u.user_id !== meId);
+  // Einklappbar, Zustand gemerkt (Dean 2026-12-01)
+  const [closed, setClosed] = useState(() => { try { return localStorage.getItem("tyc_chal_closed") === "1"; } catch { return false; } });
+  const toggle = () => setClosed((v) => { try { localStorage.setItem("tyc_chal_closed", v ? "0" : "1"); } catch { /* egal */ } return !v; });
   const dialog = (
     <ChallengeDialog open={!!openFor} presetTo={openFor} onClose={() => onCloseFor?.()} board={board} meId={meId} onDone={reload} onlineIds={onlineIds} />
   );
@@ -367,10 +358,15 @@ export default function ChallengesSection({ board, meId, openFor = null, onClose
 
   return (
     <section className="max-w-7xl mx-auto px-6 pt-8" data-testid="challenges-section">
-      <p className="text-xs uppercase tracking-[0.3em] text-[#CCFF00] flex items-center gap-2 mb-3"><Sword size={14} weight="bold" /> {t("chal.title")}</p>
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-        {shown.map((c) => <ChallengeRow key={c.id} c={c} meId={meId} board={board} onChanged={reload} />)}
-      </div>
+      <button type="button" onClick={toggle} aria-expanded={!closed} className="text-xs uppercase tracking-[0.3em] text-[#CCFF00] flex items-center gap-2 mb-3 hover:text-[#D4FF33]" data-testid="challenges-toggle">
+        {t("chal.title")} <span className="text-ink-3 tracking-normal">({shown.length})</span>
+        <CaretDown size={12} weight="bold" className={`transition-transform ${closed ? "-rotate-90" : ""}`} />
+      </button>
+      {!closed && (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+          {shown.map((c) => <ChallengeRow key={c.id} c={c} meId={meId} board={board} onChanged={reload} />)}
+        </div>
+      )}
       {dialog}
     </section>
   );
