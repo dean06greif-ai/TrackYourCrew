@@ -151,7 +151,7 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
 - **Sprachdateien nachladen (2026-11-30):** nur Englisch fest im Paket, de/es/fr per `loadLang` (index.jsx lädt die aktuelle vor dem
   ersten Bild, `setLang` schaltet erst nach dem Laden um, Coach-Sprache via `useLangLoaded`). Bibliotheken in eigenen Paketen
   (`manualChunks` in vite.config.js: react, motion, icons, vendor) -> Hauptpaket 706 -> 344 KB.
-- **Fitness-Adventskalender (2026-12-01):** nur im Dezember, Geschenk-Knopf oben im Dashboard -> `components/AdventCalendar.jsx`
+- **Fitness-Adventskalender (2026-12-01):** nur im Dezember, schwebendes Geschenk rechts unter der Kopfzeile (`components/AdventGift.jsx`, Punkt = heutiges Türchen offen) -> `components/AdventCalendar.jsx`
   (Anordnung/Farben wie in den Advent-Videos, `lib/advent.js`), Backend `backend/advent.py` (`ADVENT_TASKS`, `db.advent`).
   Türchen von heute und früher gehen auf; Stand = Tageswerte der passenden Übung (gleiches Icon) + Einträge im Türchen;
   „Eintragen“ schreibt bei passender Übung einen normalen Eintrag (zählt für die Karte), sonst nur im Türchen; Abhaken erst ab Ziel.
