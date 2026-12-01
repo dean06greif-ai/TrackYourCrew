@@ -122,7 +122,7 @@ export default function ChallengeReadyCheck({ board, meId }) {
     return (
       <div className="fixed inset-x-0 bottom-4 z-[55] flex justify-center px-4 pointer-events-none" data-testid="challenge-notice">
         <div className="pointer-events-auto w-full max-w-md flex items-center gap-3 border border-[#CCFF00]/60 bg-[#0B0B0B]/95 backdrop-blur px-3 py-2.5 shadow-[0_0_40px_rgba(204,255,0,0.15)] animate-[rc-notice_.3s_ease-out]">
-          <span className="text-white">{invite.kind === "team" ? <UsersThree size={22} weight="bold" className="text-[#CCFF00]" /> : <VsIcon size={24} />}</span>
+          <span className="text-white">{invite.kind === "team" ? <UsersThree size={22} weight="bold" className="text-[#CCFF00]" /> : <VsIcon size={28} />}</span>
           <button type="button" onClick={() => open(invite.id)} className="flex-1 min-w-0 text-left" data-testid="challenge-notice-open">
             <p className="text-sm text-white leading-tight truncate">{t("chal.live.created", { name: by })}</p>
             <p className="text-[10px] uppercase tracking-widest text-ink-3 mt-0.5 truncate">
@@ -198,7 +198,7 @@ export default function ChallengeReadyCheck({ board, meId }) {
       <div className="w-full max-w-md border border-[#CCFF00]/60 bg-[#0B0B0B] shadow-[0_0_60px_rgba(204,255,0,0.15)]" role="dialog" aria-modal="true">
         <div className="p-5 text-center">
           <p className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.35em] text-[#CCFF00]">
-            {phase === "accepted" ? <Check size={12} weight="bold" /> : c.kind === "team" ? <UsersThree size={12} weight="fill" /> : <VsIcon size={14} shade="#4d6000" />}
+            {phase === "accepted" ? <Check size={12} weight="bold" /> : c.kind === "team" ? <UsersThree size={12} weight="fill" /> : <VsIcon size={16} shade="#4d6000" />}
             {t(c.kind === "team" ? "chal.rc.kickerTeam" : "chal.rc.kickerDuel")}
           </p>
           <h2 className="font-anton text-3xl leading-tight tracking-tight mt-3">
@@ -215,7 +215,7 @@ export default function ChallengeReadyCheck({ board, meId }) {
             {avatar(creator, from, theirVal)}
             {c.kind === "team"
               ? <span className="font-anton text-2xl text-[#CCFF00] shrink-0">+</span>
-              : <span className="text-white shrink-0"><VsIcon size={46} /></span>}
+              : <span className="text-white shrink-0"><VsIcon size={52} /></span>}
             {avatar(me, t("chal.rc.you"), myVal)}
           </div>
           <p className="mt-3 text-[10px] uppercase tracking-widest text-ink-3">{t("chal.rc.thisWeek")}</p>
