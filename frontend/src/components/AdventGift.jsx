@@ -43,10 +43,10 @@ export function GiftArt({ size = 56, sparkles = true, open = false }) {
       <motion.circle cx="32" cy="30" r="9" fill="#fff3b0" initial={{ opacity: 0, scale: 0 }}
         animate={open ? { opacity: [0, 1, 0], scale: [0.2, 2.2, 3.2] } : { opacity: 0, scale: 0 }}
         style={{ transformOrigin: "32px 30px" }} transition={{ duration: 0.55, ease: "easeOut" }} />
-      {/* Deckel + Schleife: springen beim Antippen hoch und kippen weg */}
-      <motion.g style={{ transformOrigin: "16px 28px" }} initial={false}
-        animate={open ? { y: -18, rotate: -32, opacity: 0 } : { y: 0, rotate: 0, opacity: 1 }}
-        transition={{ duration: 0.45, ease: [0.2, 0.9, 0.3, 1] }}>
+      {/* Deckel + Schleife: klappen wie an einem Scharnier hinten links auf (bleiben sichtbar) */}
+      <motion.g style={{ transformOrigin: "10px 33px", transformBox: "view-box" }} initial={false}
+        animate={open ? { rotate: -72, y: -2 } : { rotate: 0, y: 0 }}
+        transition={{ duration: 0.42, ease: [0.25, 1.3, 0.5, 1] }}>
       <rect x="10" y="23" width="44" height="10" rx="2.5" fill="url(#ag-lid)" />
       <rect x="12" y="24.3" width="16" height="1.6" rx=".8" fill="#fff" opacity=".35" />
       <rect x="28" y="23" width="8" height="10" fill="url(#ag-gold-v)" />
@@ -67,17 +67,25 @@ export function GiftArt({ size = 56, sparkles = true, open = false }) {
   );
 }
 
-export default function AdventGift({ onOpen }) {
+export default function AdventGift({ onOpen, active = false }) {
   const { t } = useI18n();
   // Antippen: Deckel springt auf, Licht strahlt heraus, dann wächst das Kalender-Fenster daraus
   const [opening, setOpening] = useState(false);
   const open = () => {
     if (opening) return;
     setOpening(true);
-    window.setTimeout(() => onOpen(), 420);
+    window.setTimeout(() => onOpen(), 160); // Fenster wächst schon, während der Deckel aufgeht
   };
+  // Kalender wieder zu: Deckel schließt sich, Punkt neu prüfen
+  const [reload, setReload] = useState(0);
+  useEffect(() => {
+    if (!active && opening) { setOpening(false); setReload((r) => r + 1); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
   // Punkt, solange das heutige Türchen noch nicht abgehakt ist (neu geladen, wenn der Kalender zugeht)
   const [dot, setDot] = useState(false);
+  // Kalender-Code schon vorladen, damit das Fenster ohne Wartezeit aus dem Geschenk wächst
+  useEffect(() => { import("./AdventCalendar").catch(() => {}); }, []);
   useEffect(() => {
     let alive = true;
     api.get("/advent").then(({ data }) => {
@@ -85,7 +93,7 @@ export default function AdventGift({ onOpen }) {
       if (alive) setDot(!!(data?.active && d && !d.done));
     }).catch(() => {});
     return () => { alive = false; };
-  }, []);
+  }, [reload]);
   return (
     <motion.button
       type="button"
@@ -93,14 +101,14 @@ export default function AdventGift({ onOpen }) {
       aria-label={t("advent.button")}
       title={t("advent.button")}
       data-testid="open-advent"
-      className="fixed right-3 md:right-6 top-[80px] md:top-[88px] z-30 w-12 h-12 flex items-center justify-center drop-shadow-[0_0_12px_rgba(204,255,0,0.18)]"
+      className="fixed right-3 md:right-6 top-[80px] md:top-[88px] z-30 w-[46px] h-[46px] flex items-center justify-center drop-shadow-[0_0_12px_rgba(204,255,0,0.18)]"
       initial={{ opacity: 0, scale: 0.6 }}
       animate={opening ? { opacity: 1, scale: 1.25, y: 0, rotate: 0 } : { opacity: 1, scale: 1, y: [0, -4, 0], rotate: [0, -4, 4, 0] }}
       transition={{ opacity: { duration: 0.3 }, scale: { duration: 0.3 }, y: { duration: 2.6, repeat: Infinity, ease: "easeInOut" }, rotate: { duration: 2.6, repeat: Infinity, ease: "easeInOut" } }}
       whileHover={{ scale: 1.08 }}
       whileTap={{ scale: 0.9 }}
     >
-      <GiftArt size={44} open={opening} />
+      <GiftArt size={42} open={opening} />
       {dot && <span className="absolute top-[13px] right-[3px] w-2 h-2 rounded-full bg-[#CCFF00] shadow-[0_0_8px_rgba(204,255,0,0.9)]" />}
     </motion.button>
   );

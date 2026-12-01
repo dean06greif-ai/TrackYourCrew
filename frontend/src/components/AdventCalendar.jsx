@@ -114,7 +114,7 @@ function DoorDetail({ state, onClose, onChange }) {
       className="relative bg-[#0E0E0E] border-t border-[#CCFF00]/60 px-4 py-3" data-testid="advent-detail">
       <div className="flex items-center justify-between gap-3">
         <p className="text-[10px] uppercase tracking-[0.3em] text-[#CCFF00]">{t("advent.door", { n: state.day })} · {t("advent.date", { n: state.day })}</p>
-        <button type="button" onClick={onClose} aria-label={t("common.close")} className="text-ink-3 hover:text-white -mr-1 p-1"><X size={16} /></button>
+        {onClose && <button type="button" onClick={onClose} aria-label={t("common.close")} className="text-ink-3 hover:text-white -mr-1 p-1"><X size={16} /></button>}
       </div>
       {state.late && !state.done && <p className="text-[11px] text-[#FF8800] leading-snug">{t("advent.late")}</p>}
       <div className="mt-2 space-y-3">
@@ -166,11 +166,13 @@ function DoorDetail({ state, onClose, onChange }) {
 }
 
 const OPEN_KEY = `tyc_advent_open_${new Date().getFullYear()}`;
+const SEL_KEY = `tyc_advent_sel_${new Date().getFullYear()}`; // zuletzt aktives Türchen (bleibt offen)
 
 export default function AdventCalendar({ open, onClose, onProgress }) {
   const { t } = useI18n();
   const [data, setData] = useState(null);
-  const [sel, setSel] = useState(null);
+  const [sel, setSelRaw] = useState(() => { try { return Number(localStorage.getItem(SEL_KEY)) || null; } catch { return null; } });
+  const setSel = (n) => { setSelRaw(n); try { localStorage.setItem(SEL_KEY, String(n || "")); } catch { /* egal */ } };
   const [opened, setOpened] = useState(() => {
     try { return new Set(JSON.parse(localStorage.getItem(OPEN_KEY) || "[]")); } catch { return new Set(); }
   });
@@ -182,13 +184,13 @@ export default function AdventCalendar({ open, onClose, onProgress }) {
       setData((x) => x || { active: false, days: [] });
     }
   }, []);
-  useEffect(() => { if (open) { load(); setSel(null); } }, [open, load]);
+  useEffect(() => { if (open) load(); }, [open, load]);
   useEffect(() => {
     if (!open) return undefined;
-    const esc = (e) => e.key === "Escape" && (sel ? setSel(null) : onClose());
+    const esc = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
-  }, [open, sel, onClose]);
+  }, [open, onClose]);
 
   const byDay = Object.fromEntries((data?.days || []).map((d) => [d.day, d]));
   const done = (data?.days || []).filter((d) => d.done).length;
@@ -204,6 +206,13 @@ export default function AdventCalendar({ open, onClose, onProgress }) {
     try { localStorage.setItem(OPEN_KEY, JSON.stringify([...next])); } catch { /* egal */ }
     window.setTimeout(() => setSel(n), 700); // erst aufschwingen lassen
   };
+  // Unten immer das aktive Türchen (Dean 2026-12-01): offen und noch nicht abgehakt. Heute zuerst, dann die
+  // zum Nachholen (neueste zuerst). Mehrere -> Reiter zum Wechseln. Ein abgehaktes kann man anschauen.
+  const activeList = (data?.days || []).filter((d) => d.unlocked && !d.done && opened.has(d.day))
+    .map((d) => d.day).sort((a, b) => (a === data.today ? -1 : b === data.today ? 1 : b - a));
+  const selOk = sel && byDay[sel] && (opened.has(sel) || byDay[sel].done);
+  const current = selOk ? sel : activeList[0] || null;
+  const todayState = byDay[data?.today];
   const onChange = (state, countsForCard) => {
     setData((d) => ({ ...d, days: d.days.map((x) => (x.day === state.day ? state : x)) }));
     if (countsForCard) onProgress?.();
@@ -240,14 +249,40 @@ export default function AdventCalendar({ open, onClose, onProgress }) {
             )}
             {data?.active && (
               <div className="min-h-[176px] flex flex-col justify-end">
+                {current && (activeList.length > 1 || !activeList.includes(current)) && (
+                  <div className="flex gap-1.5 px-4 pt-2 overflow-x-auto scrollbar-dark" data-testid="advent-tabs">
+                    {[...new Set([...activeList, current])].map((n) => {
+                      const st = byDay[n];
+                      const on = n === current;
+                      return (
+                        <button key={n} type="button" onClick={() => setSel(n)} data-testid={`advent-tab-${n}`}
+                          className={`shrink-0 px-2.5 py-1 text-[10px] uppercase tracking-widest border ${on ? "border-[#CCFF00] text-[#CCFF00]" : "border-[#333] text-ink-2"}`}>
+                          {t("advent.door", { n })}{st?.done ? " ✓" : st?.late ? ` · ${t("advent.catchUp")}` : n === data.today ? ` · ${t("advent.today")}` : ""}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
                 <AnimatePresence mode="wait">
-                  {sel && byDay[sel] ? (
-                    <DoorDetail key={sel} state={byDay[sel]} onClose={() => setSel(null)} onChange={onChange} />
+                  {current ? (
+                    <DoorDetail key={current} state={byDay[current]} onChange={onChange} />
+                  ) : opened.size === 0 && done === 0 ? (
+                    <motion.div key="intro" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                      className="border-t border-[#222] px-5 py-4 min-h-[176px] flex flex-col justify-center" data-testid="advent-intro">
+                      <p className="font-anton text-2xl tracking-tight leading-none">{t("advent.introTitle")}</p>
+                      <p className="mt-2 text-sm text-ink-2 leading-snug">{t("advent.introText")}</p>
+                      <p className="mt-3 text-[11px] uppercase tracking-[0.25em] text-[#CCFF00]">{t("advent.introStart", { n: data.today })}</p>
+                    </motion.div>
                   ) : (
-                    <motion.p key="hint" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                      className="border-t border-[#222] px-4 py-6 text-center text-xs uppercase tracking-[0.25em] text-ink-3 min-h-[176px] flex items-center justify-center">
-                      {t("advent.hint")}
-                    </motion.p>
+                    <motion.div key="rest" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                      className="border-t border-[#222] px-5 py-4 min-h-[176px] flex flex-col justify-center text-center" data-testid="advent-rest">
+                      {todayState?.done ? (<>
+                        <p className="font-anton text-2xl tracking-tight text-[#CCFF00]">{t("advent.todayDone")}</p>
+                        <p className="mt-2 text-sm text-ink-2">{data.today >= 24 ? t("advent.merry") : t("advent.tomorrow", { n: data.today + 1 })}</p>
+                      </>) : (
+                        <p className="text-xs uppercase tracking-[0.25em] text-ink-3">{t("advent.hint")}</p>
+                      )}
+                    </motion.div>
                   )}
                 </AnimatePresence>
               </div>

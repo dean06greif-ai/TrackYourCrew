@@ -71,6 +71,19 @@ function useToastStyleFix() {
   }, []);
 }
 
+// Geschenk + Adventskalender mit eigenem Zustand: Öffnen rechnet nicht das ganze Dashboard neu (schneller)
+function AdventHost({ onProgress }) {
+  const [show, setShow] = useState(false);
+  return (
+    <>
+      <AdventGift active={show} onOpen={() => { setShow(true); track("advent_opened"); }} />
+      <LazyWhen when={show}>
+        <AdventCalendar open={show} onClose={() => setShow(false)} onProgress={onProgress} />
+      </LazyWhen>
+    </>
+  );
+}
+
 export default function Dashboard() {
   const { user, setUser, logout, loading } = useAuth();
   const { t, locale, lang } = useI18n();
@@ -386,7 +399,6 @@ export default function Dashboard() {
     }
   };
   const [showRanking, setShowRanking] = useState(false);
-  const [showAdvent, setShowAdvent] = useState(false); // Fitness-Adventskalender, nur im Dezember
   const [showInsights, setShowInsights] = useState(false);
   const [cancelDialog, setCancelDialog] = useState(null); // exercise key being canceled
   const [removeFriendDialog, setRemoveFriendDialog] = useState(null); // friend object pending removal
@@ -2248,10 +2260,7 @@ export default function Dashboard() {
         meId={user.user_id}
       />
       </LazyWhen>
-      {isAdventSeason() && !showAdvent && <AdventGift onOpen={() => { setShowAdvent(true); track("advent_opened"); }} />}
-      <LazyWhen when={showAdvent}>
-        <AdventCalendar open={showAdvent} onClose={() => setShowAdvent(false)} onProgress={fetchBoard} />
-      </LazyWhen>
+      {isAdventSeason() && <AdventHost onProgress={fetchBoard} />}
       <LazyWhen when={showInsights}>
         <Insights open={showInsights} onClose={() => setShowInsights(false)} meId={user.user_id} />
       </LazyWhen>
