@@ -61,11 +61,10 @@ function useToastStyleFix() {
       [data-sonner-toaster] [data-button], [data-sonner-toaster] [data-toast-tap] {
         pointer-events: auto !important;
       }
-      /* Toaster nicht direkt unter den Header-Buttons platzieren – sonst
-         löst das "Durchfahren" der Maus über einem Toast das Hover-Rot
-         des Logout-Buttons aus. */
+      /* Meldungen ganz oben (Dean 2026-12-01: höher). Sie lassen Klicks durch (pointer-events oben),
+         daher stört es nicht, wenn sie über der Kopfzeile liegen. */
       [data-sonner-toaster][data-y-position="top"] {
-        top: 96px !important;
+        top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
       }
     `;
     document.head.appendChild(style);

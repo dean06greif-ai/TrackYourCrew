@@ -16,7 +16,7 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
 ## Spielregeln (so ist es gedacht)
 - **Start:** neue Nutzer starten sofort mit den Standard-Übungen (Lauf 5 km, Liegestütze 150, Klimmzüge 20, +5 %).
   Kein eigener Einrichtungs-Dialog mehr (Dean 2026-11-30, `Onboarding.jsx` gelöscht): das Dashboard ruft
-  `POST /me/onboarding` still mit `start: "now"` auf, danach kommt direkt die Tour. 1–7 Übungen,
+  `POST /me/onboarding` still mit `start: "now"` auf, danach kommt direkt die Tour. 0–7 Übungen (keine Pflicht-Übung, Dean 2026-12-01),
   alle jederzeit löschbar. Neue Übungen bekommen vom Server einen nie benutzten Schlüssel.
 - **Progression** (`_compute_progression`, einzige Rechenstelle; die Einstellungen holen
   ihre Vorschau über `POST /goals/me/preview`): Ziel steigt je Woche um `progression_pct`

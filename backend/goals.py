@@ -569,8 +569,6 @@ def _merge_exercises(g: dict, incoming: list, cur_week: int) -> list:
         raise HTTPException(status_code=400, detail="Maximal 7 Übungen gleichzeitig")
     if len([e for e in not_done if _is_activity(e)]) > MAX_EXERCISES:
         raise HTTPException(status_code=400, detail="Maximal 7 Aktivitäten gleichzeitig")
-    if not not_done:
-        raise HTTPException(status_code=400, detail="Mindestens eine Übung muss aktiv sein")
     _normalize_exercise_colors(out)
     _ensure_progression_pct(out)
     g["used_keys"] = sorted(used)
@@ -676,9 +674,7 @@ async def set_exercise_status(key: str, payload: ExerciseStatusUpdate, user: Use
         raise HTTPException(status_code=400, detail="Unbekannte Aktion")
 
     ex["pauses"] = pauses
-    # Alle pausieren ist erlaubt (Dean, 2026-11-25) – nur abschließen darf nicht alles.
-    if not any(_exercise_status(e) != "completed" for e in exercises):
-        raise HTTPException(status_code=400, detail="Mindestens eine Übung muss aktiv bleiben")
+    # Alle pausieren oder abschließen ist erlaubt (Dean 2026-12-01: keine Pflicht-Übung mehr).
     # Ein Boost dieser Woche auf eine nun pausierte Übung verfällt.
     boosts = g.get("boosts", [])
     if action in ("pause", "complete"):

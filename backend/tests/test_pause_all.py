@@ -37,10 +37,11 @@ class TestPauseAll:
             r = auth.post(f"/api/goals/me/exercises/{key}/status", json={"action": "pause"})
             assert r.status_code == 200, r.text
 
-    def test_nicht_alles_abschliessen(self, auth):
+    def test_alles_abschliessen_erlaubt(self, auth):
+        # Dean 2026-12-01: keine Pflicht-Übung mehr, auch die letzte darf abgeschlossen werden
         auth.post("/api/goals/me/exercises/ex1/status", json={"action": "complete"})
         auth.post("/api/goals/me/exercises/ex2/status", json={"action": "complete"})
-        assert auth.post("/api/goals/me/exercises/ex3/status", json={"action": "complete"}).status_code == 400
+        assert auth.post("/api/goals/me/exercises/ex3/status", json={"action": "complete"}).status_code == 200
 
     def test_streak_bleibt_ueber_komplette_pause(self, client, make_user, db):
         u = make_user("Streak", handle="STRK2")
