@@ -30,7 +30,8 @@ export function InfoIcon({ color = "#888888", size = 22 }) {
 
 export function PyramidIcon({ color = "#CCFF00", active = false, size = 22 }) {
   // Schlichtes Dreieck mit zwei horizontalen Strichen im gleichen Abstand
-  // (Dreiecks-Höhe in drei gleich große Segmente unterteilt). Die Striche
+  // (Dreiecks-Höhe in drei gleich große Segmente unterteilt, je 5 px auf ganzen Pixeln,
+  // damit beim Runden nichts ungleich wird, Dean 2026-12-01). Die Striche
   // enden genau auf den Schenkeln der Pyramide, sodass die Form ruhig
   // und präzise wirkt.
   return (
@@ -43,7 +44,7 @@ export function PyramidIcon({ color = "#CCFF00", active = false, size = 22 }) {
     >
       {/* Außen-Dreieck */}
       <polygon
-        points="11,4 18.4,18 3.6,18"
+        points="11,4 18.4,19 3.6,19"
         fill={active ? color : "none"}
         stroke={color}
         strokeWidth={1.2}
@@ -52,9 +53,9 @@ export function PyramidIcon({ color = "#CCFF00", active = false, size = 22 }) {
       {/* Obere horizontale Trennlinie (Höhen-Drittel 1) */}
       <line
         x1="8.53"
-        y1="8.67"
+        y1="9"
         x2="13.47"
-        y2="8.67"
+        y2="9"
         stroke={color}
         strokeWidth={1.2}
         strokeLinecap="round"
@@ -62,9 +63,9 @@ export function PyramidIcon({ color = "#CCFF00", active = false, size = 22 }) {
       {/* Untere horizontale Trennlinie (Höhen-Drittel 2) */}
       <line
         x1="6.07"
-        y1="13.33"
+        y1="14"
         x2="15.93"
-        y2="13.33"
+        y2="14"
         stroke={color}
         strokeWidth={1.2}
         strokeLinecap="round"
