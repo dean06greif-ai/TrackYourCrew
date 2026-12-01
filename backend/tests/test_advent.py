@@ -63,3 +63,14 @@ def test_export_enthaelt_advent(client, make_user, monkeypatch):
     client.post("/api/advent/7/add", json={"part": 0, "amount": 5}, headers=u["headers"])
     exp = client.get("/api/me/export", headers=u["headers"])
     assert exp.status_code == 200 and exp.json()["advent"]
+
+
+def test_alte_uebung_ohne_icon_wird_am_namen_erkannt(client, make_user, monkeypatch, db):
+    from conftest import run
+    u = make_user("Advent6", handle="ADV06")
+    g = run(db.user_goals.find_one({"user_id": u["user_id"]}))
+    exs = [{k: v for k, v in e.items() if k != "icon"} for e in g["exercises"]]
+    run(db.user_goals.update_one({"user_id": u["user_id"]}, {"$set": {"exercises": exs}}))
+    _today(monkeypatch, date(2026, 12, 1))
+    door = client.get("/api/advent", headers=u["headers"]).json()["days"][0]
+    assert door["parts"][0]["exercise_key"] is not None

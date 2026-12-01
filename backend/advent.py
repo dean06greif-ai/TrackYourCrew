@@ -85,12 +85,38 @@ def _door_of(today) -> int:
     return today.day if today.month == 12 else 0
 
 
+# Übungsart am Namen erkennen (ältere Übungen haben kein gespeichertes Icon; das Frontend erkennt sie auch am Namen)
+_NAME_ICONS = [
+    ("pushup", ("push-up", "pushup", "push up", "liegest", "flexion", "pompe")),
+    ("pullup", ("pull-up", "pullup", "pull up", "klimmz", "dominada", "traction", "chin")),
+    ("squat", ("squat", "kniebeug", "sentadilla")),
+    ("situp", ("sit-up", "situp", "sit up", "crunch", "abdominal", "abdo", "bauch")),
+    ("plank", ("plank", "unterarmst", "plancha", "gainage")),
+    ("run", ("lauf", "run", "jog", "correr", "course")),
+    ("bike", ("bike", "rad", "cycl", "bici", "vélo", "velo")),
+    ("swim", ("swim", "schwimm", "nadar", "natation", "nage")),
+    ("walk", ("walk", "spazier", "gehen", "caminar", "marche")),
+    ("jump", ("seil", "jump", "rope", "comba", "corde")),
+]
+_DEFAULT_ICONS = {"ex1": "run", "ex2": "pushup", "ex3": "pullup"}
+
+
+def _icon_of(e: dict) -> str:
+    if e.get("icon"):
+        return e["icon"]
+    name = (e.get("name") or "").lower()
+    for icon, words in _NAME_ICONS:
+        if any(w in name for w in words):
+            return icon
+    return _DEFAULT_ICONS.get(e.get("key"), "")
+
+
 def _matching(g: dict, part: dict) -> list:
     """Passende eigene Übungen (aktiv, gleiches Icon; bei Aktivitäten auch Aktivitäten)."""
     want_activity = part["unit"] == "x"
     out = []
     for e in g.get("exercises", []):
-        if _exercise_status(e) != "active" or e.get("icon") not in part["icons"]:
+        if _exercise_status(e) != "active" or _icon_of(e) not in part["icons"]:
             continue
         if not want_activity and (e.get("type") == "activity" or _convert(1, e.get("unit", ""), part["unit"]) is None):
             continue

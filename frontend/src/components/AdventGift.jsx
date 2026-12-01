@@ -16,7 +16,7 @@ const Sparkle = ({ x, y, s, delay }) => (
   />
 );
 
-export function GiftArt({ size = 56, sparkles = true }) {
+export function GiftArt({ size = 56, sparkles = true, open = false }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" style={{ overflow: "visible" }}>
       <defs>
@@ -39,7 +39,14 @@ export function GiftArt({ size = 56, sparkles = true }) {
       <rect x="13" y="31" width="38" height="25" rx="2.5" fill="url(#ag-box)" />
       <rect x="13" y="31" width="38" height="4" fill="#000" opacity=".22" />
       <rect x="28.5" y="31" width="7" height="25" fill="url(#ag-gold-v)" />
-      {/* Deckel */}
+      {/* Licht aus dem offenen Paket */}
+      <motion.circle cx="32" cy="30" r="9" fill="#fff3b0" initial={{ opacity: 0, scale: 0 }}
+        animate={open ? { opacity: [0, 1, 0], scale: [0.2, 2.2, 3.2] } : { opacity: 0, scale: 0 }}
+        style={{ transformOrigin: "32px 30px" }} transition={{ duration: 0.55, ease: "easeOut" }} />
+      {/* Deckel + Schleife: springen beim Antippen hoch und kippen weg */}
+      <motion.g style={{ transformOrigin: "16px 28px" }} initial={false}
+        animate={open ? { y: -18, rotate: -32, opacity: 0 } : { y: 0, rotate: 0, opacity: 1 }}
+        transition={{ duration: 0.45, ease: [0.2, 0.9, 0.3, 1] }}>
       <rect x="10" y="23" width="44" height="10" rx="2.5" fill="url(#ag-lid)" />
       <rect x="12" y="24.3" width="16" height="1.6" rx=".8" fill="#fff" opacity=".35" />
       <rect x="28" y="23" width="8" height="10" fill="url(#ag-gold-v)" />
@@ -50,6 +57,7 @@ export function GiftArt({ size = 56, sparkles = true }) {
       <path d="M33 22.5 C36.5 16 42.5 14.5 43 18 C43 20.5 38 22 33 22.5 Z" fill="#a8781f" opacity=".55" />
       <path d="M30 24 L25.5 31 L28.5 30 L30.5 32.5 Z M34 24 L38.5 31 L35.5 30 L33.5 32.5 Z" fill="url(#ag-gold)" />
       <circle cx="32" cy="23" r="3.6" fill="url(#ag-gold)" stroke="#a8781f" strokeWidth=".8" />
+      </motion.g>
       {sparkles && (<>
         <Sparkle x={8} y={14} s={3.2} delay={0} />
         <Sparkle x={56} y={10} s={2.6} delay={0.7} />
@@ -61,6 +69,13 @@ export function GiftArt({ size = 56, sparkles = true }) {
 
 export default function AdventGift({ onOpen }) {
   const { t } = useI18n();
+  // Antippen: Deckel springt auf, Licht strahlt heraus, dann wächst das Kalender-Fenster daraus
+  const [opening, setOpening] = useState(false);
+  const open = () => {
+    if (opening) return;
+    setOpening(true);
+    window.setTimeout(() => onOpen(), 420);
+  };
   // Punkt, solange das heutige Türchen noch nicht abgehakt ist (neu geladen, wenn der Kalender zugeht)
   const [dot, setDot] = useState(false);
   useEffect(() => {
@@ -74,19 +89,19 @@ export default function AdventGift({ onOpen }) {
   return (
     <motion.button
       type="button"
-      onClick={onOpen}
+      onClick={open}
       aria-label={t("advent.button")}
       title={t("advent.button")}
       data-testid="open-advent"
-      className="fixed right-3 md:right-6 top-[80px] md:top-[88px] z-30 w-16 h-16 flex items-center justify-center drop-shadow-[0_0_14px_rgba(204,255,0,0.18)]"
+      className="fixed right-3 md:right-6 top-[80px] md:top-[88px] z-30 w-12 h-12 flex items-center justify-center drop-shadow-[0_0_12px_rgba(204,255,0,0.18)]"
       initial={{ opacity: 0, scale: 0.6 }}
-      animate={{ opacity: 1, scale: 1, y: [0, -5, 0], rotate: [0, -4, 4, 0] }}
+      animate={opening ? { opacity: 1, scale: 1.25, y: 0, rotate: 0 } : { opacity: 1, scale: 1, y: [0, -4, 0], rotate: [0, -4, 4, 0] }}
       transition={{ opacity: { duration: 0.3 }, scale: { duration: 0.3 }, y: { duration: 2.6, repeat: Infinity, ease: "easeInOut" }, rotate: { duration: 2.6, repeat: Infinity, ease: "easeInOut" } }}
       whileHover={{ scale: 1.08 }}
       whileTap={{ scale: 0.9 }}
     >
-      <GiftArt size={56} />
-      {dot && <span className="absolute top-[18px] right-[5px] w-2.5 h-2.5 rounded-full bg-[#CCFF00] shadow-[0_0_8px_rgba(204,255,0,0.9)]" />}
+      <GiftArt size={44} open={opening} />
+      {dot && <span className="absolute top-[13px] right-[3px] w-2 h-2 rounded-full bg-[#CCFF00] shadow-[0_0_8px_rgba(204,255,0,0.9)]" />}
     </motion.button>
   );
 }

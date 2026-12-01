@@ -112,7 +112,7 @@ function DoorDetail({ state, onClose, onChange }) {
   };
   return (
     <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ duration: 0.22 }}
-      className="absolute inset-x-0 bottom-0 z-20 bg-[#0E0E0E] border-t border-[#CCFF00]/60 p-5 max-h-[85%] overflow-y-auto" data-testid="advent-detail">
+      className="relative shrink-0 z-20 bg-[#0E0E0E] border-t border-[#CCFF00]/60 p-5 max-h-[60%] overflow-y-auto" data-testid="advent-detail">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-[10px] uppercase tracking-[0.3em] text-[#CCFF00]">{t("advent.door", { n: state.day })} · {t("advent.date", { n: state.day })}</p>
@@ -217,7 +217,11 @@ export default function AdventCalendar({ open, onClose, onProgress }) {
       {open && (
         <motion.div key="advent" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}
           className="fixed inset-0 z-[70] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3" onClick={onClose} data-testid="advent-calendar">
-          <div className="relative w-full max-w-md h-[min(92vh,760px)] bg-[radial-gradient(ellipse_at_50%_30%,#2e1709,#150b06_55%,#0A0A0A)] border border-[#CCFF00]/40 overflow-hidden flex flex-col"
+          {/* wächst aus dem Geschenk oben rechts heraus (Dean 2026-12-01) */}
+          <motion.div className="relative w-full max-w-md h-[min(92vh,760px)] bg-[radial-gradient(ellipse_at_50%_30%,#2e1709,#150b06_55%,#0A0A0A)] border border-[#CCFF00]/40 overflow-hidden flex flex-col"
+            style={{ transformOrigin: "calc(100% - 28px) -60px" }}
+            initial={{ scale: 0.08, opacity: 0, borderRadius: 40 }} animate={{ scale: 1, opacity: 1, borderRadius: 0 }} exit={{ scale: 0.08, opacity: 0 }}
+            transition={{ type: "spring", stiffness: 260, damping: 26 }}
             onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={t("advent.title")}>
             <div className="flex items-start justify-between px-5 pt-5">
               <div>
@@ -228,8 +232,9 @@ export default function AdventCalendar({ open, onClose, onProgress }) {
             </div>
             {data && !data.active && <p className="px-5 mt-6 text-sm text-ink-2">{t("advent.inactive")}</p>}
             {data?.active && (
-              <div className="flex-1 min-h-0 px-5 pt-4 pb-5">
-                <div className="grid h-full gap-1.5" style={{ gridTemplateColumns: "repeat(6, 1fr)", gridTemplateRows: "repeat(7, 1fr)" }}>
+              // Kalender schrumpft mit gleichem Seitenverhältnis, wenn unten die Eingabe offen ist (verdeckt nichts)
+              <div className="flex-1 min-h-0 px-5 pt-4 pb-4 flex justify-center">
+                <div className="grid gap-1.5 h-full max-w-full transition-all duration-300" style={{ aspectRatio: "770 / 718", gridTemplateColumns: "repeat(6, 1fr)", gridTemplateRows: "repeat(7, 1fr)" }}>
                   {Object.keys(ADVENT_LAYOUT).map(Number).map((n) => (
                     <Door key={n} n={n} state={byDay[n]} isToday={n === data.today && !byDay[n]?.done} opened={opened.has(n)} onOpen={openDoor} />
                   ))}
@@ -239,7 +244,7 @@ export default function AdventCalendar({ open, onClose, onProgress }) {
             <AnimatePresence>
               {sel && byDay[sel] && <DoorDetail key={sel} state={byDay[sel]} onClose={() => setSel(null)} onChange={onChange} />}
             </AnimatePresence>
-          </div>
+          </motion.div>
         </motion.div>
       )}
     </AnimatePresence>
