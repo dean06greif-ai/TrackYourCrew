@@ -1,0 +1,551 @@
+"""Advent-Video für einen Tag erzeugen (HyperFrames-Projekt in diesem Ordner).
+
+    python make_day.py 1
+
+Schreibt index.html + compositions/*.html für den Tag aus DAYS (Plan: docs/ADVENT-CHALLENGE.md).
+Danach: npx hyperframes check / render (HYPERFRAMES_NO_TELEMETRY=1).
+Icons: assets/icons = genau die Übungs-Icons der Website (neu erzeugen: node tools/export-icons.mjs).
+Sounds: assets/audio (Kenney, CC0). Musik nicht im Video: in TikTok aus der Bibliothek wählen.
+
+Design (Dean 2026-12-01): Website-Stil (dunkel, Neon #CCFF00, Anton/Manrope) plus Weihnachten:
+Lichterkette, Schnee, Schneewehe, Geschenkband auf den Türchen, hängende Kugeln.
+Türchen unterschiedlich groß (LAYOUT, nach Schwierigkeit), Vorderseite verziert mit Zahl, Rückseite einfarbig;
+jedes Video öffnet anders (open + flair in DAYS), nur die 24 ist eine hochkante Doppeltür.
+"""
+import math
+import random
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).parent
+
+# Tag -> Zahl, Wort, Zeile darunter, Icon (Website), Öffnen (wie die Tür aufgeht), Funken (was herauskommt).
+# Zahl leer = kein Hochzählen. Öffnen: swing-left, swing-right, flip-up, flip-down, double (nur 24).
+DAYS = {
+    1: dict(num="30", word="PUSH-UPS", line="Split them up if you need to.", icon="pushup", open="swing-left", flair="stars"),
+    2: dict(num="50", word="SQUATS", line="Slow down, go deep.", icon="squat", open="flip-up", flair="snow"),
+    24: dict(num="", word="FINALE", line="100 push-ups · 100 sit-ups · 10 km run", icon="fullbody", open="double", flair="confetti"),
+}
+
+W, H = 1080, 1920
+# Kalender (Dean 2026-12-01): Türchen unterschiedlich groß, je schwerer die Aufgabe, desto größer.
+# Raster 6 x 7 Felder; Tag -> (Spalte, Zeile, Breite, Höhe) in Feldern. 24 = hochkant, Doppeltür, Bogen oben.
+UW, UH, GAP = 120, 94, 10
+GCOLS, GROWS = 6, 7
+GRID_L = (W - (GCOLS * UW + (GCOLS - 1) * GAP)) // 2
+GRID_T = 522
+LAYOUT = {
+    # Dean 2026-12-01: 24 leicht oben links Richtung Mitte; 1/8, dann 1/4 und 14/15 getauscht
+    7: (0, 0, 1, 1), 12: (1, 0, 2, 1), 2: (3, 0, 1, 1), 19: (4, 0, 2, 2),
+    8: (0, 1, 1, 1), 24: (1, 1, 2, 3), 5: (3, 1, 1, 1),
+    9: (0, 2, 1, 1), 14: (3, 2, 1, 1), 18: (4, 2, 2, 1),
+    22: (0, 3, 1, 2), 15: (3, 3, 1, 1), 3: (4, 3, 1, 1), 13: (5, 3, 1, 2),
+    17: (1, 4, 2, 2), 4: (3, 4, 1, 1), 1: (4, 4, 1, 1),
+    11: (0, 5, 1, 1), 16: (3, 5, 1, 1), 23: (4, 5, 2, 1),
+    6: (0, 6, 1, 1), 21: (1, 6, 1, 1), 20: (2, 6, 2, 1), 10: (4, 6, 2, 1),
+}
+ARCH = {22, 13, 24}  # oben rund wie ein Torbogen
+COLORS = ["red", "green", "cream"]
+PATTERNS = ["ribbon", "stripes", "dots", "snow", "plain"]
+TOTAL = 13.6
+T_CAL, T_TASK, T_OUT = 6.4, 3.9, 3.3  # Szenenlängen
+T_OPEN = 5.0
+# Kalender wackelt wie ein schlüpfendes Ei (Dean 2026-12-01): erst Ruhe (Schnee), dann Stöße, immer stärker.
+# (Start, Ausschlag in Grad, Anzahl Schwünge, Dauer je Schwung)
+EGG = [(1.4, 1.0, 4, 0.11), (2.35, 1.6, 5, 0.1), (3.05, 2.2, 6, 0.09), (3.55, 2.6, 6, 0.085)]
+LIME, RED, GOLD = "#CCFF00", "#E0303A", "#F5C451"
+BACK = {"red": "#6a1218", "green": "#163d26", "cream": "#c9b385"}  # Rückseite: einfarbig, ohne Zahl
+
+FONTS = """
+@font-face { font-family: 'Anton'; src: url('assets/fonts/anton-latin-400-normal.woff2') format('woff2'); font-weight: 400; }
+@font-face { font-family: 'Manrope'; src: url('assets/fonts/manrope-latin-500-normal.woff2') format('woff2'); font-weight: 500; }
+@font-face { font-family: 'Manrope'; src: url('assets/fonts/manrope-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
+"""
+
+BOLT = """<svg viewBox="4 4 248 248" width="100%" height="100%"><path fill="#CCFF00" d="M213.85,125.46l-112,120a8,8,0,0,1-13.69-7l14.66-73.33L45.19,143.49a8,8,0,0,1-3-13l112-120a8,8,0,0,1,13.69,7L153.18,90.9l57.63,21.61a8,8,0,0,1,3,12.95Z"/></svg>"""
+SNOWFLAKE = """<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 4l3 2 3-2M9 20l3-2 3 2"/></svg>"""
+HEART = """<svg viewBox="0 0 24 24" width="100%" height="100%"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>"""
+STAR = """<svg viewBox="0 0 24 24" width="100%" height="100%"><path fill="currentColor" d="M12 1.5l2.6 7.1 7.4.3-5.8 4.6 2 7.2L12 16.6l-6.2 4.1 2-7.2L2 8.9l7.4-.3z"/></svg>"""
+
+
+def icon_svg(icon: str, ids: bool) -> str:
+    """Icon der Website. Liegestütz mit IDs, damit die Figur richtig Liegestütze machen kann."""
+    svg = (ROOT / "assets" / "icons" / f"{icon}.svg").read_text(encoding="utf-8")
+    svg = svg.replace('width="256" height="256"', 'width="100%" height="100%"', 1)
+    if ids and icon == "pushup":
+        # gleiche Figur wie auf der Website, Körper + Kopf als Gruppe (dreht sich um die Fußspitzen)
+        svg = svg.replace('<circle cx="26.5"', '<g id="task-body"><circle cx="26.5"', 1)
+        svg = svg.replace('3.5,21"></polyline>', '3.5,21"></polyline></g>', 1)
+        svg = svg.replace('<line x1="21.5"', '<line id="task-arm" x1="21.5"', 1)
+    return svg
+
+
+def door_box(n: int) -> tuple[float, float, float, float]:
+    c, r, cs, rs = LAYOUT[n]
+    return GRID_L + c * (UW + GAP), GRID_T + r * (UH + GAP), cs * UW + (cs - 1) * GAP, rs * UH + (rs - 1) * GAP
+
+
+# Nur Zahlen getauscht, Farbe und Muster bleiben am Platz (Dean 2026-12-01)
+LOOK_AS = {}
+
+
+# Feste Farbe/Muster: 1 und 4 sowie 14 und 15 haben ihr Aussehen mit dem Platz getauscht (Dean 2026-12-01)
+LOOK_FIXED = {1: ("red", "dots"), 4: ("green", "snow"), 14: ("cream", "snow"), 15: ("green", "ribbon"),
+              8: ("red", "stripes"), 11: ("green", "plain"), 7: ("green", "dots")}  # 8/11 getauscht, Punkte von 11 zur 7
+
+
+def door_look(n: int) -> tuple[str, str]:
+    if n in LOOK_FIXED:
+        return LOOK_FIXED[n]
+    c, r, _, _ = LAYOUT[n]
+    m = LOOK_AS.get(n, n)
+    return COLORS[(c + r * 2 + m) % 3], PATTERNS[(m * 7) % 5]
+
+
+def front_html(n: int, w: float, h: float, num_style: str = "") -> str:
+    """Vorderseite: verziert, mit Zahl."""
+    col, pat = door_look(n)
+    extra = f'<i class="flake-ico">{SNOWFLAKE}</i>' if pat == "snow" else ""
+    size = int(min(w, h * 1.1) * 0.5)
+    return f'<b class="pat"></b>{extra}<span style="font-size:{size}px;{num_style}">{n}</span>'
+
+
+# ---------------------------------------------------------------------------------------------
+# Öffnen: wie die Tür aufgeht (Scharnier). Die Rückseite ist einfarbig und wird beim Aufdrehen sichtbar.
+# ---------------------------------------------------------------------------------------------
+HINGE = {  # Drehpunkt, Achse, Winkel, Drehung der Rückseite
+    "swing-left": ("0% 50%", "rotationY", -112, "rotateY(180deg)"),
+    "swing-right": ("100% 50%", "rotationY", 112, "rotateY(180deg)"),
+    "flip-up": ("50% 0%", "rotationX", 112, "rotateX(180deg)"),
+    "flip-down": ("50% 100%", "rotationX", -112, "rotateX(180deg)"),
+}
+
+
+# Geräusch beim Öffnen (zweites Argument von make_day.py): wusch, klang, karton
+DOOR_SOUNDS = {"wusch": ("door-whoosh-soft", -0.2, 0.7), "klang": ("door-chime", 0.0, 0.6),
+               "karton": ("door-cardboard", -0.18, 0.8), "alt": ("door-whoosh", -0.12, 0.85)}
+DOOR_SOUND = sys.argv[2] if len(sys.argv) > 2 else "klang"  # Dean 2026-12-01: Glöckchen gefällt am besten
+
+
+def effect_js(effect: str, t: float, rnd: random.Random) -> tuple[str, list]:
+    sounds = [DOOR_SOUNDS[DOOR_SOUND], ("sparkle", 0.25, 0.55)]
+    if effect == "double":
+        js = f"""tl.fromTo("#cal-leaf-l", {{ rotationY: 0 }}, {{ rotationY: -110, duration: 0.85, ease: "back.out(1.3)" }}, {t});
+    tl.fromTo("#cal-leaf-r", {{ rotationY: 0 }}, {{ rotationY: 110, duration: 0.85, ease: "back.out(1.3)" }}, {t + 0.05});"""
+        return js, sounds
+    origin, axis, ang, _ = HINGE[effect]
+    # kurzes Rütteln, dann springt die Tür auf
+    js = f"""tl.fromTo("#cal-leaf", {{ {axis}: 0 }}, {{ keyframes: [{{ {axis}: {ang * 0.06:.0f}, duration: 0.07 }}, {{ {axis}: 0, duration: 0.07 }},
+      {{ {axis}: {ang}, duration: 0.8, ease: "back.out(1.4)" }}] }}, {t - 0.14});"""
+    return js, sounds
+
+
+FLAIR = {  # Farben + Form der Funken, die herausfliegen
+    "stars": ([GOLD, "#ffffff", GOLD, LIME], "star"),
+    "snow": (["#ffffff", "#e8f4ff", "#ffffff"], "dot"),
+    "confetti": ([LIME, RED, GOLD, "#ffffff", "#3fbf6a"], "rect"),
+}
+
+
+def sparks(flair: str, rnd: random.Random, n: int = 22) -> tuple[str, str]:
+    """Funken/Schnee/Konfetti aus dem geöffneten Türchen (Koordinaten relativ zur Türmitte)."""
+    cols, kind = FLAIR[flair]
+    html, js = [], []
+    for i in range(n):
+        a = rnd.uniform(0, 2 * math.pi)
+        d = rnd.uniform(50, 120)
+        col = rnd.choice(cols)
+        if kind == "star":
+            s = rnd.choice([10, 12, 14])
+            html.append(f'<i class="spark" id="cal-sp{i}" style="width:{s}px;height:{s}px;color:{col};filter:drop-shadow(0 0 3px {col})">{STAR}</i>')
+        elif kind == "rect":
+            html.append(f'<i class="spark" id="cal-sp{i}" style="width:5px;height:9px;background:{col}"></i>')
+        else:
+            s = rnd.choice([4, 5, 6])
+            html.append(f'<i class="spark" id="cal-sp{i}" style="width:{s}px;height:{s}px;border-radius:50%;background:{col};box-shadow:0 0 5px {col}"></i>')
+        js.append(f'tl.fromTo("#cal-sp{i}", {{ x: 0, y: 0, opacity: 0, rotation: 0 }}, {{ keyframes: [{{ opacity: 1, duration: 0.05 }}, '
+                  f'{{ x: {math.cos(a) * d:.0f}, y: {math.sin(a) * d + (25 if kind != "star" else 0):.0f}, rotation: {rnd.uniform(-200, 200):.0f}, opacity: 0, '
+                  f'duration: {rnd.uniform(0.7, 1.05):.2f}, ease: "power2.out" }}] }}, {T_OPEN + 0.12 + rnd.uniform(0, 0.18):.2f});')
+    return "".join(html), "\n    ".join(js)
+
+
+def cal_scene(day: int, cfg: dict) -> str:
+    effect = "double" if day == 24 else cfg["open"]
+    x0, y0, w0, h0 = door_box(day)
+    cx, cy = x0 + w0 / 2, y0 + h0 / 2
+    spark_html, spark_js = sparks(cfg["flair"], random.Random(day * 7))
+    zoom = min(560 / w0, 600 / h0)
+    cells = []
+    for n in LAYOUT:
+        x, y, w, h = door_box(n)
+        col, pat = door_look(n)
+        arch = " arch" if n in ARCH else ""
+        pos = f"left:{x}px;top:{y}px;width:{w}px;height:{h}px"
+        if n != day:
+            cells.append(f'<div class="cell face c-{col} p-{pat}{arch}" id="cal-c{n}" style="{pos}">{front_html(n, w, h)}</div>')
+            continue
+        if effect == "double":
+            # Doppeltür: jede Hälfte zeigt ihre Hälfte der Zahl, Rückseiten einfarbig
+            half = w / 2
+            leaves = ""
+            for side, origin, shift in (("l", "100% 50%", 0), ("r", "0% 50%", -half)):
+                leaves += (f'<div class="leaf" id="cal-leaf-{side}" style="{"left" if side == "l" else "right"}:0;width:{half}px;transform-origin:{"0% 50%" if side == "l" else "100% 50%"}">'
+                           f'<div class="face front c-{col} p-{pat}{arch} half-{side}"><div class="halfin" style="left:{shift}px;width:{w}px">{front_html(n, w, h)}</div></div>'
+                           f'<div class="face back{arch} half-{side}" style="background:{BACK[col]};transform:rotateY(180deg)"></div></div>')
+        else:
+            origin, _, _, back_rot = HINGE[effect]
+            leaves = (f'<div class="leaf" id="cal-leaf" style="inset:0;transform-origin:{origin}">'
+                      f'<div class="face front c-{col} p-{pat}{arch}">{front_html(n, w, h)}</div>'
+                      f'<div class="face back{arch}" style="background:{BACK[col]};transform:{back_rot}"></div></div>')
+        cells.append(f'<div id="cal-door" class="cell face front c-{col} p-{pat}{arch}" style="{pos}">{front_html(n, w, h)}</div>')
+        # Große Tür (Dean 2026-12-01: Kanten beim Öffnen scharf): dieselbe Tür in voller Größe über dem Bild,
+        # per CSS zoom gezeichnet statt hochskaliert; sie übernimmt, sobald die Kamera angekommen ist.
+        big_door = f"""<div class="cell today{arch}" style="left:0;top:0;width:{w}px;height:{h}px">
+        <div class="inside{arch}"><div class="rays" id="cal-rays"></div><div class="glow" id="cal-glow"></div></div>
+        <div class="sparks">{spark_html}</div>
+        {leaves}
+      </div>"""
+    eff_js, _ = effect_js(effect, T_OPEN, random.Random(day * 11))
+    # Türchen wackeln nacheinander, von der heutigen Tür nach außen (Welle)
+    wave = []
+    for n in LAYOUT:
+        if n == day:
+            continue
+        x, y, w, h = door_box(n)
+        dist = math.hypot(x + w / 2 - cx, y + h / 2 - cy) / 130
+        wave.append(f'tl.fromTo("#cal-c{n}", {{ scale: 1 }}, {{ scale: 1.05, duration: 0.14, yoyo: true, repeat: 1, ease: "sine.out" }}, {0.15 + dist * 0.08:.2f});')
+    egg = []
+    for at, amp, n, dt in EGG:
+        frames = ", ".join(f"{{ rotation: {amp * (1 - k / (n + 1)) * (1 if k % 2 == 0 else -1):.2f}, duration: {dt} }}" for k in range(n))
+        egg.append(f'tl.fromTo("#cal-egg", {{ rotation: 0 }}, {{ keyframes: [{frames}, {{ rotation: 0, duration: {dt} }}], immediateRender: false }}, {at});')
+    egg_js = "\n    ".join(egg)
+    tx, ty = W / 2 - cx, 880 - cy
+    gw, gh = GCOLS * UW + (GCOLS - 1) * GAP, GROWS * UH + (GROWS - 1) * GAP
+    return f"""<template>
+  <style>
+    {FONTS}
+    #root {{ position: absolute; inset: 0; font-family: 'Manrope'; color: #fff; }}
+    #cal-head {{ position: absolute; left: 0; right: 0; top: 300px; text-align: center; }}
+    #cal-kicker {{ display: flex; align-items: center; justify-content: center; gap: 14px; font: 700 28px 'Manrope'; letter-spacing: .3em; color: {LIME}; text-transform: uppercase; }}
+    #cal-kicker i {{ display: block; width: 22px; height: 22px; color: {GOLD}; }}
+    /* Doppeltippen = Like bei TikTok (Dean 2026-12-01): Hinweis, dann zwei Herzen auf dem Türchen */
+    #cal-hint {{ margin-top: 16px; font: 500 30px 'Manrope'; letter-spacing: .12em; color: rgba(255,243,220,.72); }}
+    #cal-title {{ font: 400 92px/1 'Anton'; letter-spacing: .01em; margin-top: 14px; text-transform: uppercase; }}
+    #cal-grid, #cal-egg {{ position: absolute; inset: 0; }}
+    #cal-egg {{ transform-origin: 540px {GRID_T + GROWS * (UH + GAP)}px; }}
+    /* gemütlicher Adventskalender: Rot, Tannengrün, Creme, Goldrand; Vorderseite verziert mit Zahl */
+    .cell {{ position: absolute; }}
+    .face {{ border-radius: 10px; border: 2px solid rgba(214,174,86,.75); box-shadow: inset 0 0 0 3px rgba(0,0,0,.12), 0 8px 16px rgba(0,0,0,.5);
+      display: flex; align-items: center; justify-content: center; overflow: hidden; }}
+    .arch, .face.arch {{ border-radius: 50% 50% 10px 10px / 46px 46px 10px 10px; }}
+    .c-red {{ background: linear-gradient(160deg, #a8262f, #7a161d); }}
+    .c-green {{ background: linear-gradient(160deg, #2c6e3e, #1a4627); }}
+    .c-cream {{ background: linear-gradient(160deg, #f4e8cc, #e0cb9c); }}
+    .pat {{ position: absolute; inset: 0; }}
+    .p-stripes .pat {{ background: repeating-linear-gradient(45deg, rgba(255,255,255,.09) 0 10px, transparent 10px 22px); }}
+    .p-dots .pat {{ background: radial-gradient(circle, rgba(255,255,255,.22) 2px, transparent 2.6px) 0 0 / 18px 18px; }}
+    .c-cream.p-dots .pat {{ background: radial-gradient(circle, rgba(168,38,47,.25) 2px, transparent 2.6px) 0 0 / 18px 18px; }}
+    .c-cream.p-stripes .pat {{ background: repeating-linear-gradient(45deg, rgba(168,38,47,.12) 0 10px, transparent 10px 22px); }}
+    .p-ribbon .pat::before {{ content: ""; position: absolute; left: 20%; top: 0; bottom: 0; width: 12px; margin-left: -6px; background: linear-gradient(90deg, #b8893a, #f1cf7a, #b8893a); }}
+    .p-ribbon .pat::after {{ content: ""; position: absolute; top: 24%; left: 0; right: 0; height: 12px; margin-top: -6px; background: linear-gradient(#b8893a, #f1cf7a, #b8893a); }}
+    .flake-ico {{ position: absolute; right: 8px; top: 7px; width: 20px; height: 20px; color: rgba(255,255,255,.55); }}
+    .c-cream .flake-ico {{ color: rgba(168,38,47,.55); }}
+    .face span {{ position: relative; z-index: 2; font-family: 'Anton'; line-height: 1; color: #fff3dc; text-shadow: 0 3px 0 rgba(0,0,0,.28); }}
+    .c-cream span {{ color: #9b1c24; text-shadow: 0 2px 0 rgba(255,255,255,.5); }}
+    .cell.today {{ perspective: 800px; }}
+    .inside {{ position: absolute; inset: 0; overflow: hidden; border-radius: 10px; background: radial-gradient(circle at 50% 55%, #fff9d6 0, #ffd36b 22%, #ff8a00 55%, #4a1d00 100%); }}
+    .inside.arch {{ border-radius: 50% 50% 10px 10px / 46px 46px 10px 10px; }}
+    .rays {{ position: absolute; left: 50%; top: 55%; width: 520px; height: 520px; margin: -260px 0 0 -260px;
+      background: repeating-conic-gradient(rgba(255,255,255,.55) 0 8deg, transparent 8deg 22deg); border-radius: 50%; opacity: 0; }}
+    .glow {{ position: absolute; inset: 0; background: radial-gradient(circle at 50% 55%, #fff 0, rgba(255,255,255,0) 60%); opacity: 0; }}
+    .sparks {{ position: absolute; left: 50%; top: 50%; z-index: 4; }}
+    .spark {{ position: absolute; left: 0; top: 0; display: block; opacity: 0; }}
+    .leaf {{ position: absolute; top: 0; bottom: 0; transform-style: preserve-3d; z-index: 3; }}
+    .leaf .face {{ position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }}
+    .leaf .face.back {{ box-shadow: inset 0 0 0 3px rgba(0,0,0,.15); }}
+    .half-l {{ border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; border-right-width: 1px; }}
+    .half-r {{ border-top-left-radius: 0 !important; border-bottom-left-radius: 0 !important; border-left-width: 1px; }}
+    .halfin {{ position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; }}
+    #cal-door, #cal-big .front {{ box-shadow: 0 0 0 3px {LIME}, 0 0 26px rgba(204,255,0,.55), 0 8px 16px rgba(0,0,0,.5); }}
+    #cal-shine {{ position: absolute; left: {GRID_L}px; top: {GRID_T}px; width: {gw}px; height: {gh}px; overflow: hidden; pointer-events: none; }}
+    #cal-shine i {{ position: absolute; top: -50%; left: -70%; width: 30%; height: 200%; transform: rotate(20deg);
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.10), transparent); display: block; }}
+    #cal-big {{ position: absolute; opacity: 0; }}
+    #cal-flash {{ position: absolute; inset: 0; background: radial-gradient(circle at 50% 46%, #fffdf2 0, #ffe7a3 35%, #ffb347 75%, #ff8a1f 100%); opacity: 0; }}
+  </style>
+  <div id="root" data-composition-id="cal" data-width="{W}" data-height="{H}">
+    <div id="cal-egg" data-layout-allow-overflow data-layout-allow-safe-zone><div id="cal-grid" data-layout-allow-overflow data-layout-allow-safe-zone>
+      {"".join(cells)}
+      <div id="cal-shine" data-layout-ignore><i id="cal-shine-bar"></i></div>
+    </div></div>
+    <div id="cal-head">
+      <div id="cal-kicker"><i>{STAR}</i>Fitness advent challenge<i>{STAR}</i></div>
+      <div id="cal-title">Door {day} of 24</div>
+      <div id="cal-hint">double tap to open</div>
+    </div>
+    <div id="cal-big" style="left:{W / 2 - w0 * zoom / 2:.1f}px;top:{880 - h0 * zoom / 2:.1f}px;width:{w0 * zoom:.1f}px;height:{h0 * zoom:.1f}px">
+      <div style="zoom:{zoom:.4f};width:{w0}px;height:{h0}px;position:relative">{big_door}</div>
+    </div>
+    <div id="cal-flash"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({{ paused: true }});
+    // Lichtschimmer über den Kalender, Türchen wackeln als Welle, das heutige klopft
+    tl.fromTo("#cal-shine-bar", {{ x: 0 }}, {{ x: 1300, duration: 1.1, ease: "power1.inOut" }}, 0.1);
+    {egg_js}
+    tl.fromTo("#cal-door", {{ rotation: 0, scale: 1 }}, {{ keyframes: [{{ rotation: -4, scale: 1.08, duration: 0.08 }}, {{ rotation: 4, duration: 0.08 }},
+      {{ rotation: -3, duration: 0.08 }}, {{ rotation: 0, scale: 1, duration: 0.12 }}] }}, {EGG[-1][0] + 0.15});
+    // Kamera fährt auf das Türchen
+    tl.fromTo("#cal-hint", {{ opacity: 0.55 }}, {{ opacity: 1, duration: 0.6, yoyo: true, repeat: 2, ease: "sine.inOut" }}, 0.2);
+    tl.fromTo("#cal-head", {{ opacity: 1, y: 0 }}, {{ opacity: 0, y: -40, duration: 0.3, ease: "power2.in" }}, {T_OPEN - 1.25});
+    tl.fromTo("#cal-grid", {{ x: 0, y: 0, scale: 1 }},
+      {{ x: {tx}, y: {ty}, scale: {zoom:.3f}, transformOrigin: "{cx}px {cy}px", duration: 0.95, ease: "power3.inOut" }}, {T_OPEN - 1.05});
+    // Öffnen ({effect}), dann {cfg["flair"]}
+    {eff_js}
+    {spark_js}
+    tl.fromTo("#cal-rays", {{ opacity: 0, rotation: 0, scale: 0.6 }}, {{ opacity: 1, rotation: 40, scale: 1.25, duration: 1.3, ease: "power2.out" }}, {T_OPEN + 0.05});
+    tl.fromTo("#cal-glow", {{ opacity: 0 }}, {{ opacity: 0.9, duration: 0.9, ease: "power2.in" }}, {T_OPEN + 0.3});
+    // Übergang (Dean 2026-12-01: nicht abschneiden): Kamera fliegt durch das offene Türchen ins Licht
+    // Tausch: große, scharfe Tür übernimmt (deckt die kleine exakt ab)
+    tl.fromTo("#cal-big", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.01 }}, {T_OPEN - 0.08});
+    tl.fromTo("#cal-big", {{ scale: 1 }}, {{ scale: 5, transformOrigin: "50% 50%", duration: 0.75, ease: "power2.in", immediateRender: false }}, {T_CAL - 0.75});
+    tl.fromTo("#cal-grid", {{ x: {tx}, y: {ty}, scale: {zoom:.3f} }},
+      {{ scale: {zoom * 5:.3f}, transformOrigin: "{cx}px {cy}px", duration: 0.75, ease: "power2.in", immediateRender: false }}, {T_CAL - 0.75});
+    tl.fromTo("#cal-flash", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.42, ease: "sine.inOut" }}, {T_CAL - 0.56});
+    window.__timelines["cal"] = tl;
+  </script>
+</template>
+"""
+
+
+def task_scene(day: int, cfg: dict) -> str:
+    num, word, line, icon = cfg["num"], cfg["word"], cfg["line"], cfg["icon"]
+    count = f"""
+    const counter = {{ v: 0 }};
+    tl.fromTo(counter, {{ v: 0 }}, {{ v: {num}, duration: 1.1, ease: "power2.out",
+      onUpdate: () => {{ document.querySelector("#task-num").textContent = Math.round(counter.v); }} }}, 0.45);""" if num else ""
+    if icon == "pushup":
+        # Körper dreht sich um die Fußspitzen (3.5|21), die Hand bleibt am Boden, die Schulter geht mit
+        fig = """tl.fromTo("#task-body", { rotation: 0 }, { rotation: 12, svgOrigin: "3.5 21", duration: 0.32, yoyo: true, repeat: 7, ease: "sine.inOut" }, 0.9);
+    tl.fromTo("#task-arm", { attr: { x1: 21.5, y1: 14.6 } }, { attr: { x1: 22.4, y1: 18.5 }, duration: 0.32, yoyo: true, repeat: 7, ease: "sine.inOut" }, 0.9);"""
+    else:
+        fig = """tl.fromTo("#task-fig-in", { y: 0, scaleY: 1 }, { y: 10, scaleY: 0.94, transformOrigin: "50% 100%", duration: 0.32, yoyo: true, repeat: 7, ease: "sine.inOut" }, 0.9);"""
+    baubles = ""
+    for side, x, length, col in (("l", 150, 210, RED), ("r", 930, 150, LIME), ("l2", 260, 120, GOLD)):
+        baubles += (f'<div class="hang" id="task-hang-{side}" style="left:{x}px"><i class="str" style="height:{length}px"></i>'
+                    f'<i class="orn" style="background: radial-gradient(circle at 32% 28%, #fff 0, {col} 35%, #1a1a1a 110%); box-shadow: 0 0 22px {col}88"></i></div>')
+    return f"""<template>
+  <style>
+    {FONTS}
+    #root {{ position: absolute; inset: 0; color: #fff; font-family: 'Manrope'; }}
+    #task-bg {{ position: absolute; inset: 0; background: radial-gradient(circle at 50% 46%, rgba(204,255,0,.20) 0, rgba(204,255,0,0) 52%); }}
+    #task-flash {{ position: absolute; inset: 0; background: radial-gradient(circle at 50% 46%, #fffdf2 0, #ffe7a3 35%, #ffb347 75%, #ff8a1f 100%); }}
+    .t-center {{ position: absolute; left: 0; right: 0; text-align: center; }}
+    #task-kicker {{ top: 330px; display: flex; align-items: center; justify-content: center; gap: 14px; font: 700 28px 'Manrope'; letter-spacing: .42em; color: {LIME}; text-transform: uppercase; }}
+    #task-kicker i {{ display: block; width: 22px; height: 22px; color: {GOLD}; }}
+    #task-fig {{ position: absolute; left: 50%; top: 385px; width: 180px; height: 180px; margin-left: -90px; color: #fff; }}
+    #task-fig-in {{ width: 100%; height: 100%; }}
+    #task-num {{ top: 590px; font: 400 440px/1 'Anton'; color: {LIME}; text-shadow: 0 0 40px rgba(204,255,0,.55); }}
+    #task-word {{ top: 1040px; font: 400 128px/1 'Anton'; letter-spacing: .01em; }}
+    #task-line {{ top: 1190px; font: 500 34px 'Manrope'; color: #b5b5b5; }}
+    .hang {{ position: absolute; top: 0; width: 60px; margin-left: -30px; transform-origin: 50% 0; }}
+    .hang .str {{ display: block; width: 2px; margin: 0 auto; background: linear-gradient(#666, #999); }}
+    .hang .orn {{ display: block; width: 60px; height: 60px; border-radius: 50%; position: relative; }}
+    .hang .orn::before {{ content: ""; position: absolute; left: 50%; top: -8px; width: 16px; height: 10px; margin-left: -8px; border-radius: 2px; background: linear-gradient(90deg, #8a6a1e, {GOLD}, #8a6a1e); }}
+  </style>
+  <div id="root" data-composition-id="task" data-width="{W}" data-height="{H}">
+    <div id="task-bg"></div>
+    <div id="task-hangs" data-layout-ignore data-layout-allow-safe-zone>{baubles}</div>
+    <div id="task-kicker" class="t-center"><i>{STAR}</i>Door {day} · Dec {day}<i>{STAR}</i></div>
+    <div id="task-fig"><div id="task-fig-in">{icon_svg(icon, ids=True)}</div></div>
+    <div id="task-num" class="t-center">{num}</div>
+    <div id="task-word" class="t-center">{word}</div>
+    <div id="task-line" class="t-center">{line}</div>
+    <div id="task-flash"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({{ paused: true }});
+    tl.fromTo("#task-flash", {{ opacity: 1, scale: 1 }}, {{ opacity: 0, scale: 1.15, duration: 0.6, ease: "power2.out" }}, 0);
+    tl.fromTo("#task-hang-l", {{ rotation: 7 }}, {{ rotation: -7, duration: 0.95, yoyo: true, repeat: 3, ease: "sine.inOut" }}, 0);
+    tl.fromTo("#task-hang-r", {{ rotation: -6 }}, {{ rotation: 6, duration: 1.1, yoyo: true, repeat: 2, ease: "sine.inOut" }}, 0);
+    tl.fromTo("#task-hang-l2", {{ rotation: -5 }}, {{ rotation: 5, duration: 0.8, yoyo: true, repeat: 4, ease: "sine.inOut" }}, 0);
+    tl.fromTo("#task-kicker", {{ opacity: 0, y: 20 }}, {{ opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }}, 0.2);
+    tl.fromTo("#task-num", {{ opacity: 0, scale: 0.25 }}, {{ opacity: 1, scale: 1, duration: 0.55, ease: "back.out(1.5)" }}, 0.12);{count}
+    tl.fromTo("#task-num", {{ scale: 1 }}, {{ scale: 1.12, duration: 0.12, yoyo: true, repeat: 1, ease: "power2.out", immediateRender: false }}, 1.55);
+    tl.fromTo("#task-word", {{ opacity: 0, y: 80, skewX: -8 }}, {{ opacity: 1, y: 0, skewX: 0, duration: 0.4, ease: "power4.out" }}, 1.6);
+    tl.fromTo("#task-fig", {{ opacity: 0, y: 20 }}, {{ opacity: 1, y: 0, duration: 0.35, ease: "power2.out" }}, 0.5);
+    {fig}
+    tl.fromTo("#task-line", {{ opacity: 0, y: 16 }}, {{ opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }}, 1.8);
+    window.__timelines["task"] = tl;
+  </script>
+</template>
+"""
+
+
+def outro_scene(day: int) -> str:
+    dots = "".join(f'<i class="{"on" if i < day else ""}"></i>' for i in range(24))
+    return f"""<template>
+  <style>
+    {FONTS}
+    #root {{ position: absolute; inset: 0; color: #fff; font-family: 'Manrope'; }}
+    .o-center {{ position: absolute; left: 0; right: 0; text-align: center; }}
+    #out-q {{ top: 380px; font: 400 104px/1.02 'Anton'; text-transform: uppercase; }}
+    #out-q b {{ color: {LIME}; font-weight: 400; }}
+    #out-dots {{ top: 740px; display: flex; justify-content: center; gap: 10px; }}
+    #out-dots i {{ width: 18px; height: 18px; border: 2px solid #333; display: block; position: relative; }}
+    #out-dots i.on {{ background: {LIME}; border-color: {LIME}; box-shadow: 0 0 12px rgba(204,255,0,.8); }}
+    #out-count {{ top: 776px; font: 700 28px 'Manrope'; letter-spacing: .3em; color: #8a8a8a; }}
+    #out-brand {{ top: 920px; display: flex; align-items: center; justify-content: center; gap: 18px; }}
+    #out-bolt {{ width: 70px; height: 70px; }}
+    #out-name {{ font: 400 60px/1 'Anton'; letter-spacing: .01em; }}
+    #out-url {{ top: 1015px; font: 700 40px 'Manrope'; color: {LIME}; }}
+    #out-tag {{ top: 1085px; font: 700 34px 'Manrope'; color: #fff3dc; }}
+    #out-free {{ top: 1140px; font: 500 28px 'Manrope'; color: #8f8f8f; }}
+  </style>
+  <div id="root" data-composition-id="outro" data-width="{W}" data-height="{H}">
+    <div id="out-q" class="o-center">Who's in?<br/><b>Track it</b><br/>with your crew</div>
+    <div id="out-dots" class="o-center">{dots}</div>
+    <div id="out-count" class="o-center">{day} / 24</div>
+    <div id="out-brand" class="o-center"><div id="out-bolt">{BOLT}</div><div id="out-name">TRACKYOURCREW</div></div>
+    <div id="out-url" class="o-center">trackyourcrew.de</div>
+    <div id="out-tag" class="o-center">{"Merry Christmas, crew!" if day == 24 else f"See you tomorrow for door {day + 1}!"}</div>
+    <div id="out-free" class="o-center">Free · no ads</div>
+  </div>
+  <script>
+    const tl = gsap.timeline({{ paused: true }});
+    tl.fromTo("#out-q", {{ opacity: 0, y: 60 }}, {{ opacity: 1, y: 0, duration: 0.45, ease: "power4.out" }}, 0.05);
+    tl.fromTo("#out-dots i", {{ opacity: 0, scale: 0.4 }}, {{ opacity: 1, scale: 1, duration: 0.25, stagger: 0.012, ease: "back.out(2)" }}, 0.25);
+    tl.fromTo("#out-count", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.3 }}, 0.4);
+    tl.fromTo("#out-brand", {{ opacity: 0, scale: 0.85 }}, {{ opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.7)" }}, 0.5);
+    tl.fromTo("#out-url", {{ opacity: 0, y: 14 }}, {{ opacity: 1, y: 0, duration: 0.35, ease: "power2.out" }}, 0.6);
+    tl.fromTo("#out-tag", {{ opacity: 0, y: 10 }}, {{ opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }}, 0.75);
+    tl.fromTo("#out-free", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.35 }}, 0.9);
+    window.__timelines["outro"] = tl;
+  </script>
+</template>
+"""
+
+
+SOUNDS = {"door-open": ("door-open.wav", 0.32), "door-whoosh": ("door-whoosh.wav", 0.7),
+          "door-whoosh-soft": ("door-whoosh-soft.wav", 0.9), "door-chime": ("door-chime.wav", 1.6), "door-cardboard": ("door-cardboard.wav", 0.65), "sparkle": ("sparkle.wav", 0.13), "shatter": ("shatter.wav", 0.13),
+          "whoosh": ("whoosh.wav", 0.39), "land": ("land.wav", 0.29), "tick": ("tick.wav", 0.04), "tick2": ("tick2.wav", 0.02),
+          **{f"rustle{i}": (f"rustle-{i}.wav", round((n + 1) * dt, 2)) for i, (_, _, n, dt) in enumerate(EGG)}, "outro": ("outro.wav", 0.56)}
+
+
+def index(day: int, cfg: dict) -> str:
+    rnd = random.Random(day)
+    flakes, tweens = [], []
+    for i in range(70):
+        x = rnd.randint(10, W - 10)
+        s = rnd.choice([5, 6, 8, 10, 12, 14])
+        d = rnd.uniform(5.5, 9.5)
+        y0 = rnd.uniform(-H, 0)
+        flakes.append(f'<i id="sn{i}" class="flake" style="left:{x}px;width:{s}px;height:{s}px;opacity:{rnd.uniform(.4, .9):.2f};box-shadow:0 0 6px rgba(255,255,255,.6)"></i>')
+        tweens.append(f'tl.fromTo("#sn{i}", {{ y: {y0:.0f}, x: 0 }}, {{ y: {y0 + H * TOTAL / d:.0f}, x: {rnd.uniform(-40, 40):.0f}, duration: {TOTAL}, ease: "none" }}, 0);')
+    # Lichterkette oben (durchhängender Draht), Birnen glimmen versetzt
+    bulbs, wire = [], []
+    n = 13
+    for i in range(n + 1):
+        x = -20 + i * (W + 40) / n
+        y = 120 + 75 * (1 - ((x - W / 2) / (W / 2)) ** 2)
+        wire.append(f"{x:.0f},{y:.0f}")
+        if i == 0 or i == n:
+            continue
+        col = [LIME, RED, "#FFE9A8", GOLD][i % 4]
+        bulbs.append(f'<i class="bulb" id="bl{i}" style="left:{x - 9:.0f}px;top:{y + 2:.0f}px;background:{col};box-shadow:0 0 18px 4px {col}aa"></i>')
+        p = rnd.uniform(0.5, 0.9)
+        tweens.append(f'tl.fromTo("#bl{i}", {{ opacity: 1 }}, {{ opacity: 0.35, duration: {p:.2f}, yoyo: true, repeat: {int(TOTAL / p)}, ease: "sine.inOut" }}, {rnd.uniform(0, 0.5):.2f});')
+    # Tannen auf der Schneewehe (nur Deko, unter dem Bereich, den TikTok frei lässt)
+    tree_svgs = []
+    for x, h, z in ((40, 250, 0), (175, 170, 1), (830, 200, 1), (975, 290, 0), (300, 120, 2), (720, 130, 2)):
+        w = h * 0.62
+        lights = "".join(f'<circle cx="{rnd.uniform(-w * .3, w * .3):.0f}" cy="{rnd.uniform(h * .3, h * .85):.0f}" r="4" fill="{rnd.choice([LIME, RED, GOLD])}"/>' for _ in range(5))
+        tree_svgs.append(
+            f'<svg class="tree" style="left:{x - w / 2:.0f}px;bottom:70px;width:{w:.0f}px;height:{h + 20:.0f}px;z-index:{z}" viewBox="{-w / 2:.0f} -20 {w:.0f} {h + 20:.0f}">'
+            f'<path d="M0,0 L{w * .32:.0f},{h * .38:.0f} L{w * .18:.0f},{h * .38:.0f} L{w * .44:.0f},{h * .7:.0f} L{w * .26:.0f},{h * .7:.0f} L{w * .5:.0f},{h:.0f} '
+            f'L{-w * .5:.0f},{h:.0f} L{-w * .26:.0f},{h * .7:.0f} L{-w * .44:.0f},{h * .7:.0f} L{-w * .18:.0f},{h * .38:.0f} L{-w * .32:.0f},{h * .38:.0f} Z" fill="#11301b"/>'
+            f'{lights}<path transform="translate(0,-8) scale(.7)" fill="{LIME}" d="M0,-14 L4,-4 L14,-4 L6,3 L9,13 L0,7 L-9,13 L-6,3 L-14,-4 L-4,-4 Z"/></svg>')
+    trees = "".join(tree_svgs)
+    t1, t2 = T_CAL, T_CAL + T_TASK
+    _, eff_sounds = effect_js("double" if day == 24 else cfg["open"], T_OPEN, random.Random(0))
+    cues = [(name, T_OPEN + dt, vol) for name, dt, vol in eff_sounds]
+    # leises Rappeln bei jedem Wackel-Stoß
+    for i, (at, amp, n, dt) in enumerate(EGG):
+        cues.append((f"rustle{i}", at, 0.55 + 0.15 * i))
+    cues += [("whoosh", t1 - 0.2, 0.9), ("land", t1 + 1.55, 1.0), ("outro", t2 + 0.5, 0.9)]
+    # Ticks genau dann, wenn die hochzählende Zahl eine Stufe erreicht (Zählen: 0.45 s + 1.1 s, power2.out)
+    if cfg["num"]:
+        total = float(cfg["num"])
+        step = max(1, round(total / 6))
+        k = step
+        while k < total:
+            u = 1 - math.sqrt(1 - k / total)
+            cues.append(("tick" if (k // step) % 2 else "tick2", t1 + 0.45 + 1.1 * u, 0.55))
+            k += step
+    audio = []
+    for i, (name, at, vol) in enumerate(cues):
+        f, dur = SOUNDS[name]
+        audio.append(f'<audio id="sfx-{i}-{name}" class="clip" src="assets/audio/{f}" data-start="{at:.2f}" data-duration="{dur}" data-track-index="{5 if name.startswith('door') else 3 + i % 2}" data-volume="{vol}"></audio>')
+    return f"""<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width={W}, height={H}" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * {{ margin: 0; padding: 0; box-sizing: border-box; }}
+      html, body {{ margin: 0; width: {W}px; height: {H}px; overflow: hidden; background: #0A0A0A; }}
+      #root {{ width: 100%; height: 100%; position: relative; }}
+      #bg {{ position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 32%, #2e1709 0, #150b06 45%, #0A0A0A 78%), #0A0A0A; }}
+      #deco {{ position: absolute; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }}
+      .flake {{ position: absolute; top: 0; border-radius: 50%; background: #fff; display: block; }}
+      .bulb {{ position: absolute; width: 18px; height: 26px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; display: block; }}
+      .bulb::before {{ content: ""; position: absolute; left: 4px; top: -6px; width: 10px; height: 8px; border-radius: 2px; background: #3a3a3a; }}
+      .tree {{ position: absolute; }}
+      #drift {{ position: absolute; left: -40px; right: -40px; bottom: -30px; height: 170px; }}
+    </style>
+  </head>
+  <body>
+    <!-- Advent Tag {day}: erzeugt mit make_day.py, Änderungen dort machen -->
+    <div id="root" data-composition-id="main" data-start="0" data-duration="{TOTAL}" data-width="{W}" data-height="{H}">
+      <div id="bg"></div>
+      <div id="cal" data-composition-id="cal" data-composition-src="compositions/cal.html" data-start="0" data-duration="{T_CAL}"
+        data-track-index="1" data-track-kind="graphics" data-width="{W}" data-height="{H}"></div>
+      <div id="task" data-composition-id="task" data-composition-src="compositions/task.html" data-start="{t1}" data-duration="{T_TASK}"
+        data-track-index="1" data-track-kind="graphics" data-width="{W}" data-height="{H}"></div>
+      <div id="outro" data-composition-id="outro" data-composition-src="compositions/outro.html" data-start="{t2}" data-duration="{T_OUT}"
+        data-track-index="1" data-track-kind="graphics" data-width="{W}" data-height="{H}"></div>
+      <div id="deco" data-layout-ignore>
+        {"".join(flakes)}
+        {trees}
+        <svg id="drift" viewBox="0 0 1160 170" preserveAspectRatio="none"><path d="M0,90 C140,40 260,110 400,70 C540,30 640,100 780,64 C900,34 1020,90 1160,58 L1160,170 L0,170 Z" fill="#e9eef2" opacity=".9"/>
+          <path d="M0,118 C180,84 320,140 520,104 C700,74 860,130 1160,96 L1160,170 L0,170 Z" fill="#ffffff"/></svg>
+        <svg style="position:absolute;left:0;top:0" width="{W}" height="300"><polyline points="{" ".join(wire)}" fill="none" stroke="#2a2a2a" stroke-width="3"/></svg>
+        {"".join(bulbs)}
+      </div>
+      {chr(10).join("      " + a for a in audio).strip()}
+    </div>
+    <script>
+      const tl = gsap.timeline({{ paused: true }});
+      {chr(10).join("      " + t for t in tweens).strip()}
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
+"""
+
+
+def main():
+    day = int(sys.argv[1]) if len(sys.argv) > 1 else 1
+    cfg = DAYS[day]
+    (ROOT / "compositions").mkdir(exist_ok=True)
+    (ROOT / "compositions" / "cal.html").write_text(cal_scene(day, cfg), encoding="utf-8")
+    (ROOT / "compositions" / "task.html").write_text(task_scene(day, cfg), encoding="utf-8")
+    (ROOT / "compositions" / "outro.html").write_text(outro_scene(day), encoding="utf-8")
+    (ROOT / "index.html").write_text(index(day, cfg), encoding="utf-8")
+    print("Tag", day, "geschrieben")
+
+
+if __name__ == "__main__":
+    main()

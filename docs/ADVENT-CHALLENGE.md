@@ -46,3 +46,21 @@ Tag 15 (Seilspringen): hohe Stückzahl statt Zeit. Beschreibung: „No rope? Do 
 Beschreibung (Beispiel Tag 1):
 > Door 1 of 24 🎄 30 push-ups today. Who's in? Track it with your crew, link in bio.
 > #adventchallenge #fitnesschallenge #pushups #calisthenics #fitnesstracker
+
+## Videos bauen (Stand 2026-12-01, Türchen 1 fertig)
+Projekt `promo/advent/` (HyperFrames). Ein Tag = ein Eintrag in `DAYS` in `make_day.py`
+(Zahl, Wort, Zeile, Icon der Website, `open` = wie die Tür aufgeht, `flair` = was herausfliegt).
+```
+cd promo/advent
+python make_day.py 2            # schreibt index.html + compositions/
+HYPERFRAMES_NO_TELEMETRY=1 node <skills>/hyperframes/scripts/plugin-cli.mjs render --output tuer-02.mp4
+```
+Festgelegt mit Dean: Titel „Fitness Advent Challenge“, Kalender wie in `LAYOUT` (24 hochkant mit Bogen und
+als einzige Doppeltür, Größe nach Schwierigkeit, Farben/Muster je Platz, Ausnahmen in `LOOK_FIXED`),
+Vorderseite verziert mit Zahl, Rückseite einfarbig. Ablauf: ruhiger Start mit Schnee, Kalender wackelt in
+Stößen wie ein schlüpfendes Ei (`EGG`, Karton-Rascheln), Zoom, Tür geht auf mit Glöckchen (`DOOR_SOUND` „klang“),
+Kamera fliegt ins Licht, Zahl zählt hoch (Ticks synchron), Abspann „See you tomorrow for door X!“.
+Öffnen-Arten: swing-left, swing-right, flip-up, flip-down (24: double); Funken: stars, snow, confetti.
+Icons: `node tools/export-icons.mjs` (aus `frontend/src/components/ExerciseIcon.jsx`).
+Geräusche: Kenney CC0 + eigene (`python tools/make_rustle.py`). Musik nur in TikTok dazu.
+Beschreibung: 5 Hashtags, z. B. `#adventchallenge #fitnesschallenge #<übung> #adventcalendar #christmasworkout`.
