@@ -109,7 +109,7 @@ Track it with your crew → trackyourcrew.de
 **TikTok** (alles in die Beschreibung):
 ```
 Fitness Advent Calendar: Door 5 🎅🎄
-5 km run today. Who's in? Comment "done" when you did it 💪
+5 km today. Run, jog or walk. Just finish it. Who's in? Comment "done" when you did it 💪
 Track it with your crew → trackyourcrew.de
 
 #adventchallenge #fitnesschallenge #running #adventcalendar #christmas
@@ -121,7 +121,7 @@ Fitness Advent Calendar: Door 5 🎅 5 km run today!
 ```
 **YouTube** Beschreibung:
 ```
-Door 5 of 24 🎄 5 km run today.
+Door 5 of 24 🎄 5 km today. Run, jog or walk. Just finish it.
 Who's in? Comment "done" when you did it 💪
 Track it with your crew → trackyourcrew.de
 
