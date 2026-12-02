@@ -1548,6 +1548,8 @@ export default function Dashboard() {
     return <LoadingScreen />;
   }
 
+  // Anzahl Kacheln oben (Übungen + Aktivitäten): ab 5 unter die Überschrift
+  const heroMany = !me?.all_paused && (me?.exercises || []).length > 4;
   return (
     <div className="min-h-screen bg-[#0A0A0A] text-white">
       <header className="border-b border-[#1A1A1A] bg-[#0A0A0A]/80 backdrop-blur-xl sticky top-0 z-40">
@@ -1620,7 +1622,9 @@ export default function Dashboard() {
       )}
 
       <section className="border-b border-[#1A1A1A] tactical-grid">
-        <div className="max-w-7xl mx-auto px-6 py-10 flex flex-col md:flex-row md:items-end md:justify-between gap-8">
+        {/* Viele Übungen/Aktivitäten (ab 5 Kacheln): Kacheln unter die Überschrift, sauber umbrechend (Dean 2026-12-03),
+            sonst liefen sie über „Woche · Get to work“ */}
+        <div className={`max-w-7xl mx-auto px-6 py-10 flex flex-col gap-8 ${heroMany ? "" : "md:flex-row md:items-end md:justify-between"}`}>
           <div className="md:flex-1 md:min-w-0">
             <p className="text-xs uppercase tracking-[0.3em] text-[#CCFF00] mb-3">/ {t("hero.kicker")}</p>
             <h1 className="font-anton text-5xl md:text-6xl leading-none tracking-tight mb-3">
@@ -1664,13 +1668,15 @@ export default function Dashboard() {
               </div>
             );
             const group = (list, label, tid) => (
-              <div className="min-w-0 md:shrink-0" data-testid={tid}>
+              <div className={heroMany ? "min-w-0" : "min-w-0 md:shrink-0"} data-testid={tid}>
                 {both && <p className="text-[9px] uppercase tracking-[0.3em] text-ink-3 mb-1.5">{label}</p>}
-                <div className="grid grid-cols-3 gap-3 md:flex md:flex-row md:flex-nowrap md:gap-3">{list.map(tileOf)}</div>
+                <div className={heroMany
+                  ? "grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-7 gap-3 md:[&>*]:max-w-none"
+                  : "grid grid-cols-3 gap-3 md:flex md:flex-row md:flex-nowrap md:gap-3"}>{list.map(tileOf)}</div>
               </div>
             );
             return (
-              <div className="flex flex-col gap-4 md:flex-row md:items-end md:gap-6 md:shrink-0" data-testid="hero-goals-strip">
+              <div className={heroMany ? "flex flex-col gap-4" : "flex flex-col gap-4 md:flex-row md:items-end md:gap-6 md:shrink-0"} data-testid="hero-goals-strip">
                 {exs.length > 0 && group(exs, t("settings.tabExercises"), "hero-goals-exercises")}
                 {acts.length > 0 && group(acts, t("settings.tabActivities"), "hero-goals-activities")}
               </div>
