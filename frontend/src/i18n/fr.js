@@ -597,6 +597,7 @@ const t = {
   "settings.boostToggle": "Activer le boost",
   "settings.boostedNow": "Boosté cette semaine (progression doublée)",
   "settings.chooseIcon": "Choisir une icône",
+  "settings.color": "Couleur",
   "settings.complete": "Terminer",
   "settings.completedText": "Ton historique reste. Tes amis le voient au dos de ta carte, dans « Archives ».",
   "settings.completedTitle": "TERMINÉS",

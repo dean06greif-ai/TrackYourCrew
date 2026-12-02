@@ -42,13 +42,15 @@ const clampPct = (v) => {
 // Farbe bleibt bei der Übung (auch beim Umsortieren). Nur fehlende oder doppelte
 // Farben bekommen die nächste freie aus der Palette. Gleiche Regel wie im Backend.
 const assignColors = (list) => {
-  // 1. Durchgang: vorhandene, eindeutige Farben reservieren.
-  const used = new Set();
-  const keep = (list || []).map((ex) => {
-    const ok = EXERCISE_PALETTE.includes(ex.color) && !used.has(ex.color);
-    if (ok) used.add(ex.color);
+  // 1. Durchgang: selbst gewählte Farben (dürfen doppelt sein, Dean 2026-12-03) und vorhandene eindeutige reservieren.
+  const custom = (list || []).map((ex) => !!ex.color_custom && EXERCISE_PALETTE.includes(ex.color));
+  const autoUsed = new Set(); // Eindeutigkeit nur unter den automatisch vergebenen Farben
+  const keep = (list || []).map((ex, i) => {
+    const ok = custom[i] || (EXERCISE_PALETTE.includes(ex.color) && !autoUsed.has(ex.color));
+    if (ok && !custom[i]) autoUsed.add(ex.color);
     return ok;
   });
+  const used = new Set((list || []).filter((ex, i) => keep[i]).map((ex) => ex.color));
   // 2. Durchgang: Übungen ohne (gültige) Farbe bekommen die nächste freie.
   return (list || []).map((ex, i) => {
     let color = ex.color;
@@ -410,6 +412,7 @@ export default function Settings() {
         unit: (ex.unit || "").trim() || (sug?.unit ?? ""),
         icon: ex.icon,
         color: ex.color,
+        color_custom: ex.color_custom || undefined,
         variant: (split?.variant || ex.variant || "").trim(),
         base_value: Number(ex.base_value) || 0,
         progression_pct: clampPct(ex.progression_pct),
@@ -487,8 +490,8 @@ export default function Settings() {
   };
 
   const isDirty = useMemo(() => {
-    const strip = (list) => list.map(({ key, name, unit, icon, variant, progression_pct, goal_input, base_value, type }) =>
-      ({ key, name, unit, icon, variant: variant || "", progression_pct, goal_input, base_value, type: type || "exercise" }));
+    const strip = (list) => list.map(({ key, name, unit, icon, color, variant, progression_pct, goal_input, base_value, type }) =>
+      ({ key, name, unit, icon, color, variant: variant || "", progression_pct, goal_input, base_value, type: type || "exercise" }));
     return JSON.stringify(strip(exercises)) !== JSON.stringify(strip(originalExercises));
   }, [exercises, originalExercises]);
 
@@ -1461,6 +1464,18 @@ export default function Settings() {
                     </button>
                     {menuFor === ex.key && (
                       <div className="absolute right-0 top-full mt-1 z-30 min-w-[200px] border border-[#333] bg-[#0A0A0A] shadow-[0_10px_30px_rgba(0,0,0,0.6)]" role="menu">
+                        {/* Farbe wählen (Dean 2026-12-03, dezent im Menü): mehrere Übungen dürfen dieselbe Farbe haben */}
+                        <div className="px-4 pt-3 pb-3 border-b border-[#1A1A1A]" data-testid={`color-row-${ex.key}`}>
+                          <p className="text-[10px] uppercase tracking-widest text-ink-3 mb-2">{t("settings.color")}</p>
+                          <div className="flex gap-2">
+                            {EXERCISE_PALETTE.map((c) => (
+                              <button key={c} type="button" role="menuitemradio" aria-checked={ex.color === c} aria-label={c}
+                                onClick={() => updateExercise(idx, { color: c, color_custom: true })}
+                                className={`w-5 h-5 rounded-full transition-transform ${ex.color === c ? "ring-2 ring-white ring-offset-2 ring-offset-[#0A0A0A] scale-110" : "hover:scale-110"}`}
+                                style={{ background: c }} data-testid={`color-${ex.key}-${c.slice(1)}`} />
+                            ))}
+                          </div>
+                        </div>
                         {!fresh && (
                           <>
                             <button role="menuitem" onClick={() => changeStatus(ex, "complete")} className="w-full flex items-center gap-3 px-4 py-3 text-left text-xs uppercase tracking-widest text-[#CFCFCF] hover:bg-[#151515] hover:text-white" data-testid={`complete-exercise-${ex.key}`}>

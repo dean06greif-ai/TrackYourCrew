@@ -115,6 +115,7 @@ class Exercise(BaseModel):
     unit: str = ""
     icon: str = "pushup"
     color: Optional[str] = None
+    color_custom: Optional[bool] = None  # selbst gewählt (Dean 2026-12-03): bleibt, auch wenn andere dieselbe Farbe haben
     base_value: float = 0
     progression_pct: int = 10  # 0..10 — individuelle wöchentliche Steigerung in %
     added_week: Optional[int] = None  # In welcher Programm-Woche die Übung hinzugefügt wurde
@@ -215,21 +216,24 @@ EXERCISE_PALETTE = ["#CCFF00", "#FF3B30", "#00F0FF", "#FF8800", "#A855F7", "#22F
 
 def _normalize_exercise_colors(exercises: list) -> list:
     """Farbe bleibt bei der Übung (auch beim Umsortieren). Nur fehlende oder doppelte
-    Farben bekommen die nächste freie aus der Palette. Gleiche Regel wie im Frontend."""
+    Farben bekommen die nächste freie aus der Palette. Gleiche Regel wie im Frontend.
+    Selbst gewählte Farben (color_custom) bleiben immer, auch doppelt (Dean 2026-12-03)."""
     if not exercises:
         return exercises
     dicts = [ex for ex in exercises if isinstance(ex, dict)]
-    used = set()
+    custom = [bool(ex.get("color_custom")) and ex.get("color") in EXERCISE_PALETTE for ex in dicts]
+    auto_used = set()   # Eindeutigkeit gilt nur unter den automatisch vergebenen Farben
     keep = []
-    for ex in dicts:  # 1. Durchgang: vorhandene, eindeutige Farben reservieren
-        ok = ex.get("color") in EXERCISE_PALETTE and ex.get("color") not in used
-        if ok:
-            used.add(ex["color"])
+    for ex, c in zip(dicts, custom):  # 1. Durchgang: selbst gewählte immer, sonst vorhandene eindeutige
+        ok = c or (ex.get("color") in EXERCISE_PALETTE and ex.get("color") not in auto_used)
+        if ok and not c:
+            auto_used.add(ex["color"])
         keep.append(ok)
-    for ex, ok in zip(dicts, keep):  # 2. Durchgang: Rest bekommt freie Farben
+    all_used = {ex.get("color") for ex, ok in zip(dicts, keep) if ok}
+    for ex, ok in zip(dicts, keep):  # 2. Durchgang: Rest bekommt eine Farbe, die noch keiner hat
         if not ok:
-            ex["color"] = next((c for c in EXERCISE_PALETTE if c not in used), EXERCISE_PALETTE[0])
-            used.add(ex["color"])
+            ex["color"] = next((c for c in EXERCISE_PALETTE if c not in all_used), EXERCISE_PALETTE[0])
+            all_used.add(ex["color"])
     return exercises
 
 BASE_INCREASE = 0.10

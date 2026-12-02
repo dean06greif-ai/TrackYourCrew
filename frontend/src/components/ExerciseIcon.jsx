@@ -235,12 +235,11 @@ const PullDaySvg = ({ size = 24 }) => (
   </Stroke>
 );
 
-// Leg Day: von vorn, tiefe Hocke mit Knien nach außen. Langhantel liegt hinten auf den Schultern (Stange verschwindet
-// hinter Kopf und Nacken, Kopf etwas tiefer, Dean 2026-12-03), damit es sich klar vom Push Day abhebt.
+// Leg Day: von vorn, tiefe Hocke mit Knien nach außen. Langhantel liegt hinten auf den Schultern, durchgehende Stange,
+// der Kopf sitzt tiefer davor (Dean 2026-12-03), damit es sich klar vom Push Day abhebt.
 const LegDaySvg = ({ size = 24 }) => (
   <Stroke size={size}>
-    <line x1="4" y1="10.5" x2="12.2" y2="10.5" />
-    <line x1="19.8" y1="10.5" x2="28" y2="10.5" />
+    <line x1="4" y1="10.5" x2="28" y2="10.5" />
     <rect x="2" y="7.5" width="3.2" height="6" rx="1" fill="currentColor" />
     <rect x="26.8" y="7.5" width="3.2" height="6" rx="1" fill="currentColor" />
     <Head x={16} y={8} r={2.7} />

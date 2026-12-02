@@ -597,6 +597,7 @@ const t = {
   "settings.boostToggle": "Activate boost",
   "settings.boostedNow": "Boosted this week (double progression)",
   "settings.chooseIcon": "Choose icon",
+  "settings.color": "Color",
   "settings.complete": "Complete",
   "settings.completedText": "Your history stays. Friends see it on the back of your card under “Archive”.",
   "settings.completedTitle": "COMPLETED",

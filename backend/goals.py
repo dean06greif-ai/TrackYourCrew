@@ -8,7 +8,7 @@ from typing import Optional
 import uuid
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
-from core import BASE_INCREASE, BOOST_INCREASE, BoostRequest, FUTURE_WEEKS, GoalsUpdate, User, _normalize_exercise_colors, _notify, api_router, db, default_exercises, get_current_user
+from core import BASE_INCREASE, BOOST_INCREASE, BoostRequest, EXERCISE_PALETTE, FUTURE_WEEKS, GoalsUpdate, User, _normalize_exercise_colors, _notify, api_router, db, default_exercises, get_current_user
 
 # -------------------- Goals --------------------
 def _tz(name: Optional[str]):
@@ -529,6 +529,10 @@ def _merge_exercises(g: dict, incoming: list, cur_week: int) -> list:
         merged = dict(old)
         for field in ("name", "unit", "icon"):
             merged[field] = ex.get(field, old.get(field))
+        # Farbe selbst gewählt (Dean 2026-12-03): übernehmen und merken
+        if ex.get("color_custom") and ex.get("color") in EXERCISE_PALETTE:
+            merged["color"] = ex["color"]
+            merged["color_custom"] = True
         # Selbst umbenannt -> Name bleibt bei jedem Sprachwechsel so (Dean 2026-11-27, _rename_defaults)
         if (merged.get("name") or "").strip() != (old.get("name") or "").strip():
             merged["name_custom"] = True
