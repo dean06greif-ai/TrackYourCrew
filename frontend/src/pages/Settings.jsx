@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useState, useRef, useMemo, useCallback } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { ArrowLeft, Lightbulb, FloppyDisk, ArrowCounterClockwise, Lightning, Plus, Trash, X, Camera, User, Flame, Copy, Check, PencilSimple, DotsSixVertical, DotsThreeVertical, Pause, Play, FlagCheckered, CaretDown, ChatCircleText } from "@phosphor-icons/react";
+import { ArrowLeft, Lightbulb, FloppyDisk, ArrowCounterClockwise, Lightning, Plus, Trash, X, Camera, User, Flame, Copy, Check, PencilSimple, DotsSixVertical, DotsThreeVertical, Pause, Play, FlagCheckered, CaretDown, ChatCircleText, ListBullets, Cards } from "@phosphor-icons/react";
 import { useAuth } from "../contexts/AuthContext";
 import { api, avatarSrc, shrinkImage } from "../lib/api";
 import ExerciseIcon from "../components/ExerciseIcon";
@@ -83,6 +83,18 @@ export default function Settings() {
   // Übungen / Aktivitäten (Dean 2026-11-26): zwei Abschnitte in einer Liste
   const [section, setSection] = useState("exercise");
   const [ideasOpen, setIdeasOpen] = useState(false);
+  // Ideen-Ansicht (Dean 2026-12-03 zum Vergleichen): Liste oder große Karten zum Wischen
+  const [ideasView, setIdeasViewRaw] = useState(() => { try { return localStorage.getItem("tyc_ideas_view") || "cards"; } catch { return "cards"; } });
+  const setIdeasView = (v) => { setIdeasViewRaw(v); try { localStorage.setItem("tyc_ideas_view", v); } catch { /* egal */ } };
+  const [ideaPos, setIdeaPos] = useState(0);
+  useEffect(() => { if (ideasOpen) setIdeaPos(0); }, [ideasOpen]);
+  // Seite dahinter festhalten, solange das Ideen-Fenster offen ist (sonst scrollt sie bei schnellem Wischen mit)
+  useEffect(() => {
+    if (!ideasOpen) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, [ideasOpen]);
   const [showFeedback, setShowFeedback] = useState(false);
   const sectionPicked = useRef(false);
   const [profileName, setProfileName] = useState("");
@@ -1683,7 +1695,7 @@ export default function Settings() {
           const list = section === "activity" ? ACTIVITY_IDEAS : EXERCISE_IDEAS;
           const full = notDoneCount >= MAX_EXERCISES;
           return (
-            <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setIdeasOpen(false)} data-testid="ideas-dialog">
+            <div className="fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4 overscroll-none" onClick={() => setIdeasOpen(false)} data-testid="ideas-dialog">
               <div role="dialog" aria-modal="true" className="w-full sm:max-w-lg max-h-[85vh] flex flex-col bg-[#0E0E0E] border border-[#333] sm:border-[#FFD700]/40" onClick={(e) => e.stopPropagation()}>
                 <div className="flex items-center gap-3 p-4 border-b border-[#222]">
                   <Lightbulb size={20} weight="fill" className="text-[#FFD700] shrink-0" />
@@ -1691,9 +1703,46 @@ export default function Settings() {
                     <p className="font-anton text-2xl leading-none tracking-tight">{t("settings.ideas")}</p>
                     <p className="text-[10px] uppercase tracking-widest text-ink-3 mt-1">{t(section === "activity" ? "settings.tabActivities" : "settings.tabExercises")}</p>
                   </div>
+                  <div className="flex border border-[#333]" role="group" aria-label="View">
+                    {[["cards", Cards], ["list", ListBullets]].map(([v, Ico]) => (
+                      <button key={v} type="button" onClick={() => setIdeasView(v)} aria-pressed={ideasView === v} data-testid={`ideas-view-${v}`}
+                        className={`w-9 h-9 flex items-center justify-center ${ideasView === v ? "bg-[#CCFF00] text-black" : "text-ink-2 hover:text-white"}`}><Ico size={16} weight="bold" /></button>
+                    ))}
+                  </div>
                   <button type="button" onClick={() => setIdeasOpen(false)} className="w-9 h-9 border border-[#333] text-ink-2 hover:text-white flex items-center justify-center" aria-label={t("common.close")} data-testid="ideas-close"><X size={16} weight="bold" /></button>
                 </div>
-                <ul className="overflow-y-auto p-3 space-y-2" style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom))" }}>
+                {ideasView === "cards" ? (
+                  <div className="min-h-0 flex-1 flex flex-col" data-testid="ideas-cards">
+                    {/* große Karten, waagerecht wischen (wie früher die Ideen-Karte mit Pfeilen, nur mit mehr Platz) */}
+                    <div className="flex overflow-x-auto snap-x-mandatory scrollbar-hide gap-3 px-[7.5%] py-4 overscroll-contain"
+                      style={{ touchAction: "pan-x" }}
+                      onScroll={(e) => { const el = e.currentTarget; const w = el.firstChild?.offsetWidth || 1; setIdeaPos(Math.round(el.scrollLeft / (w + 12))); }}>
+                      {list.map((idea) => {
+                        const name = t(`idea.${idea.key}.name`);
+                        const have = exercises.some((ex) => typeOf(ex) === section && (ex.name || "").trim().toLowerCase() === name.toLowerCase());
+                        const goal = section === "activity" ? t("settings.timesPerWeek", { n: idea.per }) : `${formatAmount(idea.base, idea.unit, locale)} / ${t("common.week")}`;
+                        return (
+                          <div key={idea.key} className="snap-center shrink-0 w-[85%] border border-[#333] bg-gradient-to-br from-[#171717] to-[#0E0E0E] p-5 flex flex-col" data-testid={`idea-card-${idea.key}`}>
+                            <span className="w-20 h-20 border-2 border-[#CCFF00] text-[#CCFF00] flex items-center justify-center shadow-[0_0_24px_rgba(204,255,0,0.15)]"><ExerciseIcon icon={idea.icon} size={44} /></span>
+                            <p className="font-anton text-3xl leading-none tracking-tight mt-5">{name}</p>
+                            <p className="text-[11px] uppercase tracking-[0.25em] text-[#CCFF00] mt-2">{goal}</p>
+                            <p className="text-sm text-ink-2 mt-3 leading-relaxed flex-1">{t(`idea.${idea.key}.text`)}</p>
+                            <button type="button" onClick={() => { addExercise(section, idea); setIdeasOpen(false); }} disabled={have || full}
+                              className="mt-5 w-full bg-[#CCFF00] text-black hover:bg-[#D4FF33] disabled:bg-[#2A2A2A] disabled:text-ink-3 font-bold uppercase tracking-widest text-xs py-3 flex items-center justify-center gap-2"
+                              data-testid={`idea-card-take-${idea.key}`}>
+                              {have ? <><Check size={14} weight="bold" /> {t("settings.ideaHave")}</> : <><Plus size={14} weight="bold" /> {t("settings.ideaTake")}</>}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div className="flex justify-center gap-1.5 pb-4" style={{ paddingBottom: "calc(16px + env(safe-area-inset-bottom))" }}>
+                      {list.map((it, i) => <span key={it.key} className={`h-1.5 transition-all ${i === ideaPos ? "w-4 bg-[#CCFF00]" : "w-1.5 bg-[#333]"}`} />)}
+                    </div>
+                  </div>
+                ) : (
+                // Liste: scrollt flüssig auch bei schnellem Wischen (Höhe begrenzt mit min-h-0, kein Mitscrollen der Seite)
+                <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 space-y-2" style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom))", WebkitOverflowScrolling: "touch", touchAction: "pan-y" }}>
                   {list.map((idea) => {
                     const name = t(`idea.${idea.key}.name`);
                     const have = exercises.some((ex) => typeOf(ex) === section && (ex.name || "").trim().toLowerCase() === name.toLowerCase());
@@ -1722,6 +1771,7 @@ export default function Settings() {
                     );
                   })}
                 </ul>
+                )}
               </div>
             </div>
           );
