@@ -109,3 +109,18 @@ def test_reset_nur_admin(client, make_user, db, monkeypatch):
     assert r.status_code == 200 and r.json()["deleted"] == 1
     assert run(db.advent.count_documents({"user_id": boss["user_id"]})) == 0
     assert run(db.advent.count_documents({"user_id": gast["user_id"]})) == 1
+
+
+def test_jedes_jahr_im_dezember_bis_silvester(auth, monkeypatch):
+    """Kalender kommt jedes Jahr am 1.12. und bleibt bis 31.12. (Dean 2026-12-03); Stand je Jahr getrennt."""
+    from datetime import date
+    from conftest import patch_everywhere
+    patch_everywhere(monkeypatch, "_advent_today", lambda tz=None: date(2028, 12, 31))
+    d = auth.get("/api/advent").json()
+    assert d["active"] is True and d["today"] == 24 and d["year"] == 2028
+    assert all(x["unlocked"] for x in d["days"])
+    patch_everywhere(monkeypatch, "_advent_today", lambda tz=None: date(2029, 1, 1))
+    assert auth.get("/api/advent").json()["active"] is False
+    patch_everywhere(monkeypatch, "_advent_today", lambda tz=None: date(2029, 12, 1))
+    d = auth.get("/api/advent").json()
+    assert d["active"] is True and d["today"] == 1 and d["year"] == 2029

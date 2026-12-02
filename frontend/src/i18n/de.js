@@ -25,7 +25,7 @@ const t = {
   "advent.inactive": "Der Adventskalender kommt im Dezember wieder.",
   "advent.introMissed": "Ein Türchen verpasst? Doppelte Wiederholungen, doppelte Gains.",
   "advent.introStart": "🎁 Heutige Challenge auspacken →",
-  "advent.introText": "24 Türchen, 24 Workouts und eine Mission: das Jahr stärker beenden. Jeden Tag wartet eine neue Challenge, hol dir deine Weihnachts-Gains.",
+  "advent.introText": "24 Türchen, 24 Workouts und eine Mission: Das Jahr stärker beenden. Jeden Tag wartet eine neue Challenge, hol dir deine Weihnachts-Gains.",
   "advent.introTitle": "🎅 Der Weihnachtsmann bringt Geschenke. Du bringst die Gains.",
   "advent.late": "Nachholen: doppelte Menge, es zählt nur, was du hier einträgst",
   "advent.locked": "Geht am {n}. Dezember auf",
