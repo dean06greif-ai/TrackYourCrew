@@ -73,14 +73,25 @@ const Inside = ({ icon, text, color, textColor }) => (
   </span>
 );
 
-// Nikolausmütze (Dean 2026-12-03): nur am 6.12. auf Türchen 6, klein und schräg auf der rechten oberen Ecke
+// Nikolausmütze (Dean 2026-12-03, Variante A): über die rechte obere Ecke gestülpt, Spitze hängt seitlich mit Bommel
+// herunter, weicher Schatten aufs Türchen. Sitzt am Rahmen (nicht an der Tür), bleibt beim Aufschwingen also stehen.
+// Nur am 6.12. auf Türchen 6.
 const NikoHat = () => (
-  <svg viewBox="0 0 92 80" className="absolute pointer-events-none z-10 drop-shadow-[0_2px_3px_rgba(0,0,0,.5)]" aria-hidden="true"
-    style={{ width: "52%", right: "-16%", top: "-30%", transform: "rotate(22deg)", transformOrigin: "30% 90%" }} data-testid="advent-niko-hat">
-    <path d="M10 62 C18 30 40 8 66 10 C78 11 84 22 80 36 C76 30 70 28 64 32 C58 40 60 52 62 62 Z" fill="#E0303A" />
-    <path d="M40 22 C52 14 66 12 74 18" stroke="#ff6a72" strokeWidth="4" fill="none" strokeLinecap="round" opacity=".6" />
-    <rect x="4" y="58" width="64" height="16" rx="8" fill="#f6f1ea" />
-    <circle cx="80" cy="40" r="9" fill="#f6f1ea" />
+  <svg viewBox="0 0 80 84" className="absolute pointer-events-none z-10" aria-hidden="true"
+    style={{ width: "58%", right: "-19%", top: 0, transform: "translateY(-46%)", overflow: "visible" }} data-testid="advent-niko-hat">
+    <defs>
+      <linearGradient id="nh-red" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ff5d67" /><stop offset=".5" stopColor="#d42a35" /><stop offset="1" stopColor="#8a1219" /></linearGradient>
+      <radialGradient id="nh-fur" cx=".4" cy=".3" r=".9"><stop offset="0" stopColor="#ffffff" /><stop offset=".65" stopColor="#f1ebe2" /><stop offset="1" stopColor="#cdc3b5" /></radialGradient>
+      <filter id="nh-blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.4" /></filter>
+    </defs>
+    <ellipse cx="32" cy="42" rx="27" ry="5.5" fill="#000" opacity=".38" filter="url(#nh-blur)" />
+    <path d="M8 34 C12 14 30 3 50 6 C64 8 72 20 72 36 C72 48 70 58 74 66 C66 64 63 54 62 44 C61 36 57 31 50 30 Z" fill="url(#nh-red)" />
+    <path d="M50 30 C57 31 61 36 62 44 C63 54 66 64 74 66 C70 58 70 46 68 38 C66 30 60 26 50 26 Z" fill="#000" opacity=".2" />
+    <path d="M20 18 C30 9 44 7 56 10" stroke="#fff" strokeWidth="2.2" fill="none" opacity=".35" strokeLinecap="round" />
+    <path d="M3 33 Q8 28 14 31 Q20 27 26 30 Q32 26 38 29 Q44 26 50 29 Q56 27 60 31 Q64 35 60 40 Q56 44 50 41 Q44 45 38 41 Q32 45 26 41 Q20 45 14 41 Q8 44 4 40 Q0 37 3 33 Z" fill="url(#nh-fur)" />
+    <path d="M6 39 Q32 35 58 39" stroke="#b9ae9f" strokeWidth="1" fill="none" opacity=".5" />
+    <circle cx="74" cy="71" r="7" fill="url(#nh-fur)" />
+    <circle cx="72" cy="69" r="2.2" fill="#fff" opacity=".8" />
   </svg>
 );
 

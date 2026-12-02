@@ -96,7 +96,25 @@ FONTS = """
 
 BOLT = """<svg viewBox="4 4 248 248" width="100%" height="100%"><path fill="#CCFF00" d="M213.85,125.46l-112,120a8,8,0,0,1-13.69-7l14.66-73.33L45.19,143.49a8,8,0,0,1-3-13l112-120a8,8,0,0,1,13.69,7L153.18,90.9l57.63,21.61a8,8,0,0,1,3,12.95Z"/></svg>"""
 SNOWFLAKE = """<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 4l3 2 3-2M9 20l3-2 3 2"/></svg>"""
-NIKO_HAT = """<svg viewBox="0 0 92 80" width="100%" height="100%"><path d="M10 62 C18 30 40 8 66 10 C78 11 84 22 80 36 C76 30 70 28 64 32 C58 40 60 52 62 62 Z" fill="#E0303A"/><path d="M40 22 C52 14 66 12 74 18" stroke="#ff6a72" stroke-width="4" fill="none" stroke-linecap="round" opacity=".6"/><rect x="4" y="58" width="64" height="16" rx="8" fill="#f6f1ea"/><circle cx="80" cy="40" r="9" fill="#f6f1ea"/></svg>"""
+# Variante A wie in der App (components/AdventCalendar.jsx NikoHat): über die Ecke gestülpt, Spitze hängt seitlich
+NIKO_HAT = """<svg viewBox="0 0 80 84" width="100%" height="100%" style="overflow:visible"><defs>
+<linearGradient id="nh-red" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5d67"/><stop offset=".5" stop-color="#d42a35"/><stop offset="1" stop-color="#8a1219"/></linearGradient>
+<radialGradient id="nh-fur" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#ffffff"/><stop offset=".65" stop-color="#f1ebe2"/><stop offset="1" stop-color="#cdc3b5"/></radialGradient>
+<filter id="nh-blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.4"/></filter></defs>
+<ellipse cx="32" cy="42" rx="27" ry="5.5" fill="#000" opacity=".38" filter="url(#nh-blur)"/>
+<path d="M8 34 C12 14 30 3 50 6 C64 8 72 20 72 36 C72 48 70 58 74 66 C66 64 63 54 62 44 C61 36 57 31 50 30 Z" fill="url(#nh-red)"/>
+<path d="M50 30 C57 31 61 36 62 44 C63 54 66 64 74 66 C70 58 70 46 68 38 C66 30 60 26 50 26 Z" fill="#000" opacity=".2"/>
+<path d="M20 18 C30 9 44 7 56 10" stroke="#fff" stroke-width="2.2" fill="none" opacity=".35" stroke-linecap="round"/>
+<path d="M3 33 Q8 28 14 31 Q20 27 26 30 Q32 26 38 29 Q44 26 50 29 Q56 27 60 31 Q64 35 60 40 Q56 44 50 41 Q44 45 38 41 Q32 45 26 41 Q20 45 14 41 Q8 44 4 40 Q0 37 3 33 Z" fill="url(#nh-fur)"/>
+<path d="M6 39 Q32 35 58 39" stroke="#b9ae9f" stroke-width="1" fill="none" opacity=".5"/>
+<circle cx="74" cy="71" r="7" fill="url(#nh-fur)"/><circle cx="72" cy="69" r="2.2" fill="#fff" opacity=".8"/></svg>"""
+
+
+def hat_pos(w: float) -> tuple[float, float, float, float]:
+    """Wie in der App: Breite 58 % der Tür, 19 % über den rechten Rand, 46 % der eigenen Höhe über die Oberkante."""
+    hw = w * 0.58
+    hh = hw * 84 / 80
+    return w + w * 0.19 - hw, -hh * 0.46, hw, hh
 HEART = """<svg viewBox="0 0 24 24" width="100%" height="100%"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>"""
 STAR = """<svg viewBox="0 0 24 24" width="100%" height="100%"><path fill="currentColor" d="M12 1.5l2.6 7.1 7.4.3-5.8 4.6 2 7.2L12 16.6l-6.2 4.1 2-7.2L2 8.9l7.4-.3z"/></svg>"""
 
@@ -307,9 +325,13 @@ def cal_scene(day: int, cfg: dict) -> str:
     hat_html = hat_js = ""
     if day == 6:
         hx, hy, hw, _ = door_box(6)
-        hat_html = f'<div id="cal-hat" style="left:{hx + hw - 38:.0f}px;top:{hy - 27:.0f}px"><i class="hat-in">{NIKO_HAT}</i></div>'
-        hat_js = (f'tl.fromTo("#cal-hat", {{ rotation: 0 }}, {{ rotation: -10, duration: 0.25, yoyo: true, repeat: 3, transformOrigin: "30% 90%", ease: "sine.inOut" }}, {T_OPEN - 2.6:.2f});'
-                  f'tl.fromTo("#cal-hat", {{ y: 0, x: 0, opacity: 1 }}, {{ y: -260, x: 140, rotation: 40, opacity: 0, duration: 0.6, ease: "power2.in", immediateRender: false }}, {T_OPEN - 1.45:.2f});')
+        # Mütze sitzt am Rahmen und bleibt beim Öffnen stehen (Dean 2026-12-03); die große Tür bekommt dieselbe Mütze
+        px, py, pw, ph = hat_pos(hw)
+        hat_html = f'<div id="cal-hat" class="niko" style="left:{hx + px:.1f}px;top:{hy + py:.1f}px;width:{pw:.1f}px;height:{ph:.1f}px">{NIKO_HAT}</div>'
+        big_hat = f'<div id="cal-hat-big" class="niko" style="left:{px:.1f}px;top:{py:.1f}px;width:{pw:.1f}px;height:{ph:.1f}px">{NIKO_HAT}</div>'
+        cut = big_door.rstrip().rfind("</div>")
+        big_door = big_door[:cut] + big_hat + big_door[cut:]
+        hat_js = f'tl.fromTo("#cal-hat", {{ rotation: 0 }}, {{ rotation: -6, duration: 0.25, yoyo: true, repeat: 3, transformOrigin: "20% 50%", ease: "sine.inOut" }}, {T_OPEN - 2.6:.2f});'
     fin_css = FIN_CSS if day >= FIN_FROM_DAY else ""
     # Glanz über die 24 und Funkeln (nur, solange sie im Bild ist)
     fin_js = "" if not (FIN_FROM_DAY <= day < 24) else (
@@ -388,8 +410,7 @@ def cal_scene(day: int, cfg: dict) -> str:
     #cal-shine i {{ position: absolute; top: -50%; left: -70%; width: 30%; height: 200%; transform: rotate(20deg);
       background: linear-gradient(90deg, transparent, rgba(255,255,255,.10), transparent); display: block; }}
     #cal-big {{ position: absolute; opacity: 0; }}
-    #cal-hat {{ position: absolute; width: 58px; height: 50px; z-index: 6; filter: drop-shadow(0 4px 5px rgba(0,0,0,.45)); }}
-    #cal-hat .hat-in {{ display: block; width: 100%; height: 100%; transform: rotate(22deg); transform-origin: 30% 90%; }}
+    .niko {{ position: absolute; z-index: 6; }}
     #cal-flash {{ position: absolute; inset: 0; background: {LIGHTS[cfg.get("light", "warm")][1]}; opacity: 0; }}
   </style>
   <div id="root" data-composition-id="cal" data-width="{W}" data-height="{H}">
@@ -445,7 +466,7 @@ def task_scene(day: int, cfg: dict) -> str:
     count = f"""
     const counter = {{ v: 0 }};
     tl.fromTo(counter, {{ v: 0 }}, {{ v: {num}, duration: 1.1, ease: "power2.out",
-      onUpdate: () => {{ document.querySelector("#task-num").textContent = Math.round(counter.v); }} }}, 0.45);""" if num.isdigit() else ""
+      onUpdate: () => {{ document.querySelector("#task-num").textContent = Math.round(counter.v); }} }}, 0.45);""" if num.isdigit() and int(num) > 1 else ""  # bei "1" nicht von 0 hochzählen
     if icon == "pushup":
         # Körper dreht sich um die Fußspitzen (3.5|21), die Hand bleibt am Boden, die Schulter geht mit
         fig = """tl.fromTo("#task-body", { rotation: 0 }, { rotation: 12, svgOrigin: "3.5 21", duration: 0.32, yoyo: true, repeat: 7, ease: "sine.inOut" }, 0.9);
@@ -683,7 +704,7 @@ def index(day: int, cfg: dict) -> str:
         cues.append((f"rustle{i}", at, 0.55 + 0.15 * i))
     cues += [("whoosh", t1 - 0.2, 0.9), ("land", t1 + 1.55, 1.0), ("outro", t2 + 0.5, 0.9)]
     # Ticks genau dann, wenn die hochzählende Zahl eine Stufe erreicht (Zählen: 0.45 s + 1.1 s, power2.out)
-    if cfg["num"].isdigit():
+    if cfg["num"].isdigit() and int(cfg["num"]) > 1:
         total = float(cfg["num"])
         step = max(1, round(total / 6))
         k = step
