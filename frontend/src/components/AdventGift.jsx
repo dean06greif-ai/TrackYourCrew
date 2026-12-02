@@ -1,7 +1,7 @@
 // Schwebendes Geschenk rechts unter der Kopfzeile (Dean 2026-12-01): öffnet den Adventskalender.
 // Ohne Kreis drumherum, rotes Weihnachtsgeschenk mit Goldschleife und Neon-Funkeln (Stil der Website).
 // Der Punkt zeigt, dass das heutige Türchen noch nicht abgehakt ist.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { useI18n } from "../i18n";
 import { api } from "../lib/api";
@@ -85,6 +85,20 @@ export default function AdventGift({ onOpen, active = false }) {
   }, [active]);
   // Punkt, solange das heutige Türchen noch nicht abgehakt ist (neu geladen, wenn der Kalender zugeht)
   const [dot, setDot] = useState(false);
+  // iPhone-Gummiband oben (Seite wird über den Anfang gezogen): Geschenk wandert mit, damit es nie über der
+  // Kopfzeile steht (Dean 2026-12-02). Eigene CSS-Eigenschaft "translate", stört die Animationen nicht.
+  const btnRef = useRef(null);
+  useEffect(() => {
+    let raf = 0;
+    const follow = () => {
+      raf = 0;
+      const el = btnRef.current;
+      if (el) el.style.translate = window.scrollY < 0 ? `0 ${-window.scrollY}px` : "";
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(follow); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { window.removeEventListener("scroll", onScroll); if (raf) cancelAnimationFrame(raf); };
+  }, []);
   // Kalender-Code schon vorladen, damit das Fenster ohne Wartezeit aus dem Geschenk wächst
   useEffect(() => { import("./AdventCalendar").catch(() => {}); }, []);
   useEffect(() => {
@@ -98,6 +112,7 @@ export default function AdventGift({ onOpen, active = false }) {
   }, [reload]);
   return (
     <motion.button
+      ref={btnRef}
       type="button"
       onClick={open}
       aria-label={t("advent.button")}
