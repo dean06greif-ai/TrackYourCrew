@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useState, useRef, useMemo, useCallback } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { ArrowLeft, Lightbulb, FloppyDisk, ArrowCounterClockwise, Lightning, Plus, Trash, X, Camera, User, Flame, Copy, Check, PencilSimple, DotsSixVertical, DotsThreeVertical, Pause, Play, FlagCheckered, CaretDown, ChatCircleText, ListBullets, Cards } from "@phosphor-icons/react";
+import { ArrowLeft, Lightbulb, FloppyDisk, ArrowCounterClockwise, Lightning, Plus, Trash, X, Camera, User, Flame, Copy, Check, PencilSimple, DotsSixVertical, DotsThreeVertical, Pause, Play, FlagCheckered, CaretDown, CaretLeft, CaretRight, ChatCircleText, ListBullets, Cards } from "@phosphor-icons/react";
 import { useAuth } from "../contexts/AuthContext";
 import { api, avatarSrc, shrinkImage } from "../lib/api";
 import ExerciseIcon from "../components/ExerciseIcon";
@@ -87,6 +87,14 @@ export default function Settings() {
   const [ideasView, setIdeasViewRaw] = useState(() => { try { return localStorage.getItem("tyc_ideas_view") || "cards"; } catch { return "cards"; } });
   const setIdeasView = (v) => { setIdeasViewRaw(v); try { localStorage.setItem("tyc_ideas_view", v); } catch { /* egal */ } };
   const [ideaPos, setIdeaPos] = useState(0);
+  const ideaTrack = useRef(null);
+  // Pfeile: genau eine Karte weiter/zurück (Dean 2026-12-03: immer nur eine Übung sauber zeigen)
+  const goIdea = (dir, count) => {
+    const el = ideaTrack.current;
+    if (!el) return;
+    const next = Math.max(0, Math.min(count - 1, ideaPos + dir));
+    el.scrollTo({ left: next * el.clientWidth, behavior: "smooth" });
+  };
   useEffect(() => { if (ideasOpen) setIdeaPos(0); }, [ideasOpen]);
   // Seite dahinter festhalten, solange das Ideen-Fenster offen ist (sonst scrollt sie bei schnellem Wischen mit)
   useEffect(() => {
@@ -1714,15 +1722,16 @@ export default function Settings() {
                 {ideasView === "cards" ? (
                   <div className="min-h-0 flex-1 flex flex-col" data-testid="ideas-cards">
                     {/* große Karten, waagerecht wischen (wie früher die Ideen-Karte mit Pfeilen, nur mit mehr Platz) */}
-                    <div className="flex overflow-x-auto snap-x-mandatory scrollbar-hide gap-3 px-[7.5%] py-4 overscroll-contain"
+                    <div ref={ideaTrack} className="flex overflow-x-auto snap-x-mandatory scrollbar-hide overscroll-contain"
                       style={{ touchAction: "pan-x" }}
-                      onScroll={(e) => { const el = e.currentTarget; const w = el.firstChild?.offsetWidth || 1; setIdeaPos(Math.round(el.scrollLeft / (w + 12))); }}>
+                      onScroll={(e) => { const el = e.currentTarget; setIdeaPos(Math.round(el.scrollLeft / (el.clientWidth || 1))); }}>
                       {list.map((idea) => {
                         const name = t(`idea.${idea.key}.name`);
                         const have = exercises.some((ex) => typeOf(ex) === section && (ex.name || "").trim().toLowerCase() === name.toLowerCase());
                         const goal = section === "activity" ? t("settings.timesPerWeek", { n: idea.per }) : `${formatAmount(idea.base, idea.unit, locale)} / ${t("common.week")}`;
                         return (
-                          <div key={idea.key} className="snap-center shrink-0 w-[85%] border border-[#333] bg-gradient-to-br from-[#171717] to-[#0E0E0E] p-5 flex flex-col" data-testid={`idea-card-${idea.key}`}>
+                          <div key={idea.key} className="snap-center shrink-0 w-full px-4 py-4 flex" data-testid={`idea-card-${idea.key}`}>
+                          <div className="w-full border border-[#333] bg-gradient-to-br from-[#171717] to-[#0E0E0E] p-5 flex flex-col">
                             <span className="w-20 h-20 border-2 border-[#CCFF00] text-[#CCFF00] flex items-center justify-center shadow-[0_0_24px_rgba(204,255,0,0.15)]"><ExerciseIcon icon={idea.icon} size={44} /></span>
                             <p className="font-anton text-3xl leading-none tracking-tight mt-5">{name}</p>
                             <p className="text-[11px] uppercase tracking-[0.25em] text-[#CCFF00] mt-2">{goal}</p>
@@ -1733,11 +1742,18 @@ export default function Settings() {
                               {have ? <><Check size={14} weight="bold" /> {t("settings.ideaHave")}</> : <><Plus size={14} weight="bold" /> {t("settings.ideaTake")}</>}
                             </button>
                           </div>
+                          </div>
                         );
                       })}
                     </div>
-                    <div className="flex justify-center gap-1.5 pb-4" style={{ paddingBottom: "calc(16px + env(safe-area-inset-bottom))" }}>
-                      {list.map((it, i) => <span key={it.key} className={`h-1.5 transition-all ${i === ideaPos ? "w-4 bg-[#CCFF00]" : "w-1.5 bg-[#333]"}`} />)}
+                    <div className="flex items-center justify-between gap-3 px-4 pb-4" style={{ paddingBottom: "calc(16px + env(safe-area-inset-bottom))" }}>
+                      <button type="button" onClick={() => goIdea(-1, list.length)} disabled={ideaPos <= 0} aria-label={t("common.back")} data-testid="idea-prev"
+                        className="w-10 h-10 border border-[#333] text-ink-2 hover:text-[#CCFF00] hover:border-[#CCFF00] disabled:opacity-30 flex items-center justify-center"><CaretLeft size={16} weight="bold" /></button>
+                      <div className="flex flex-wrap justify-center gap-1.5">
+                        {list.map((it, i) => <span key={it.key} className={`h-1.5 transition-all ${i === ideaPos ? "w-4 bg-[#CCFF00]" : "w-1.5 bg-[#333]"}`} />)}
+                      </div>
+                      <button type="button" onClick={() => goIdea(1, list.length)} disabled={ideaPos >= list.length - 1} aria-label={t("common.next")} data-testid="idea-next"
+                        className="w-10 h-10 border border-[#333] text-ink-2 hover:text-[#CCFF00] hover:border-[#CCFF00] disabled:opacity-30 flex items-center justify-center"><CaretRight size={16} weight="bold" /></button>
                     </div>
                   </div>
                 ) : (
