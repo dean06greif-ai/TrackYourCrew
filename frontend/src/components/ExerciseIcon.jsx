@@ -229,14 +229,14 @@ const PushDaySvg = ({ size = 24 }) => (
 // Hände vor dem Kinn, Seil fast senkrecht nach oben; Sitz und Knie-Polster als kleine Rolle.
 const PullDaySvg = ({ size = 24 }) => (
   <Stroke size={size}>
-    <line x1="21.3" y1="1.2" x2="20.2" y2="9.4" strokeWidth="1.6" />
+    <line x1="20.3" y1="1.2" x2="19.2" y2="9.4" strokeWidth="1.6" />
     <Head x={12.4} y={6.6} />
     <line x1="13.4" y1="10" x2="16.6" y2="20" />
-    <polyline points="14,11.8 12.8,17 20,11" />
-    <circle cx="20.2" cy="10.4" r="1.6" fill="currentColor" stroke="none" />
+    <polyline points="14,11.8 12.8,17 19,11" />
+    <circle cx="19.2" cy="10.4" r="1.6" fill="currentColor" stroke="none" />
     <polyline points="16.6,20 24.6,19.6 24.6,27.8" />
     <circle cx="23" cy="16.7" r="1.5" strokeWidth="1.7" />
-    <line x1="11.6" y1="22.8" x2="19" y2="22.8" strokeWidth="2" />
+    <line x1="13.4" y1="22.8" x2="20.8" y2="22.8" strokeWidth="2" />
   </Stroke>
 );
 
