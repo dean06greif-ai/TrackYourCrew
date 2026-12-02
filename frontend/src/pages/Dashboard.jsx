@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback, useMemo } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Lightning, SignOut, Gear, Plus, Pulse, Flame, Trophy, ChartBar, UserPlus, Trash, X, Pause, Timer, ArrowCounterClockwise } from "@phosphor-icons/react";
@@ -1544,12 +1544,38 @@ export default function Dashboard() {
     }
   };
 
+  // Kacheln oben (Dean 2026-12-03): neben „Woche · Get to work“, solange sie dort Platz haben, sonst darunter.
+  // "row" = Übungen und Aktivitäten nebeneinander, "stack" = untereinander rechts, "below" = unter der Überschrift
+  const heroBoxRef = useRef(null);
+  const heroHeadRef = useRef(null);
+  const [heroMode, setHeroMode] = useState("row");
+  const heroExs = (me?.exercises || []).filter((e) => !isActivity(e)).length;
+  const heroActs = (me?.exercises || []).length - heroExs;
+  useLayoutEffect(() => {
+    const box = heroBoxRef.current, head = heroHeadRef.current;
+    if (!box || !head) return undefined;
+    const TILE = 136, GAP = 12, GROUP_GAP = 24, SIDE_GAP = 32;
+    const rowW = (n) => (n > 0 ? n * TILE + (n - 1) * GAP : 0);
+    const measure = () => {
+      const cs = getComputedStyle(box);
+      const w = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      if (window.innerWidth < 768) { setHeroMode("below"); return; }
+      const free = w - head.offsetWidth - SIDE_GAP;
+      const row = rowW(heroExs) + (heroExs && heroActs ? GROUP_GAP : 0) + rowW(heroActs);
+      const stack = Math.max(rowW(heroExs), rowW(heroActs));
+      setHeroMode(row <= free ? "row" : stack <= free ? "stack" : "below");
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [loading, board, heroExs, heroActs]);
+
   if (loading || !user || !board) {
     return <LoadingScreen />;
   }
 
-  // Anzahl Kacheln oben (Übungen + Aktivitäten): ab 5 unter die Überschrift
-  const heroMany = !me?.all_paused && (me?.exercises || []).length > 4;
+  const heroMany = heroMode === "below";
   return (
     <div className="min-h-screen bg-[#0A0A0A] text-white">
       <header className="border-b border-[#1A1A1A] bg-[#0A0A0A]/80 backdrop-blur-xl sticky top-0 z-40">
@@ -1622,13 +1648,14 @@ export default function Dashboard() {
       )}
 
       <section className="border-b border-[#1A1A1A] tactical-grid">
-        {/* Viele Übungen/Aktivitäten (ab 5 Kacheln): Kacheln unter die Überschrift, sauber umbrechend (Dean 2026-12-03),
+        {/* Kacheln neben der Überschrift, solange Platz ist (heroMode), sonst darunter, sauber umbrechend (Dean 2026-12-03),
             sonst liefen sie über „Woche · Get to work“ */}
-        <div className={`max-w-7xl mx-auto px-6 py-10 flex flex-col gap-8 ${heroMany ? "" : "md:flex-row md:items-end md:justify-between"}`}>
+        <div ref={heroBoxRef} className={`max-w-7xl mx-auto px-6 py-10 flex flex-col gap-8 ${heroMany ? "" : "md:flex-row md:items-end md:justify-between"} ${heroMode === "stack" ? "md:pt-16" : ""}`}>
           <div className="md:flex-1 md:min-w-0">
             <p className="text-xs uppercase tracking-[0.3em] text-[#CCFF00] mb-3">/ {t("hero.kicker")}</p>
-            <h1 className="font-anton text-5xl md:text-6xl leading-none tracking-tight mb-3">
-              {t("hero.week")} <span className="text-[#CCFF00] text-glow-lime">{String(me?.week_number || 1).padStart(2, "0")}</span> · <span className="whitespace-nowrap">{t("hero.getToWork")}</span>
+            <h1 className="font-anton text-5xl md:text-6xl leading-none tracking-tight mb-3 md:whitespace-nowrap">
+              {/* inline-block: Breite des Textes selbst messen (heroMode) */}
+              <span ref={heroHeadRef} className="inline-block">{t("hero.week")} <span className="text-[#CCFF00] text-glow-lime">{String(me?.week_number || 1).padStart(2, "0")}</span> · <span className="whitespace-nowrap">{t("hero.getToWork")}</span></span>
             </h1>
             {/* Erklärtext entfernt (Dean 2026-11-27) */}
             <p className="mt-1 text-[10px] uppercase tracking-[0.25em] text-ink-3" data-testid="days-left">
@@ -1676,7 +1703,7 @@ export default function Dashboard() {
               </div>
             );
             return (
-              <div className={heroMany ? "flex flex-col gap-4" : "flex flex-col gap-4 md:flex-row md:items-end md:gap-6 md:shrink-0"} data-testid="hero-goals-strip">
+              <div className={heroMany || heroMode === "stack" ? `flex flex-col gap-4 ${heroMany ? "" : "md:shrink-0"}` : "flex flex-col gap-4 md:flex-row md:items-end md:gap-6 md:shrink-0"} data-testid="hero-goals-strip">
                 {exs.length > 0 && group(exs, t("settings.tabExercises"), "hero-goals-exercises")}
                 {acts.length > 0 && group(acts, t("settings.tabActivities"), "hero-goals-activities")}
               </div>
