@@ -1235,8 +1235,11 @@ export default function Settings() {
                 <div className="flex-1">
                   <p className="font-anton text-xl tracking-tight">{t("settings.mic")}</p>
                   <p className="text-xs text-ink-2 mt-1 leading-relaxed">{t("settings.micText")}</p>
+                  {/* Testseiten nur für den Admin (Dean 2026-12-02) */}
+                  {user.is_admin && (<>
                   <Link to="/mikrotest" className="inline-block mt-2 text-[11px] uppercase tracking-widest text-ink-2 underline underline-offset-4 hover:text-[#CCFF00]" data-testid="mic-test-link">{t("settings.micTest")}</Link>
                   <Link to="/soundtest" className="inline-block mt-2 ml-4 text-[11px] uppercase tracking-widest text-ink-2 underline underline-offset-4 hover:text-[#CCFF00]" data-testid="sound-test-link">{t("settings.soundTest")}</Link>
+                  </>)}
                 </div>
               </div>
             )}
