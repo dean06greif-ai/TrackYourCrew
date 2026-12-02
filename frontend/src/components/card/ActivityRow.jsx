@@ -30,7 +30,7 @@ export function ActivityRow({ activity, value, days, todayIdx, dayLabels, showDa
             style={{
               // heute: dezent in der Farbe der Aktivität (Dean 2026-11-29: Weiß passte nicht)
               background: filled ? color : d === todayIdx ? `${color}1A` : "transparent",
-              borderColor: filled ? color : d === todayIdx ? `${color}99` : d > todayIdx ? "#262626" : "#333",
+              borderColor: filled ? color : d === todayIdx ? `${color}99` : d > todayIdx ? "#3d3d3d" : "#444",
               boxShadow: filled ? `0 0 8px ${color}99` : "none",
             }}
             title={dayLabels?.[d]}

@@ -576,14 +576,15 @@ export default function UserCard({ entry, isMe, flash, canBoost, onBoost, onCanc
               <div className={`mt-auto ${exercises.length ? "border-t border-[#1A1A1A] pt-3" : ""}`} data-testid={`all-time-${entry.user_id}`}>
                 {exercises.length > 0 && (<>
                 <p className="text-[10px] uppercase tracking-[0.25em] text-ink-3 mb-2">{t("card.allTime")}</p>
+                {/* ab 5 Übungen zwei Zeilen (höchstens 4 je Zeile), sonst wird es auf schmalen Karten/iPad abgeschnitten (Dean 2026-12-03) */}
                 <div
-                  className={`grid items-start ${exercises.length >= 5 ? "gap-1.5" : exercises.length === 4 ? "gap-2" : "gap-2"}`}
-                  style={{ gridTemplateColumns: `repeat(${exercises.length}, minmax(0, 1fr))` }}
+                  className={`grid items-start ${exercises.length >= 5 ? "gap-x-2 gap-y-2.5" : "gap-2"}`}
+                  style={{ gridTemplateColumns: `repeat(${exercises.length <= 4 ? exercises.length : Math.ceil(exercises.length / 2)}, minmax(0, 1fr))` }}
                 >
                   {exercises.map((ex) => (
                     <div key={ex.key} className="text-center min-w-0">
                       <p
-                        className={`font-anton leading-none ${exercises.length >= 5 ? "text-sm md:text-base" : exercises.length === 4 ? "text-base md:text-lg" : "text-lg"} truncate`}
+                        className={`font-anton leading-none ${exercises.length === 4 ? "text-base" : "text-lg"} truncate`}
                         style={{ color: ex.color }}
                         title={formatAmount(all_time[ex.key] || 0, ex.unit, locale)}
                       >

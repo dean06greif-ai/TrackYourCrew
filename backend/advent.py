@@ -146,7 +146,12 @@ async def _door_state(user_id: str, g: dict, doc: dict, day: int, today_door: in
     late = unlocked and not done and day < today_door
     vals = {}
     if unlocked and not done and not late:
-        vals = await _day_values(user_id, g, datetime(year, 12, day).date())
+        date = datetime(year, 12, day).date()
+        vals = dict(await _day_values(user_id, g, date))
+        # Nachgeholtes aus verpassten Türchen steckt auch im Tageswert (zählt für die Karte, Dean 2026-12-03),
+        # soll aber nicht das heutige Türchen füllen
+        for k, v in ((doc.get("carry") or {}).get(date.isoformat()) or {}).items():
+            vals[k] = max(0.0, float(vals.get(k, 0) or 0) - float(v or 0))
     out_parts = []
     for i, p in enumerate(parts):
         mine = _matching(g, p)
@@ -183,6 +188,49 @@ async def get_advent(user: User = Depends(get_current_user)):
     doc = await _advent_doc(user.user_id, today.year)
     days = [await _door_state(user.user_id, g, doc, d, door, today.year) for d in range(1, 25)]
     return {"active": True, "today": min(door, 24), "year": today.year, "days": days}
+
+
+async def _book_today(user: User, g: dict, today, key: str, delta_ex: float) -> float:
+    """Ändert den heutigen Tageswert der Übung `key` um delta_ex (Einheit der Übung, nie unter 0).
+    Gibt die wirklich gebuchte Änderung zurück (0, wenn der Eintrag keine Tageswerte hat)."""
+    from board import update_progress
+    from core import ProgressUpdate
+    start_monday = _week_monday(g, 1)
+    week = (today - timedelta(days=today.weekday()) - start_monday).days // 7 + 1
+    if week < 1:
+        return 0.0
+    entry = await db.progress_entries.find_one({"user_id": user.user_id, "week_number": week}, {"_id": 0}) or {}
+    days = {k: dict(v) for k, v in (entry.get("days") or {}).items()}
+    if entry.get("values") and not days:
+        return 0.0  # alter Eintrag ohne Tageswerte: nicht anfassen
+    day_vals = days.setdefault(str(today.weekday()), {})
+    old = float(day_vals.get(key, 0) or 0)
+    new = round(max(0.0, old + delta_ex), 2)
+    if new == old:
+        return 0.0
+    day_vals[key] = new
+    try:
+        await update_progress(ProgressUpdate(week_number=week, days=days), user)
+    except HTTPException:
+        return 0.0  # Woche nicht bearbeitbar: dann zählt es nur im Türchen
+    return new - old
+
+
+async def _carry_catchup(user: User, g: dict, today, day: int, part_idx: int, delta: float) -> None:
+    """Verpasstes Türchen (Dean 2026-12-03): Nachgeholtes zählt auch für den normalen Fortschritt der passenden
+    Übung (heutiger Tag). Gemerkt in carry.<Datum>.<key>, damit es nicht zusätzlich das heutige Türchen füllt."""
+    part = ADVENT_TASKS[day][part_idx]
+    if part["unit"] == "x" or not delta:
+        return
+    mine = _matching(g, part)
+    if not mine:
+        return
+    ex = mine[0]
+    per = _convert(1, ex.get("unit", ""), part["unit"]) or 1
+    booked = await _book_today(user, g, today, ex["key"], delta / per)
+    if booked:
+        await db.advent.update_one({"user_id": user.user_id, "year": today.year},
+                                   {"$inc": {f"carry.{today.isoformat()}.{ex['key']}": round(booked, 2)}}, upsert=True)
 
 
 class AdventAdd(BaseModel):
@@ -230,6 +278,8 @@ async def advent_add(day: int, payload: AdventAdd, user: User = Depends(get_curr
         await db.advent.update_one({"user_id": user.user_id, "year": today.year},
                                    {"$inc": {path: add}, "$setOnInsert": {"user_id": user.user_id, "year": today.year}},
                                    upsert=True)
+        if state["late"]:
+            await _carry_catchup(user, g, today, day, payload.part, add)
     doc = await _advent_doc(user.user_id, today.year)
     return await _door_state(user.user_id, g, doc, day, door, today.year)
 
@@ -280,6 +330,8 @@ async def advent_set(day: int, payload: AdventSet, user: User = Depends(get_curr
         await db.advent.update_one({"user_id": user.user_id, "year": today.year},
                                    {"$set": {f"extra.{day}.{payload.part}": round(want, 2)},
                                     "$setOnInsert": {"user_id": user.user_id, "year": today.year}}, upsert=True)
+        if state["late"]:
+            await _carry_catchup(user, g, today, day, payload.part, round(want - extra, 2))
     doc = await _advent_doc(user.user_id, today.year)
     return await _door_state(user.user_id, g, doc, day, door, today.year)
 

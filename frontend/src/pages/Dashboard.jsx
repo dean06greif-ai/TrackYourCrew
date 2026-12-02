@@ -61,10 +61,9 @@ function useToastStyleFix() {
       [data-sonner-toaster] [data-button], [data-sonner-toaster] [data-toast-tap] {
         pointer-events: auto !important;
       }
-      /* Meldungen ganz oben (Dean 2026-12-01: höher). Sie lassen Klicks durch (pointer-events oben),
-         daher stört es nicht, wenn sie über der Kopfzeile liegen. */
+      /* Meldungen unter der Kopfzeile wie früher (96px), etwas höher (Dean 2026-12-03) */
       [data-sonner-toaster][data-y-position="top"] {
-        top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
+        top: 86px !important;
       }
     `;
     document.head.appendChild(style);

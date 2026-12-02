@@ -124,3 +124,27 @@ def test_jedes_jahr_im_dezember_bis_silvester(auth, monkeypatch):
     patch_everywhere(monkeypatch, "_advent_today", lambda tz=None: date(2029, 12, 1))
     d = auth.get("/api/advent").json()
     assert d["active"] is True and d["today"] == 1 and d["year"] == 2029
+
+
+def test_nachholen_zaehlt_fuer_karte(client, make_user, monkeypatch, db):
+    """Dean 2026-12-03: verpasstes Türchen nachgeholt -> Liegestütze zählen auch im normalen Fortschritt;
+    gemerkt in carry, damit sie nicht das heutige Türchen füllen. Läuft mit dem echten Datum (nur bearbeitbare Woche)."""
+    import pytest
+    from datetime import datetime, timezone
+    from conftest import run
+    now = datetime.now(timezone.utc).date()
+    if now.month != 12 or now.day < 2:
+        pytest.skip("nur im Dezember ab dem 2.")
+    u = make_user("Advent9", handle="ADV09")
+    _today(monkeypatch, now)
+    r = client.post("/api/advent/1/set", json={"part": 0, "value": 60}, headers=u["headers"])
+    assert r.status_code == 200 and r.json()["late"] is True and r.json()["parts"][0]["value"] == 60
+    board = client.get("/api/board", headers=u["headers"]).json()
+    me = next(x for x in board["users"] if x["user_id"] == u["user_id"])
+    assert me["values"]["ex2"] == 60
+    doc = run(db.advent.find_one({"user_id": u["user_id"]}))
+    assert doc["carry"][now.isoformat()]["ex2"] == 60
+    client.post("/api/advent/1/set", json={"part": 0, "value": 20}, headers=u["headers"])
+    board = client.get("/api/board", headers=u["headers"]).json()
+    me = next(x for x in board["users"] if x["user_id"] == u["user_id"])
+    assert me["values"]["ex2"] == 20

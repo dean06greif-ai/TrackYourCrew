@@ -66,12 +66,16 @@ function FinaleFace({ radius, live }) {
 // Icon + Anzahl im offenen Türchen wie im Video (Dean 2026-12-02): mittig, Größe wächst mit dem Türchen
 // (Container-Einheiten), Icon in voller Farbe (halbtransparent sähe man die Überlappungen der Striche).
 // done: erledigtes Türchen wie im Video (Zahl mit Neon-Schimmer, Inhalt etwas tiefer, oben Platz für Nummer + Haken)
+// Größen in cq-Einheiten beziehen sich auf den umgebenden Rahmen (Türchen), deshalb steckt Inside immer in einem
+// Rahmen mit containerType (Dean 2026-12-03: offenes Türchen sah sonst gestreckt aus). Offen und erledigt gleich angeordnet.
 const Inside = ({ icon, text, color, textColor, done = false }) => (
-  <span className="absolute inset-0 flex flex-col items-center justify-center gap-[2cqmin]" style={{ containerType: "size", paddingTop: done ? "9cqh" : 0 }}>
+  <span className="absolute inset-0" style={{ containerType: "size" }}>
+  <span className="absolute inset-0 flex flex-col items-center justify-center" style={{ gap: "2cqmin", paddingTop: "9cqh" }}>
     <span className="block [&_svg]:w-full [&_svg]:h-full [&>span]:block [&>span]:w-full [&>span]:h-full" style={{ width: "52cqmin", height: "52cqmin", color }}>
       <ExerciseIcon icon={icon} size={40} />
     </span>
     {text && <span className="font-anton leading-none tabular-nums whitespace-nowrap" style={{ fontSize: `clamp(8px, min(27cqmin, ${Math.round(160 / Math.max(3, text.length))}cqw), 26px)`, color: textColor || color, textShadow: done ? "0 0 8px rgba(204,255,0,.45)" : undefined }}>{text}</span>}
+  </span>
   </span>
 );
 

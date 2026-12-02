@@ -21,7 +21,7 @@ export function BubbleIcon({ size = 18, filled = false }) {
 // Versus-Logo (Dean 2026-12-01): schräges „VS“, V etwas höher, S etwas tiefer. Farbe zeigt den Zustand:
 // none = keine Herausforderung (beide dunkelgrau), open = offene Einladung (weiß + neongelb),
 // active = laufendes Duell (beide neongelb).
-const VS_COLORS = { none: ["#707070", "#707070"], open: ["#ffffff", "#CCFF00"], active: ["#CCFF00", "#CCFF00"] };
+const VS_COLORS = { none: ["#707070", "#707070"], hover: ["#ffffff", "#ffffff"], open: ["#ffffff", "#CCFF00"], active: ["#CCFF00", "#CCFF00"] };
 export function VsIcon({ size = 18, state = "open", className = "" }) {
   const [cv, cs] = VS_COLORS[state] || VS_COLORS.open;
   return (
@@ -103,19 +103,30 @@ export function EmojiSender({ name, onSend, disabled }) {
   );
 }
 
+// Dean 2026-12-03: wie der Chat-Knopf: grau, beim Drüberfahren hell, beim Antippen neongelb (kurz nachleuchtend);
+// sitzt ein kleines Stück tiefer, damit er mit der Sprechblase auf einer Linie liegt.
+const VS_HOVER = { none: "hover", open: "open", active: "active" };
 export function ChallengeButton({ onClick, name, state = "none" }) {
   const { t } = useI18n();
   const label = t("chal.challengeName", { name });
+  const [hover, setHover] = useState(false);
+  const [lit, setLit] = useState(false);
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const shown = lit ? "active" : hover ? VS_HOVER[state] || state : state;
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={(e) => { setLit(true); window.clearTimeout(timer.current); timer.current = window.setTimeout(() => setLit(false), 700); onClick?.(e); }}
+      onPointerEnter={(e) => { if (e.pointerType === "mouse") setHover(true); }}
+      onPointerLeave={() => setHover(false)}
+      onPointerDown={() => setLit(true)}
       aria-label={label}
       title={label}
       data-testid="card-challenge"
-      className={`${SMALL_BTN} hover:opacity-80`}
+      className={SMALL_BTN}
     >
-      <VsIcon size={22} state={state} />
+      <span className="relative top-[2px]"><VsIcon size={22} state={shown} /></span>
     </button>
   );
 }
