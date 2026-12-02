@@ -230,7 +230,7 @@ function DoorDetail({ state, onClose, onChange }) {
   };
   return (
     <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ duration: 0.22 }}
-      className="relative bg-[#0E0E0E] border-t border-[#CCFF00]/60 px-4 py-2.5" data-testid="advent-detail">
+      className="relative bg-[#0E0E0E] border-t lg:border-t-0 border-[#CCFF00]/60 px-4 py-2.5" data-testid="advent-detail">
       <div className="flex items-center justify-between gap-3">
         <p className="shrink-0 whitespace-nowrap text-[10px] uppercase tracking-[0.3em] text-[#CCFF00]">{t("advent.door", { n: state.day })}</p>
         {!state.done && <p className="min-w-0 text-right text-[10px] leading-tight text-ink-3">{state.parts.some((p) => p.exercise_key) ? t("advent.counts") : t("advent.onlyHere")}</p>}
@@ -409,7 +409,7 @@ export default function AdventCalendar({ open, onClose, onProgress }) {
         <div inert={!open} style={{ pointerEvents: open ? "auto" : "none", opacity: open ? 1 : 0, transition: `opacity ${open ? 300 : 320}ms ease`, zIndex: 70, willChange: "opacity" }} aria-hidden={!open}
           className="fixed inset-0 bg-black/85 flex items-center justify-center p-3" onClick={onClose} data-testid={open ? "advent-calendar" : "advent-calendar-closed"}>
           {/* wächst aus dem Geschenk oben rechts heraus (Dean 2026-12-01) */}
-          <div ref={boxRef} className="relative w-full max-w-md max-h-[96vh] bg-[radial-gradient(ellipse_at_50%_30%,#2e1709,#150b06_55%,#0A0A0A)] border border-[#CCFF00]/40 overflow-x-hidden overflow-y-auto scrollbar-dark flex flex-col [&>*]:shrink-0"
+          <div ref={boxRef} className="relative w-full max-w-md lg:w-auto lg:max-w-none max-h-[96vh] bg-[radial-gradient(ellipse_at_50%_30%,#2e1709,#150b06_55%,#0A0A0A)] border border-[#CCFF00]/40 overflow-x-hidden overflow-y-auto scrollbar-dark flex flex-col [&>*]:shrink-0"
             // will-change nur während des Aufgehens: sonst behält der Browser das Bild aus der Mini-Größe und die Türchen
             // wirken pixelig, bis man heranzoomt (Dean 2026-12-03)
             style={{ willChange: open && !settled ? "transform, opacity" : "auto", transform: open ? "scale(1)" : "scale(0.06)", opacity: open ? 1 : 0,
@@ -427,9 +427,11 @@ export default function AdventCalendar({ open, onClose, onProgress }) {
             </div>
             {settled && <Snowfall />}
             {data && !data.active && <p className="px-5 mt-6 text-sm text-ink-2">{t("advent.inactive")}</p>}
+            {/* Desktop (Dean 2026-12-03): alles auf einen Blick, Kalender links (Größe nach Fensterhöhe), Text/Eingabe rechts */}
+            <div className="lg:flex lg:items-stretch">
             {data?.active && (
               // Kalender in fester Größe, darunter ein fester Bereich für die Eingabe (Dean 2026-12-01: nichts verschieben/quetschen)
-              <div className="px-4 pt-3 pb-3">
+              <div className="px-4 pt-3 pb-3 lg:w-[min(34rem,calc((96vh-130px)*0.97))] lg:shrink-0">
                 <div className="grid gap-1.5 w-full" style={{ aspectRatio: "770 / 790", gridTemplateColumns: "repeat(6, 1fr)", gridTemplateRows: "repeat(7, 1fr)" }}>
                   {Object.keys(ADVENT_LAYOUT).map(Number).map((n) => (
                     <Door key={n} n={n} state={byDay[n]} isToday={n === data.today && !byDay[n]?.done} opened={opened.has(n)} onOpen={onOpenDoor} live={(n === 24 || n === data.today) && settled} hat={n === 6 && data.today === 6} />
@@ -438,13 +440,13 @@ export default function AdventCalendar({ open, onClose, onProgress }) {
               </div>
             )}
             {data?.active && (
-              <div className="min-h-[168px] flex flex-col justify-end">
+              <div className="min-h-[168px] flex flex-col justify-end lg:w-80 lg:justify-center lg:border-l lg:border-[#222] lg:pb-3">
                 <AnimatePresence mode="wait">
                   {current ? (
                     <DoorDetail key={current} state={byDay[current]} onChange={onChange} />
                   ) : opened.size === 0 && done === 0 ? (
                     <motion.div key="intro" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                      className="border-t border-[#222] px-5 py-3 min-h-[168px] flex flex-col justify-center" data-testid="advent-intro">
+                      className="border-t lg:border-t-0 border-[#222] px-5 py-3 min-h-[168px] flex flex-col justify-center" data-testid="advent-intro">
                       {/* Text von Dean (2026-12-03) */}
                       <p className="font-anton text-2xl tracking-tight leading-tight">{t("advent.introTitle")}</p>
                       <p className="mt-2 text-sm text-ink-2 leading-snug">{t("advent.introText")}</p>
@@ -454,7 +456,7 @@ export default function AdventCalendar({ open, onClose, onProgress }) {
                     </motion.div>
                   ) : (
                     <motion.div key="rest" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                      className="border-t border-[#222] px-5 py-4 min-h-[168px] flex flex-col justify-center text-center" data-testid="advent-rest">
+                      className="border-t lg:border-t-0 border-[#222] px-5 py-4 min-h-[168px] flex flex-col justify-center text-center" data-testid="advent-rest">
                       {todayState?.done ? (<>
                         <p className="font-anton text-2xl tracking-tight text-[#CCFF00]">{t("advent.todayDone")}</p>
                         <p className="mt-2 text-sm text-ink-2">{data.today >= 24 ? t("advent.merry") : t("advent.tomorrow", { n: data.today + 1 })}</p>
@@ -466,6 +468,7 @@ export default function AdventCalendar({ open, onClose, onProgress }) {
                 </AnimatePresence>
               </div>
             )}
+            </div>
           </div>
         </div>
     </>
