@@ -378,7 +378,7 @@ export default function AdventCalendar({ open, onClose, onProgress }) {
             {data?.active && (
               // Kalender in fester Größe, darunter ein fester Bereich für die Eingabe (Dean 2026-12-01: nichts verschieben/quetschen)
               <div className="px-4 pt-3 pb-3">
-                <div className="grid gap-1.5 w-full" style={{ aspectRatio: "770 / 690", gridTemplateColumns: "repeat(6, 1fr)", gridTemplateRows: "repeat(7, 1fr)" }}>
+                <div className="grid gap-1.5 w-full" style={{ aspectRatio: "770 / 790", gridTemplateColumns: "repeat(6, 1fr)", gridTemplateRows: "repeat(7, 1fr)" }}>
                   {Object.keys(ADVENT_LAYOUT).map(Number).map((n) => (
                     <Door key={n} n={n} state={byDay[n]} isToday={n === data.today && !byDay[n]?.done} opened={opened.has(n)} onOpen={onOpenDoor} live={(n === 24 || n === data.today) && settled} hat={n === 6 && data.today === 6} />
                   ))}
