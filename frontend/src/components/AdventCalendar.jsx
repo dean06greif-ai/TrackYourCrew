@@ -405,7 +405,7 @@ export default function AdventCalendar({ open, onClose, onProgress }) {
         <div inert={!open} style={{ pointerEvents: open ? "auto" : "none", opacity: open ? 1 : 0, transition: `opacity ${open ? 300 : 320}ms ease`, zIndex: 70, willChange: "opacity" }} aria-hidden={!open}
           className="fixed inset-0 bg-black/85 flex items-center justify-center p-3" onClick={onClose} data-testid={open ? "advent-calendar" : "advent-calendar-closed"}>
           {/* wächst aus dem Geschenk oben rechts heraus (Dean 2026-12-01) */}
-          <div ref={boxRef} className="relative w-full max-w-md max-h-[96vh] bg-[radial-gradient(ellipse_at_50%_30%,#2e1709,#150b06_55%,#0A0A0A)] border border-[#CCFF00]/40 overflow-hidden flex flex-col"
+          <div ref={boxRef} className="relative w-full max-w-md max-h-[96vh] bg-[radial-gradient(ellipse_at_50%_30%,#2e1709,#150b06_55%,#0A0A0A)] border border-[#CCFF00]/40 overflow-x-hidden overflow-y-auto scrollbar-dark flex flex-col [&>*]:shrink-0"
             style={{ willChange: "transform, opacity", transform: open ? "scale(1)" : "scale(0.06)", opacity: open ? 1 : 0,
               transition: open ? "transform 420ms cubic-bezier(.16,1,.3,1), opacity 140ms ease" : "transform 280ms cubic-bezier(.5,0,.75,0), opacity 200ms ease 80ms" }}
             onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={t("advent.title")}>
@@ -433,20 +433,6 @@ export default function AdventCalendar({ open, onClose, onProgress }) {
             )}
             {data?.active && (
               <div className="min-h-[168px] flex flex-col justify-end">
-                {current && (activeList.length > 1 || !activeList.includes(current)) && (
-                  <div className="flex gap-1.5 px-4 pt-2 overflow-x-auto scrollbar-dark" data-testid="advent-tabs">
-                    {[...new Set([...activeList, current])].map((n) => {
-                      const st = byDay[n];
-                      const on = n === current;
-                      return (
-                        <button key={n} type="button" onClick={() => setSel(n)} data-testid={`advent-tab-${n}`}
-                          className={`shrink-0 px-2.5 py-1 text-[10px] uppercase tracking-widest border ${on ? "border-[#CCFF00] text-[#CCFF00]" : "border-[#333] text-ink-2"}`}>
-                          {t("advent.door", { n })}{st?.done ? " ✓" : st?.late ? ` · ${t("advent.catchUp")}` : n === data.today ? ` · ${t("advent.today")}` : ""}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
                 <AnimatePresence mode="wait">
                   {current ? (
                     <DoorDetail key={current} state={byDay[current]} onChange={onChange} />

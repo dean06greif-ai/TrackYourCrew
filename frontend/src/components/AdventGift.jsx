@@ -75,7 +75,7 @@ export default function AdventGift({ onOpen, active = false }) {
   const open = () => {
     if (opening) return;
     setOpening(true);
-    window.setTimeout(() => onOpen(), 160); // Fenster wächst schon, während der Deckel aufgeht
+    window.setTimeout(() => onOpen(), 30); // Fenster wächst praktisch sofort mit dem Deckel (Dean 2026-12-03: Abstand zu groß)
   };
   // Kalender wieder zu: Deckel schließt sich, Punkt neu prüfen
   const [reload, setReload] = useState(0);
@@ -123,7 +123,7 @@ export default function AdventGift({ onOpen, active = false }) {
       // Beim Öffnen: kurz größer, dann geht das Geschenk ins Fenster über (blendet aus, Fenster wächst aus seiner Mitte)
       animate={opening ? { opacity: 0, scale: 1.3, y: 0, rotate: 0 } : { opacity: 1, scale: 1, y: [0, -4, 0], rotate: [0, -4, 4, 0] }}
       transition={opening
-        ? { scale: { duration: 0.3, ease: [0.16, 1, 0.3, 1] }, opacity: { duration: 0.18, delay: 0.2 }, y: { duration: 0.2 }, rotate: { duration: 0.2 } }
+        ? { scale: { duration: 0.3, ease: [0.16, 1, 0.3, 1] }, opacity: { duration: 0.14, delay: 0.06 }, y: { duration: 0.2 }, rotate: { duration: 0.2 } }
         : { opacity: { duration: 0.3, delay: 0.15 }, scale: { duration: 0.3 }, y: { duration: 2.6, repeat: Infinity, ease: "easeInOut" }, rotate: { duration: 2.6, repeat: Infinity, ease: "easeInOut" } }}
       whileHover={{ scale: 1.08 }}
       whileTap={{ scale: 0.9 }}
