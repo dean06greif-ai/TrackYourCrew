@@ -37,7 +37,7 @@ def _accept(client, who, cid, key="ex2"):
 
 def _later(monkeypatch):
     later = server._this_monday() + timedelta(days=7)
-    patch_everywhere(monkeypatch, "_this_monday", lambda: later)
+    patch_everywhere(monkeypatch, "_this_monday", lambda tz=None: later)
 
 
 def _vals(c):
