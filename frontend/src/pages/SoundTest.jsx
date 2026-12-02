@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, Play, Stop } from "@phosphor-icons/react";
 import {
   playWeekDoneSound, playWeekFailedSound, startChallengeLoop, playChallengePop,
-  playChallengeAccept, playChallengeDecline, preloadChallengeSounds, CHALLENGE_VARIANTS, whenAudioReady, audioStatus, restartAudio,
+  playChallengeAccept, playChallengeDecline, preloadChallengeSounds, whenAudioReady, audioStatus, restartAudio,
 } from "../utils/soundEffects";
 
 // Kurzer Ton wie in Stoppuhr und Intervall-Timer (dort lokal erzeugt)
@@ -35,26 +35,18 @@ const GROUPS = [
     ],
   },
   {
-    title: "Herausforderung (bisher: Zündschnur)",
+    title: "Herausforderung (Puls A)",
     items: [
       { id: "pop", name: "Einladung erscheint", hint: "einmal", play: playChallengePop },
-      { id: "loop", name: "Warten auf Antwort (Zündschnur)", hint: "läuft, bis du Stopp drückst", loop: true },
-      { id: "urgent", name: "Letzte 10 Sekunden", hint: "dichteres Knistern + Herzschlag, Stopp zum Beenden", loop: true, urgent: true },
+      { id: "loop", name: "Warten auf Antwort", hint: "Herzschlag alle 1,3 s, läuft bis Stopp", loop: true },
+      { id: "urgent", name: "Letzte 10 Sekunden", hint: "Schläge werden gleichmäßig und schneller, Stopp zum Beenden", loop: true, urgent: true },
+      // ganzer Übergang am Stück: 5 s normal, dann Ende (Dean 2026-12-03)
+      { id: "flow", name: "Übergang anhören", hint: "5 s normal, dann rücken die Schläge zusammen", loop: true,
+        start: () => { const l = startChallengeLoop(); window.setTimeout(() => l.setUrgent(true), 5000); return l; } },
       { id: "accept", name: "Angenommen", play: playChallengeAccept },
-      { id: "decline", name: "Abgelehnt / abgelaufen (Zündschnur erlischt)", play: playChallengeDecline },
+      { id: "decline", name: "Abgelehnt / abgelaufen", play: playChallengeDecline },
     ],
   },
-  // Neue Varianten zum Vergleichen (Dean 2026-12-03)
-  ...Object.entries(CHALLENGE_VARIANTS).map(([key, v]) => ({
-    title: `Herausforderung neu: ${v.name} (${v.hint})`,
-    items: [
-      { id: `${key}-notify`, name: "Einladung erscheint", play: v.notify },
-      { id: `${key}-loop`, name: "Warten auf Antwort", hint: "läuft, bis du Stopp drückst", loop: true, start: v.loop },
-      { id: `${key}-urgent`, name: "Letzte 10 Sekunden", hint: "Stopp zum Beenden", loop: true, urgent: true, start: v.loop },
-      { id: `${key}-accept`, name: "Angenommen", play: v.accept },
-      { id: `${key}-decline`, name: "Abgelehnt / abgelaufen", play: v.decline },
-    ],
-  })),
   {
     title: "Stoppuhr & Intervall-Timer",
     items: [

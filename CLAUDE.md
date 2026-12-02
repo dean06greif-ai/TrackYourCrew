@@ -94,7 +94,7 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
 - **Herausforderung = Ready-Check (2026-11-26, Fristen 2026-11-29):** Einladung gilt 24 h (höchstens bis Wochenende);
   sobald sie in der sichtbaren App erscheint (`POST /challenges/{id}/seen`), laufen `CHALLENGE_ACCEPT_SECONDS` (60 s, +5 s Kulanz),
   danach `missed`; `expires_in`/`seen` im Challenge-Objekt. Push an Eingeladene mit eingeschalteten Erinnerungen. Fenster `components/ChallengeReadyCheck.jsx`
-  (ablaufender Balken, eigene Sounds `playChallengePop/Accept` in utils/soundEffects – keine fremden Aufnahmen). Angenommen = verbindlich.
+  (ablaufender Balken; Sound seit 2026-12-03 „Puls A“: Film-Herzschlag alle 1,3 s + dunkle Fläche, in den letzten Sekunden gleichmäßig und schneller, `challengePulse`/`heartLoop` in utils/soundEffects, alles erzeugt). Angenommen = verbindlich.
   Im Herausfordern-Dialog grüner Punkt = online.
   Seit 2026-12-01: kein Popup von selbst, erst Meldung unten (`challenge-notice`) bzw. „Öffnen“ in der Kachel, erst dann `seen` + 60 s.
   Annehmen nur mit derselben Übung (gleiches Icon, sonst gleiche Einheit; `lib/challengeMatch.js` + `accept_challenge`).

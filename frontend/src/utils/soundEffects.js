@@ -494,311 +494,8 @@ function softNoise(ctx, out, t0, dur, vol, fFrom, fTo, type = "lowpass") {
   src.start(t0);
   src.stop(t0 + dur);
 }
-function bell(ctx, out, f, t0, dur, vol, attack = 0.02) {
-  // zwei leicht verstimmte Sinus-Töne = sanftes Schweben
-  [0, 2.5].forEach((det) => voice(ctx, out, { type: "sine", f0: f + det, t0, dur, vol: vol / 2, attack }));
-  voice(ctx, out, { type: "sine", f0: f * 2.01, t0, dur: dur * 0.4, vol: vol * 0.12, attack });
-}
-
-// Tiefe Trommel (Taiko-artig): Sinus-Bauch + gedämpftes Rauschen für das Fell
-function drum(ctx, out, t0, vol, pitch = 92) {
-  voice(ctx, out, { f0: pitch, f1: pitch * 0.6, t0, dur: 0.7, vol: vol * 0.8, attack: 0.004 });
-  voice(ctx, out, { type: "triangle", f0: pitch * 2.1, f1: pitch * 1.3, t0, dur: 0.35, vol: vol * 0.45, attack: 0.003 });
-  voice(ctx, out, { type: "sine", f0: pitch * 3.6, f1: pitch * 2.4, t0, dur: 0.18, vol: vol * 0.18, attack: 0.002 });
-  softNoise(ctx, out, t0, 0.22, vol * 0.5, 2600, 300);
-}
-// gehaltener Ton mit langsamem Ein-/Ausblenden (Fläche)
-function pad(ctx, out, f, t0, dur, vol) {
-  [0, 1.8].forEach((det) => {
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
-    o.type = "sine";
-    o.frequency.setValueAtTime(f + det, t0);
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.linearRampToValueAtTime(vol / 2, t0 + dur * 0.35);
-    g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g).connect(out);
-    o.start(t0);
-    o.stop(t0 + dur + 0.05);
-  });
-}
-
-// Herausforderung: Schleife für die ganze Annahme-Phase (Dean 2026-11-26). Klangwelt wie das Vorbild
-// (tiefe Trommeln, Brummen, warme Töne in D), eigener Rhythmus. setUrgent(true) = letzte Sekunden dichter.
-// Bewusst leise gemischt. Rückgabe: { stop(), setUrgent(bool) }.
-const LOOP_S = 3.2;
-const NOTE = { D2: 73.42, A2: 110, D3: 146.83, G3: 196, A3: 220, D4: 293.66, F4: 349.23, A4: 440, D5: 587.33, F5: 698.46 };
-function challengeBar(ctx, out, t, n, urgent) {
-  // Trommeln: Schlag – Nachschlag … Doppel – (leise)
-  drum(ctx, out, t, 0.55);
-  drum(ctx, out, t + 0.34, 0.32, 84);
-  drum(ctx, out, t + 1.2, 0.45);
-  drum(ctx, out, t + 1.42, 0.3, 80);
-  drum(ctx, out, t + 2.3, 0.22, 76);
-  if (urgent) [0.8, 1.8, 2.6, 2.95].forEach((d) => drum(ctx, out, t + d, 0.22, 100));
-  // Brummen + Fläche: abwechselnd D und G
-  pad(ctx, out, NOTE.D2, t, LOOP_S + 0.4, 0.1);
-  pad(ctx, out, n % 2 ? NOTE.G3 : NOTE.D3, t + 0.1, LOOP_S, 0.07);
-  pad(ctx, out, NOTE.A3, t + 0.2, LOOP_S, 0.04);
-  // warme Glocken-Töne oben, jeder zweite Takt
-  if (n % 2 === 0) {
-    bell(ctx, out, NOTE.D4, t + 0.02, 2.2, 0.18, 0.03);
-    bell(ctx, out, NOTE.F5, t + 0.05, 1.8, 0.3, 0.05);
-    bell(ctx, out, 1174.66, t + 0.06, 1.2, 0.12, 0.05); // Glanz oben
-  } else {
-    bell(ctx, out, NOTE.A3, t + 1.2, 1.8, 0.1, 0.03);
-    bell(ctx, out, NOTE.D5, t + 1.22, 1.5, 0.24, 0.04);
-    bell(ctx, out, 1396.91, t + 1.25, 0.9, 0.08, 0.05);
-  }
-  if (urgent) bell(ctx, out, NOTE.D5, t + 2.6, 0.5, 0.05, 0.01);
-}
 
 
-// Für Hörproben: Schleife für `seconds` vorab einplanen (z. B. OfflineAudioContext)
-export function renderChallengeLoop(ctx, seconds, urgentFrom = Infinity) {
-  const out = ctx.createGain();
-  out.gain.value = 0.5;
-  out.connect(ctx.destination);
-  let t = 0.05;
-  for (let n = 0; t < seconds; n++) {
-    const urgent = t >= urgentFrom;
-    challengeBar(ctx, out, t, n, urgent);
-    t += urgent ? LOOP_S * 0.85 : LOOP_S;
-  }
-}
-
-// Meldung „X fordert dich heraus“ (Dean 2026-12-01): kurzes, helles Doppel-Pling
-export function playChallengeNotify() {
-  if (!soundEffects.ensureRunning()) return;
-  const ctx = soundEffects.audioContext;
-  const now = ctx.currentTime;
-  const out = ctx.createGain();
-  out.gain.value = 0.16;
-  out.connect(ctx.destination);
-  bell(ctx, out, NOTE.A4, now, 0.7, 0.3, 0.005);
-  bell(ctx, out, NOTE.D5, now + 0.12, 0.9, 0.3, 0.005);
-}
-
-// Kurzer Einzel-Sound beim Erscheinen (für Stellen ohne Schleife)
-export function playChallengePop() {
-  const loop = startChallengeLoop();
-  window.setTimeout(() => loop.stop(), 1600);
-}
-
-// Angenommen: tiefer Schlag + warmer Ton D4 mit Quinte, kurz
-function synthChallengeAccept() {
-  if (!soundEffects.ensureRunning()) return;
-  const ctx = soundEffects.audioContext;
-  const now = ctx.currentTime;
-  const out = ctx.createGain();
-  out.gain.value = 0.15; // dezent
-  out.connect(ctx.destination);
-  voice(ctx, out, { f0: 64, f1: 44, t0: now, dur: 0.9, vol: 1.1, attack: 0.004 }); // tiefer Schlag
-  voice(ctx, out, { type: "triangle", f0: 130, f1: 90, t0: now, dur: 0.3, vol: 0.25, attack: 0.003 });
-  softNoise(ctx, out, now, 0.28, 1.6, 3200, 7500, "highpass"); // heller Anschlag
-  bell(ctx, out, NOTE.D4, now + 0.01, 1.3, 0.3, 0.01);
-  bell(ctx, out, NOTE.A4, now + 0.1, 1.1, 0.1, 0.01);
-}
-
-
-// ── Herausforderung mit den Sounds von Deans Kumpel (public/sounds/, Dean 2026-11-26) ─────
-// Einmal laden + dekodieren; fehlen sie (offline, alter Cache), springen die erzeugten Sounds ein.
-// hum = nur das tiefe Brummen als nahtlose Schleife (WAV, damit beim Wiederholen keine Lücke entsteht).
-// ?v= bei jeder Änderung einer Datei hochzählen (sonst liefert der Service-Worker die alte aus dem Speicher)
-const SFX = { accept: "/sounds/challenge-accept.mp3?v=3" };
-const sfxBuffers = {};
-let sfxLoading = null;
-export function preloadChallengeSounds() {
-  if (sfxLoading) return sfxLoading;
-  // Stiller Hilfs-Kontext nur zum Dekodieren: der echte Audio-Kontext entsteht erst beim ersten Antippen (iOS)
-  const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-  const ctx = Off ? new Off(1, 1, 44100) : null;
-  if (!ctx || typeof fetch !== "function") return Promise.resolve();
-  sfxLoading = Promise.all(Object.entries(SFX).map(async ([k, url]) => {
-    try {
-      const data = await (await fetch(url)).arrayBuffer();
-      sfxBuffers[k] = await new Promise((res, rej) => {
-        const p = ctx.decodeAudioData(data, res, rej); // Safari kennt nur die Rückruf-Form
-        if (p && p.catch) p.catch(rej);
-      });
-    } catch { /* dann eben der erzeugte Sound */ }
-  }));
-  return sfxLoading;
-}
-function playBuffer(ctx, buf, out, t) {
-  const src = ctx.createBufferSource();
-  src.buffer = buf;
-  src.connect(out);
-  src.start(t);
-  return src;
-}
-
-// ── Zündschnur (Dean 2026-11-30): Warten = brennende Zündschnur, Ablehnen = sie erlischt ─────────
-// Passend zum Balken, der weiß glühend abbrennt. Keine Melodie: Zischen, Knistern, tiefes Brummen.
-let noiseBuf = null;
-function getNoise(ctx) {
-  if (noiseBuf && noiseBuf.sampleRate === ctx.sampleRate) return noiseBuf;
-  const len = ctx.sampleRate * 2;
-  noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
-  const d = noiseBuf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-  return noiseBuf;
-}
-// einzelnes Knistern: sehr kurzer, heller Rausch-Knack
-function crackle(ctx, out, t, vol) {
-  const src = ctx.createBufferSource();
-  src.buffer = getNoise(ctx);
-  const f = ctx.createBiquadFilter();
-  f.type = "highpass";
-  f.frequency.value = 5000 + Math.random() * 3000;
-  const g = ctx.createGain();
-  const dur = 0.0015 + Math.random() * 0.004;
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.linearRampToValueAtTime(vol * (0.4 + Math.random() * 0.6), t + 0.001);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  src.connect(f).connect(g).connect(out);
-  src.start(t, Math.random() * 1.5, dur + 0.02);
-}
-// dumpfer Herzschlag (letzte Sekunden)
-function thump(ctx, out, t, vol) {
-  voice(ctx, out, { f0: 70, f1: 46, t0: t, dur: 0.28, vol, attack: 0.004 });
-  voice(ctx, out, { f0: 64, f1: 44, t0: t + 0.18, dur: 0.24, vol: vol * 0.6, attack: 0.004 });
-}
-
-function synthFuseLoop() {
-  if (!soundEffects.ensureRunning()) return { stop() {}, setUrgent() {} };
-  const ctx = soundEffects.audioContext;
-  const out = ctx.createGain();
-  out.gain.setValueAtTime(0.0001, ctx.currentTime);
-  out.gain.linearRampToValueAtTime(0.55, ctx.currentTime + 0.3); // sanft einblenden
-  out.connect(ctx.destination);
-
-  // Zischen: Rauschen durch Bandpass, Lautstärke flackert unregelmäßig
-  const hiss = ctx.createBufferSource();
-  hiss.buffer = getNoise(ctx);
-  hiss.loop = true;
-  const hf = ctx.createBiquadFilter();
-  hf.type = "highpass";
-  hf.frequency.value = 5500;
-  const hf2 = ctx.createBiquadFilter(); // obere Spitze etwas betonen (Wunderkerze)
-  hf2.type = "peaking";
-  hf2.frequency.value = 8500;
-  hf2.Q.value = 1.4;
-  hf2.gain.value = 6;
-  const hg = ctx.createGain();
-  hg.gain.value = 0.11;
-  // schnelles Flirren: Lautstärke zittert mit ~38 Hz
-  const fizz = ctx.createOscillator();
-  fizz.type = "triangle";
-  fizz.frequency.value = 38;
-  const fizzDepth = ctx.createGain();
-  fizzDepth.gain.value = 0.035;
-  fizz.connect(fizzDepth).connect(hg.gain);
-  fizz.start();
-  hiss.connect(hf).connect(hf2).connect(hg).connect(out);
-  hiss.start();
-
-  // tiefes Brummen darunter (wie bisher die Spannung), atmet langsam
-  const hum = ctx.createGain();
-  hum.gain.value = 0.06;
-  hum.connect(out);
-  const oscs = [55, 82.4, 110.3].map((f, i) => {
-    const o = ctx.createOscillator();
-    o.type = "sine";
-    o.frequency.value = f;
-    const g = ctx.createGain();
-    g.gain.value = [1, 0.45, 0.2][i];
-    o.connect(g).connect(hum);
-    o.start();
-    return o;
-  });
-  const lfo = ctx.createOscillator();
-  lfo.frequency.value = 0.22;
-  const lfoGain = ctx.createGain();
-  lfoGain.gain.value = 0.025;
-  lfo.connect(lfoGain).connect(hum.gain);
-  lfo.start();
-
-  let urgent = false;
-  let next = ctx.currentTime + 0.05;
-  let beat = ctx.currentTime + 0.1;
-  const plan = () => {
-    const until = ctx.currentTime + 0.35;
-    // Knistern: unregelmäßig, in den letzten Sekunden dichter und lauter
-    while (next < until) {
-      crackle(ctx, out, next, urgent ? 0.5 : 0.35);
-      next += (urgent ? 0.05 : 0.09) + Math.random() * (urgent ? 0.1 : 0.22);
-    }
-    // Zischen gleichmäßig, in den letzten Sekunden lauter und schneller flirrend
-    hg.gain.setTargetAtTime(urgent ? 0.15 : 0.11, ctx.currentTime, 0.2);
-    fizz.frequency.setTargetAtTime(urgent ? 52 : 38, ctx.currentTime, 0.2);
-    if (urgent) {
-      while (beat < until) { thump(ctx, out, beat, 0.32); beat += 0.75; }
-    } else beat = ctx.currentTime + 0.1;
-  };
-  plan();
-  const iv = window.setInterval(plan, 120);
-  return {
-    setUrgent(v) { urgent = !!v; },
-    stop(fade = 0.12) {
-      window.clearInterval(iv);
-      try {
-        const now = ctx.currentTime;
-        out.gain.cancelScheduledValues(now);
-        out.gain.setValueAtTime(out.gain.value, now);
-        out.gain.setTargetAtTime(0, now, fade);
-        window.setTimeout(() => {
-          try { hiss.stop(); fizz.stop(); lfo.stop(); oscs.forEach((o) => o.stop()); out.disconnect(); } catch { /* egal */ }
-        }, fade * 6000 + 200);
-      } catch { /* egal */ }
-    },
-  };
-}
-
-// Abgelehnt/verpasst: Zündschnur erlischt – Zischen fällt ab („pffff“), weicher tiefer Schlag
-function synthFuseOut() {
-  if (!soundEffects.ensureRunning()) return;
-  const ctx = soundEffects.audioContext;
-  const now = ctx.currentTime;
-  const out = ctx.createGain();
-  out.gain.value = 0.6;
-  out.connect(ctx.destination);
-  const src = ctx.createBufferSource();
-  src.buffer = getNoise(ctx);
-  const f = ctx.createBiquadFilter();
-  f.type = "lowpass";
-  f.Q.value = 2;
-  f.frequency.setValueAtTime(11000, now);
-  f.frequency.exponentialRampToValueAtTime(300, now + 0.7);
-  const g = ctx.createGain();
-  g.gain.setValueAtTime(0.0001, now);
-  g.gain.linearRampToValueAtTime(0.16, now + 0.03);
-  g.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
-  src.connect(f).connect(g).connect(out);
-  src.start(now, 0, 1);
-  // zwei letzte Knackser, dann Stille
-  crackle(ctx, out, now + 0.05, 0.3);
-  crackle(ctx, out, now + 0.18, 0.18);
-  // weicher, tiefer Schlag + Ton, der nach unten wegsackt
-  voice(ctx, out, { f0: 92, f1: 48, t0: now + 0.08, dur: 0.7, vol: 0.38, attack: 0.005 });
-  voice(ctx, out, { type: "triangle", f0: 180, f1: 70, t0: now + 0.1, dur: 0.45, vol: 0.06, attack: 0.01 });
-}
-
-// Läuft die ganze Annahme-Phase: brennende Zündschnur (erzeugt). Rückgabe { stop(), setUrgent() }.
-export function startChallengeLoop() {
-  return synthFuseLoop();
-}
-
-export function playChallengeAccept() {
-  if (!sfxBuffers.accept) return synthChallengeAccept();
-  if (!soundEffects.ensureRunning()) return;
-  const ctx = soundEffects.audioContext;
-  playBuffer(ctx, sfxBuffers.accept, ctx.destination, ctx.currentTime + 0.06);
-}
-
-export function playChallengeDecline() {
-  synthFuseOut();
-}
 
 
 // ── Neue Herausforderungs-Sounds zum Vergleichen (Dean 2026-12-03: die Zündschnur ist zu laut, nervig, billig) ──
@@ -865,8 +562,8 @@ const shortSounds = {
 
 // Zweite Runde (Dean 2026-12-03): durchgehender Klang wie die Zündschnur, nur hochwertiger; dazu Puls schneller
 // Film-Herzschlag (Dean 2026-12-03: „wie in angespannten Szenen im Film“): tief, dumpf, mit weichem Schlag im Bauch
-function filmHeart(ctx, out, t, vol, gap = 0.24) {
-  [[0, 1], [gap, 0.72]].forEach(([dt, k]) => {
+function filmHeart(ctx, out, t, vol, gap = 0.24, second = 0.72) {
+  [[0, 1], [gap, second]].forEach(([dt, k]) => {
     const t0 = t + dt;
     voice(ctx, out, { f0: 58, f1: 36, t0, dur: 0.42, vol: vol * k, attack: 0.006 });
     voice(ctx, out, { f0: 96, f1: 60, t0, dur: 0.16, vol: vol * k * 0.35, attack: 0.004 });
@@ -893,38 +590,42 @@ function tensionDrone(ctx, out, freqs, vol, cutoff = 420) {
   });
   return { oscs, gain: g, lp };
 }
-function heartLoop(ctx, out, slow, fast, vol, extra, gap = 0.24) {
-  let urgent = false;
+// Herzschlag-Schleife. setUrgent(true) (letzte Sekunden): innerhalb von ~4 s rücken die Schläge so zusammen, dass der
+// Abstand im Doppelschlag gleich dem Abstand zwischen den Doppelschlägen ist -> gleichmäßig „Schlag, Schlag, Schlag“
+// (Dean 2026-12-03), danach wird es noch etwas schneller.
+function heartLoop(ctx, out, slow, gap, vol) {
+  let urgentAt = null;
   let next = ctx.currentTime + 0.15;
-  let i = 0;
+  const lerp = (a, b, p) => a + (b - a) * p;
   const id = window.setInterval(() => {
     while (next < ctx.currentTime + 0.5) {
-      filmHeart(ctx, out, next, urgent ? vol * 1.2 : vol, gap);
-      extra?.(next, urgent, i++);
-      next += urgent ? fast : slow;
+      const p = urgentAt == null ? 0 : Math.min(1, Math.max(0, (next - urgentAt) / 4));
+      const p2 = urgentAt == null ? 0 : Math.min(1, Math.max(0, (next - urgentAt - 4) / 5));
+      const even = lerp(0.5, 0.36, p2);                  // gleichmäßiger Abstand am Ende, wird noch etwas kürzer
+      const step = lerp(slow, even * 2, p);              // Zeit für einen Doppelschlag
+      const g = lerp(gap, step / 2, p);                  // zweiter Schlag wandert in die Mitte
+      filmHeart(ctx, out, next, vol * (1 + 0.2 * p), g, lerp(0.72, 0.95, p));
+      next += step;
     }
   }, 100);
-  return { id, setUrgent: (u) => { urgent = u; } };
+  return { id, setUrgent: (u) => { urgentAt = u ? (urgentAt ?? ctx.currentTime) : null; } };
 }
 
-// Dritte Runde (Dean 2026-12-03): Grundlage „Puls + Uhr“, aber ohne Ticken, seltener, Doppelschlag weiter auseinander
-function pulsVersion(name, hint, slow, fast, gap) {
-  return {
-    name, hint, ...shortSounds,
-    loop() {
-      if (!soundEffects.ensureRunning()) return { stop() {}, setUrgent() {} };
-      const ctx = soundEffects.audioContext; const out = master(ctx, 0.0001); fadeIn(ctx, out, 0.24);
-      const room = roomEcho(ctx, out, 0.29, 0.22);
-      const dr = tensionDrone(ctx, out, [55, 82.4], 0.035, 300);
-      const hl = heartLoop(ctx, room, slow, fast, 0.8, null, gap);
-      return sustained(ctx, out, dr.oscs, [hl.id], (u) => { hl.setUrgent(u); dr.gain.gain.setTargetAtTime(u ? 0.06 : 0.035, ctx.currentTime, 0.6); });
-    },
-  };
+// Herausforderung (Dean 2026-12-03, gewählt: „Puls A“): tiefer Film-Herzschlag alle 1,3 s mit dunkler Fläche darunter,
+// am Ende gleichmäßig und schneller (siehe heartLoop). Ersetzt die Zündschnur.
+function challengePulse() {
+  if (!soundEffects.ensureRunning()) return { stop() {}, setUrgent() {} };
+  const ctx = soundEffects.audioContext; const out = master(ctx, 0.0001); fadeIn(ctx, out, 0.24);
+  const room = roomEcho(ctx, out, 0.29, 0.22);
+  const dr = tensionDrone(ctx, out, [55, 82.4], 0.035, 300);
+  const hl = heartLoop(ctx, room, 1.3, 0.34, 0.8);
+  return sustained(ctx, out, dr.oscs, [hl.id], (u) => { hl.setUrgent(u); dr.gain.gain.setTargetAtTime(u ? 0.06 : 0.035, ctx.currentTime, 0.6); });
 }
-const PULS_VARIANTS = {
-  pulsA: pulsVersion("Puls A", "Herzschlag alle 1,3 s, Doppelschlag etwas weiter auseinander (am Ende alle 0,85 s)", 1.3, 0.85, 0.34),
-  pulsB: pulsVersion("Puls B", "Herzschlag alle 1,6 s, Doppelschlag deutlich auseinander (am Ende alle 1 s)", 1.6, 1.0, 0.42),
-  pulsC: pulsVersion("Puls C", "Herzschlag alle 2 s, ruhig und weit (am Ende alle 1,2 s)", 2.0, 1.2, 0.5),
-};
 
-export const CHALLENGE_VARIANTS = { ...PULS_VARIANTS };
+// Öffentliche Namen bleiben gleich (ChallengeReadyCheck, Sound-Test)
+export function startChallengeLoop() { return challengePulse(); }
+export function playChallengeNotify() { shortSounds.notify(); }
+export function playChallengePop() { shortSounds.notify(); }
+export function playChallengeAccept() { shortSounds.accept(); }
+export function playChallengeDecline() { shortSounds.decline(); }
+export function preloadChallengeSounds() { return Promise.resolve(); } // nichts mehr zu laden (alles erzeugt)
