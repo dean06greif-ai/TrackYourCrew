@@ -292,20 +292,31 @@ export function PyramidPopup({ rank, thresholds, unit, onClose, anchorRef, accen
                   strokeLinecap="round"
                 />
                 {/* „DU · 5,2 km“ mittig in der eigenen Stufe (nicht in der Spitze, dort ist kein Platz) */}
-                {isCurrent && i > 0 && (
-                  <text
-                    x={CENTER_X}
-                    y={midY}
-                    fill="#FFFFFF"
-                    fontSize={9}
-                    textAnchor="middle"
-                    dominantBaseline="middle"
-                    style={{ fontFamily: "Manrope, sans-serif", fontWeight: 800, letterSpacing: "0.08em" }}
-                    data-testid="pyramid-you"
-                  >
-                    {isMe ? `${tr("rank.you")} · ` : ""}{formatAmount(value, unit, locale)}
-                  </text>
-                )}
+                {isCurrent && i > 0 && (() => {
+                  // Platz zwischen Buchstabe (links) und Grenze (rechts), damit nichts verdeckt wird (Dean 2026-12-02).
+                  // Breiten geschätzt: Anton ~0,55 em je Zeichen, Manrope fett mit Sperrung ~0,7 em.
+                  const label = `${isMe ? `${tr("rank.you")} · ` : ""}${formatAmount(value, unit, locale)}`;
+                  const left = xLeftMid + padX + t.letter.length * 13.5 * 0.62 + 6;
+                  const right = xRightMid - padX - formatAmount(t.min, unit, locale).length * 8.5 * 0.5 - 6;
+                  const need = label.length * 9 * 0.7;
+                  const avail = right - left;
+                  const fs = need <= avail ? 9 : Math.max(7, (9 * avail) / need);
+                  const fits = label.length * fs * 0.7 <= avail;
+                  return (
+                    <text
+                      x={fits ? (left + right) / 2 : xRightMid + 6}
+                      y={midY}
+                      fill="#FFFFFF"
+                      fontSize={fits ? fs : 8}
+                      textAnchor={fits ? "middle" : "start"}
+                      dominantBaseline="middle"
+                      style={{ fontFamily: "Manrope, sans-serif", fontWeight: 800, letterSpacing: "0.08em" }}
+                      data-testid="pyramid-you"
+                    >
+                      {label}
+                    </text>
+                  );
+                })()}
 
                 {i === 0 ? (
                   <>
