@@ -4,7 +4,6 @@ const t = {
   "advent.button": "Adventskalender",
   "advent.catchUp": "nachholen",
   "advent.counts": "Zählt auch für deine Karte",
-  "advent.date": "{n}. Dezember",
   "advent.didIt": "Gemacht",
   "advent.done": "Geschafft",
   "advent.doneToast": "Türchen {n} geschafft 🎄",

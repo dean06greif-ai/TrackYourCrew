@@ -26,11 +26,16 @@ DAYS = {
     1: dict(num="30", word="PUSH-UPS", line="Split them up if you need to.", icon="pushup", open="swing-left", flair="stars", light="warm"),
     2: dict(num="10", word="PULL-UPS", line="Too hard? Do slow negatives.", icon="pullup", open="flip-up", flair="snow", light="ice"),
     3: dict(num="50", word="SQUATS", line="Slow down, go deep.", icon="squat", open="swing-right", flair="confetti", light="candy"),
+    # Dean 2026-12-02: bis Türchen 7, am 6. etwas mit Nikolaus
+    4: dict(num="40", word="SIT-UPS", line="Hands by your ears, not behind your neck.", icon="situp", open="flip-down", flair="crumbs", light="gingerbread", scene="trees"),
+    5: dict(num="5", word="KM RUN", line="Easy pace. Talking speed is fine.", icon="run", open="spin", flair="stars", light="gold", scene="reindeer"),
+    6: dict(num="1×", word="GYM SESSION", line="Happy St. Nicholas Day! Fill your boots.", icon="gym", open="lift", flair="candy", light="nikolaus", scene="nikolaus"),
+    7: dict(num="20", word="BURPEES", line="Step back instead of jumping if you need to.", icon="fullbody", open="swing-left", flair="flakes", light="ice", scene="gifts"),
     24: dict(num="", word="FINALE", line="100 push-ups · 100 sit-ups · 10 km run", icon="fullbody", open="double", flair="confetti", light="warm"),
 }
 
 # Icon je Tag für schon geöffnete Türchen im Kalender (Plan: docs/ADVENT-CHALLENGE.md)
-PLAN_ICONS = {1: "pushup", 2: "pullup", 3: "squat", 4: "situp", 5: "run", 6: "gym", 7: "jump", 8: "lower", 9: "plank",
+PLAN_ICONS = {1: "pushup", 2: "pullup", 3: "squat", 4: "situp", 5: "run", 6: "gym", 7: "fullbody", 8: "lower", 9: "plank",
               10: "pushup", 11: "plank", 12: "bike", 13: "swim", 14: "squat", 15: "jump", 16: "situp", 17: "pushup",
               18: "situp", 19: "run", 20: "pushday", 21: "jump", 22: "plank", 23: "squat", 24: "fullbody"}
 # Menge je Tag für geöffnete Türchen (mit × bzw. Einheit, damit es nicht wie eine Türchennummer aussieht)
@@ -43,6 +48,12 @@ LIGHTS = {
              "radial-gradient(circle at 50% 46%, #fffdf2 0, #ffe7a3 35%, #ffb347 75%, #ff8a1f 100%)"),
     "ice": ("radial-gradient(circle at 50% 55%, #ffffff 0, #dcf2ff 24%, #7cc4ff 58%, #0d2a4a 100%)",
             "radial-gradient(circle at 50% 46%, #ffffff 0, #e6f6ff 40%, #a3d6ff 80%, #5aa9f0 100%)"),
+    "gingerbread": ("radial-gradient(circle at 50% 55%, #fff4e0 0, #f3c58a 24%, #b8692e 58%, #3a1a08 100%)",
+                    "radial-gradient(circle at 50% 46%, #fffaf0 0, #ffe2b8 40%, #e0a060 80%, #b8692e 100%)"),
+    "gold": ("radial-gradient(circle at 50% 55%, #fffbe6 0, #ffe58a 24%, #e0a81f 58%, #3d2a00 100%)",
+             "radial-gradient(circle at 50% 46%, #fffef5 0, #fff0b8 40%, #ffd65c 80%, #e8b22a 100%)"),
+    "nikolaus": ("radial-gradient(circle at 50% 55%, #ffffff 0, #ffe1e1 22%, #e0303a 58%, #3d0508 100%)",
+                 "radial-gradient(circle at 50% 46%, #ffffff 0, #ffe9e9 40%, #ff8f8f 80%, #e0303a 100%)"),
     "candy": ("radial-gradient(circle at 50% 55%, #fff6fb 0, #ffc6df 24%, #ff5c8a 58%, #4a0b22 100%)",
               "radial-gradient(circle at 50% 46%, #fffafd 0, #ffd9ea 40%, #ff9dbd 80%, #ff6a93 100%)"),
 }
@@ -85,6 +96,7 @@ FONTS = """
 
 BOLT = """<svg viewBox="4 4 248 248" width="100%" height="100%"><path fill="#CCFF00" d="M213.85,125.46l-112,120a8,8,0,0,1-13.69-7l14.66-73.33L45.19,143.49a8,8,0,0,1-3-13l112-120a8,8,0,0,1,13.69,7L153.18,90.9l57.63,21.61a8,8,0,0,1,3,12.95Z"/></svg>"""
 SNOWFLAKE = """<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 4l3 2 3-2M9 20l3-2 3 2"/></svg>"""
+NIKO_HAT = """<svg viewBox="0 0 92 80" width="100%" height="100%"><path d="M10 62 C18 30 40 8 66 10 C78 11 84 22 80 36 C76 30 70 28 64 32 C58 40 60 52 62 62 Z" fill="#E0303A"/><path d="M40 22 C52 14 66 12 74 18" stroke="#ff6a72" stroke-width="4" fill="none" stroke-linecap="round" opacity=".6"/><rect x="4" y="58" width="64" height="16" rx="8" fill="#f6f1ea"/><circle cx="80" cy="40" r="9" fill="#f6f1ea"/></svg>"""
 HEART = """<svg viewBox="0 0 24 24" width="100%" height="100%"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>"""
 STAR = """<svg viewBox="0 0 24 24" width="100%" height="100%"><path fill="currentColor" d="M12 1.5l2.6 7.1 7.4.3-5.8 4.6 2 7.2L12 16.6l-6.2 4.1 2-7.2L2 8.9l7.4-.3z"/></svg>"""
 
@@ -183,6 +195,8 @@ HINGE = {  # Drehpunkt, Achse, Winkel, Drehung der Rückseite
     "swing-right": ("100% 50%", "rotationY", 112, "rotateY(180deg)"),
     "flip-up": ("50% 0%", "rotationX", 112, "rotateX(180deg)"),
     "flip-down": ("50% 100%", "rotationX", -112, "rotateX(180deg)"),
+    "spin": ("50% 50%", "rotationY", 0, "rotateY(180deg)"),   # dreht sich wie eine Münze weg
+    "lift": ("50% 50%", "y", 0, "rotateY(180deg)"),           # wird wie ein Deckel hochgehoben und fliegt weg
 }
 
 
@@ -198,6 +212,14 @@ def effect_js(effect: str, t: float, rnd: random.Random) -> tuple[str, list]:
         js = f"""tl.fromTo("#cal-leaf-l", {{ rotationY: 0 }}, {{ rotationY: -110, duration: 0.85, ease: "back.out(1.3)" }}, {t});
     tl.fromTo("#cal-leaf-r", {{ rotationY: 0 }}, {{ rotationY: 110, duration: 0.85, ease: "back.out(1.3)" }}, {t + 0.05});"""
         return js, sounds
+    if effect == "spin":
+        js = f"""tl.fromTo("#cal-leaf", {{ rotationY: 0, scale: 1, opacity: 1 }}, {{ keyframes: [{{ rotationY: -12, duration: 0.08 }}, {{ rotationY: 0, duration: 0.08 }},
+      {{ rotationY: 540, scale: 0.15, opacity: 0, duration: 0.85, ease: "power2.in" }}] }}, {t - 0.16});"""
+        return js, sounds
+    if effect == "lift":
+        js = f"""tl.fromTo("#cal-leaf", {{ y: 0, x: 0, rotation: 0, opacity: 1 }}, {{ keyframes: [{{ y: -6, duration: 0.07 }}, {{ y: 0, duration: 0.07 }},
+      {{ y: -340, x: 90, rotation: 24, opacity: 0, duration: 0.8, ease: "power3.in" }}] }}, {t - 0.14});"""
+        return js, sounds
     origin, axis, ang, _ = HINGE[effect]
     # kurzes Rütteln, dann springt die Tür auf
     js = f"""tl.fromTo("#cal-leaf", {{ {axis}: 0 }}, {{ keyframes: [{{ {axis}: {ang * 0.06:.0f}, duration: 0.07 }}, {{ {axis}: 0, duration: 0.07 }},
@@ -209,6 +231,9 @@ FLAIR = {  # Farben + Form der Funken, die herausfliegen
     "stars": ([GOLD, "#ffffff", GOLD, LIME], "star"),
     "snow": (["#ffffff", "#e8f4ff", "#ffffff"], "dot"),
     "confetti": ([LIME, RED, GOLD, "#ffffff", "#3fbf6a"], "rect"),
+    "crumbs": (["#c98a4b", "#f3e3c3", "#8a5226", GOLD, "#ffffff"], "dot"),      # Lebkuchen-Krümel + Zuckerguss
+    "candy": ([RED, "#ffffff", RED, GOLD], "star"),                               # Nikolaus: rot-weiß + Gold
+    "flakes": (["#ffffff", "#dff1ff", "#ffffff"], "flake"),                        # Schneeflocken
 }
 
 
@@ -223,13 +248,16 @@ def sparks(flair: str, rnd: random.Random, n: int = 22) -> tuple[str, str]:
         if kind == "star":
             s = rnd.choice([10, 12, 14])
             html.append(f'<i class="spark" id="cal-sp{i}" style="width:{s}px;height:{s}px;color:{col};filter:drop-shadow(0 0 3px {col})">{STAR}</i>')
+        elif kind == "flake":
+            s = rnd.choice([14, 18, 22])
+            html.append(f'<i class="spark" id="cal-sp{i}" style="width:{s}px;height:{s}px;color:{col};filter:drop-shadow(0 0 4px #bfe4ff)">{SNOWFLAKE}</i>')
         elif kind == "rect":
             html.append(f'<i class="spark" id="cal-sp{i}" style="width:5px;height:9px;background:{col}"></i>')
         else:
             s = rnd.choice([4, 5, 6])
             html.append(f'<i class="spark" id="cal-sp{i}" style="width:{s}px;height:{s}px;border-radius:50%;background:{col};box-shadow:0 0 5px {col}"></i>')
         js.append(f'tl.fromTo("#cal-sp{i}", {{ x: 0, y: 0, opacity: 0, rotation: 0 }}, {{ keyframes: [{{ opacity: 1, duration: 0.05 }}, '
-                  f'{{ x: {math.cos(a) * d:.0f}, y: {math.sin(a) * d + (25 if kind != "star" else 0):.0f}, rotation: {rnd.uniform(-200, 200):.0f}, opacity: 0, '
+                  f'{{ x: {math.cos(a) * d:.0f}, y: {math.sin(a) * d + (25 if kind not in ("star", "flake") else 0):.0f}, rotation: {rnd.uniform(-200, 200):.0f}, opacity: 0, '
                   f'duration: {rnd.uniform(0.7, 1.05):.2f}, ease: "power2.out" }}] }}, {T_OPEN + 0.12 + rnd.uniform(0, 0.18):.2f});')
     return "".join(html), "\n    ".join(js)
 
@@ -276,6 +304,12 @@ def cal_scene(day: int, cfg: dict) -> str:
         {leaves}
       </div>"""
     eff_js, _ = effect_js(effect, T_OPEN, random.Random(day * 11))
+    hat_html = hat_js = ""
+    if day == 6:
+        hx, hy, hw, _ = door_box(6)
+        hat_html = f'<div id="cal-hat" style="left:{hx + hw - 62:.0f}px;top:{hy - 46:.0f}px">{NIKO_HAT}</div>'
+        hat_js = (f'tl.fromTo("#cal-hat", {{ rotation: 0 }}, {{ rotation: -10, duration: 0.25, yoyo: true, repeat: 3, transformOrigin: "30% 90%", ease: "sine.inOut" }}, {T_OPEN - 2.6:.2f});'
+                  f'tl.fromTo("#cal-hat", {{ y: 0, x: 0, opacity: 1 }}, {{ y: -260, x: 140, rotation: 40, opacity: 0, duration: 0.6, ease: "power2.in", immediateRender: false }}, {T_OPEN - 1.45:.2f});')
     fin_css = FIN_CSS if day >= FIN_FROM_DAY else ""
     # Glanz über die 24 und Funkeln (nur, solange sie im Bild ist)
     fin_js = "" if not (FIN_FROM_DAY <= day < 24) else (
@@ -354,12 +388,14 @@ def cal_scene(day: int, cfg: dict) -> str:
     #cal-shine i {{ position: absolute; top: -50%; left: -70%; width: 30%; height: 200%; transform: rotate(20deg);
       background: linear-gradient(90deg, transparent, rgba(255,255,255,.10), transparent); display: block; }}
     #cal-big {{ position: absolute; opacity: 0; }}
+    #cal-hat {{ position: absolute; width: 92px; height: 80px; z-index: 6; filter: drop-shadow(0 6px 8px rgba(0,0,0,.5)); }}
     #cal-flash {{ position: absolute; inset: 0; background: {LIGHTS[cfg.get("light", "warm")][1]}; opacity: 0; }}
   </style>
   <div id="root" data-composition-id="cal" data-width="{W}" data-height="{H}">
     <div id="cal-egg" data-layout-allow-overflow data-layout-allow-safe-zone><div id="cal-grid" data-layout-allow-overflow data-layout-allow-safe-zone>
       {"".join(cells)}
       <div id="cal-shine" data-layout-ignore><i id="cal-shine-bar"></i></div>
+      {hat_html}
     </div></div>
     <div id="cal-head">
       <div id="cal-kicker"><i>{STAR}</i>Fitness advent challenge<i>{STAR}</i></div>
@@ -376,6 +412,7 @@ def cal_scene(day: int, cfg: dict) -> str:
     // Lichtschimmer über den Kalender, Türchen wackeln als Welle, das heutige klopft
     tl.fromTo("#cal-shine-bar", {{ x: 0 }}, {{ x: 1300, duration: 1.1, ease: "power1.inOut" }}, 0.1);
     {fin_js}
+    {hat_js}
     {egg_js}
     tl.fromTo("#cal-door", {{ rotation: 0, scale: 1 }}, {{ keyframes: [{{ rotation: -4, scale: 1.08, duration: 0.08 }}, {{ rotation: 4, duration: 0.08 }},
       {{ rotation: -3, duration: 0.08 }}, {{ rotation: 0, scale: 1, duration: 0.12 }}] }}, {EGG[-1][0] + 0.15});
@@ -407,7 +444,7 @@ def task_scene(day: int, cfg: dict) -> str:
     count = f"""
     const counter = {{ v: 0 }};
     tl.fromTo(counter, {{ v: 0 }}, {{ v: {num}, duration: 1.1, ease: "power2.out",
-      onUpdate: () => {{ document.querySelector("#task-num").textContent = Math.round(counter.v); }} }}, 0.45);""" if num else ""
+      onUpdate: () => {{ document.querySelector("#task-num").textContent = Math.round(counter.v); }} }}, 0.45);""" if num.isdigit() else ""
     if icon == "pushup":
         # Körper dreht sich um die Fußspitzen (3.5|21), die Hand bleibt am Boden, die Schulter geht mit
         fig = """tl.fromTo("#task-body", { rotation: 0 }, { rotation: 12, svgOrigin: "3.5 21", duration: 0.32, yoyo: true, repeat: 7, ease: "sine.inOut" }, 0.9);
@@ -566,6 +603,20 @@ def gifts_svg(x, scale, flip):
             + '</g></svg>')
 
 
+def boot_svg(x, scale, flip, fill):
+    """Nikolausstiefel (rot, weißer Pelz), gefüllt mit Zuckerstange/Geschenk/Stern."""
+    w, h = 150 * scale, 190 * scale
+    tf = ' transform="translate(150,0) scale(-1,1)"' if flip else ""
+    stuff = {"cane": f'<path d="M70 70 L70 18 C70 4 50 4 50 16" fill="none" stroke="#f4efe6" stroke-width="10" stroke-linecap="round"/><path d="M70 70 L70 18 C70 4 50 4 50 16" fill="none" stroke="{RED}" stroke-width="10" stroke-dasharray="8 10"/>',
+             "gift": f'<rect x="44" y="34" width="44" height="34" rx="4" fill="#1f5c34"/><rect x="62" y="34" width="8" height="34" fill="{GOLD}"/><rect x="44" y="46" width="44" height="7" fill="{GOLD}"/>',
+             "star": f'<g transform="translate(46 14) scale(1.6)" fill="{GOLD}">{STAR[STAR.index("<path"):STAR.index("</svg>")]}</g>'}[fill]
+    return (f'<svg class="tree" style="left:{x - w / 2:.0f}px;bottom:66px;width:{w:.0f}px;height:{h:.0f}px;z-index:2" viewBox="0 0 150 190"><g{tf}>'
+            + stuff
+            + '<path d="M40 74 L100 74 L100 140 C100 150 106 154 118 156 C136 159 144 166 144 176 L144 182 L40 182 Z" fill="#b8202a"/>'
+            + '<path d="M40 150 L40 182 L144 182 L144 176 C144 172 142 168 138 166 L40 166 Z" fill="#2a1410" opacity=".85"/>'
+            + '<rect x="32" y="62" width="76" height="22" rx="11" fill="#f6f1ea"/></g></svg>')
+
+
 def cane_svg(x, h, flip):
     w = h * 0.32
     tf = ' transform="translate(60,0) scale(-1,1)"' if flip else ""
@@ -581,6 +632,13 @@ def scene_html(scene, rnd):
                  reindeer_svg(0, 270, 1.15, False, True), reindeer_svg(1, 520, 0.95, False, False), reindeer_svg(2, 790, 1.05, True, False)]
         js = [f'tl.fromTo("#rd{i}", {{ rotation: -1.5 }}, {{ rotation: 1.5, transformOrigin: "50% 100%", duration: {1.1 + i * 0.2:.1f}, yoyo: true, repeat: {int(TOTAL / (1.1 + i * 0.2))}, ease: "sine.inOut" }}, {i * 0.3:.1f});'
               for i in range(3)]
+        return "".join(parts), js
+    if scene == "nikolaus":
+        parts = [tree_svg(40, 250, 0, rnd), tree_svg(1000, 260, 0, rnd),
+                 boot_svg(300, 1.1, False, "cane"), boot_svg(540, 1.25, False, "gift"), boot_svg(780, 1.1, True, "star"),
+                 gifts_svg(165, 0.6, False), gifts_svg(915, 0.6, True)]
+        js = [f'tl.fromTo("#root .tree:nth-of-type({i})", {{ rotation: -1.2 }}, {{ rotation: 1.2, transformOrigin: "50% 100%", duration: 1.3, yoyo: true, repeat: {int(TOTAL / 1.3)}, ease: "sine.inOut" }}, {i * 0.25:.2f});'
+              for i in (3, 4, 5)]
         return "".join(parts), js
     if scene == "gifts":
         parts = [tree_svg(40, 250, 0, rnd), tree_svg(990, 270, 0, rnd), gifts_svg(240, 1.05, False), gifts_svg(820, 0.95, True),
@@ -624,7 +682,7 @@ def index(day: int, cfg: dict) -> str:
         cues.append((f"rustle{i}", at, 0.55 + 0.15 * i))
     cues += [("whoosh", t1 - 0.2, 0.9), ("land", t1 + 1.55, 1.0), ("outro", t2 + 0.5, 0.9)]
     # Ticks genau dann, wenn die hochzählende Zahl eine Stufe erreicht (Zählen: 0.45 s + 1.1 s, power2.out)
-    if cfg["num"]:
+    if cfg["num"].isdigit():
         total = float(cfg["num"])
         step = max(1, round(total / 6))
         k = step

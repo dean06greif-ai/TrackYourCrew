@@ -74,10 +74,17 @@ function useToastStyleFix() {
 // Geschenk + Adventskalender mit eigenem Zustand: Öffnen rechnet nicht das ganze Dashboard neu (schneller)
 function AdventHost({ onProgress }) {
   const [show, setShow] = useState(false);
+  // Kalender schon im Leerlauf unsichtbar aufbauen: Antippen startet dann nur noch die Animation (kein Ruckeln)
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const idle = window.requestIdleCallback || ((f) => window.setTimeout(f, 1200));
+    const id = idle(() => setReady(true), { timeout: 2500 });
+    return () => (window.cancelIdleCallback ? window.cancelIdleCallback(id) : window.clearTimeout(id));
+  }, []);
   return (
     <>
       <AdventGift active={show} onOpen={() => { setShow(true); track("advent_opened"); }} />
-      <LazyWhen when={show}>
+      <LazyWhen when={ready || show}>
         <AdventCalendar open={show} onClose={() => setShow(false)} onProgress={onProgress} />
       </LazyWhen>
     </>

@@ -1,7 +1,7 @@
 // Fitness-Adventskalender (Dean 2026-12-01), nur im Dezember über den Geschenk-Knopf oben.
 // Türchen von heute und früher gehen auf. Drin: Aufgabe des Tages mit Stand (20/30), Eintragen direkt im
 // Türchen, „Fertig“ hakt ab, sobald das Ziel erreicht ist. Verpasste Türchen: doppelte Menge (Nachholen).
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Check } from "@phosphor-icons/react";
 import { toast } from "sonner";
@@ -30,7 +30,7 @@ const Twinkle = ({ style, delay, size = 9 }) => (
     <path d="M5 0 Q5.6 4.4 10 5 Q5.6 5.6 5 10 Q4.4 5.6 0 5 Q4.4 4.4 5 0Z" fill="#fff3c4" />
   </motion.svg>
 );
-function FinaleFace({ radius }) {
+function FinaleFace({ radius, live }) {
   const inner = "calc(50% - 6px) calc(50% - 6px) 5px 5px / 24px 24px 5px 5px";
   return (
     <span className="absolute inset-0 overflow-hidden" style={{ borderRadius: radius, background: "radial-gradient(ellipse at 50% 30%, #c4303a 0%, #8f1a23 48%, #5a0d13 100%)" }} data-testid="advent-finale">
@@ -49,18 +49,31 @@ function FinaleFace({ radius }) {
         <span className="font-anton leading-none text-6xl" style={{ ...GOLD_TEXT, filter: "drop-shadow(0 2px 0 rgba(60,8,12,.55)) drop-shadow(0 0 10px rgba(255,200,90,.25))" }}>24</span>
       </span>
       {/* Glanz, der alle paar Sekunden schräg darüberläuft */}
+      {live && (<>
       <motion.span className="absolute inset-y-0 w-1/2 pointer-events-none"
         style={{ background: "linear-gradient(100deg, transparent 0%, rgba(255,240,200,.0) 30%, rgba(255,240,200,.32) 50%, rgba(255,240,200,0) 70%, transparent 100%)", left: 0 }}
-        initial={{ x: "-120%" }} animate={{ x: ["-120%", "260%"] }} transition={{ duration: 1.4, repeat: Infinity, repeatDelay: 3.2, ease: "easeInOut" }} />
+        initial={{ x: "-120%" }} animate={{ x: ["-120%", "260%"] }} transition={{ duration: 1.4, repeat: Infinity, repeatDelay: 3.2, delay: 0.6, ease: "easeInOut" }} />
       <Twinkle style={{ left: "16%", top: "22%" }} delay={0} />
       <Twinkle style={{ right: "15%", top: "34%" }} delay={0.8} size={7} />
       <Twinkle style={{ left: "22%", bottom: "16%" }} delay={1.5} size={7} />
       <Twinkle style={{ right: "20%", bottom: "24%" }} delay={0.4} size={8} />
+      </>)}
     </span>
   );
 }
 
-function Door({ n, state, isToday, opened, onOpen }) {
+// Icon + Anzahl im offenen Türchen wie im Video (Dean 2026-12-02): mittig, Größe wächst mit dem Türchen
+// (Container-Einheiten), Icon in voller Farbe (halbtransparent sähe man die Überlappungen der Striche).
+const Inside = ({ icon, text, color, textColor }) => (
+  <span className="absolute inset-0 flex flex-col items-center justify-center gap-[3cqmin]" style={{ containerType: "size" }}>
+    <span className="block [&_svg]:w-full [&_svg]:h-full [&>span]:block [&>span]:w-full [&>span]:h-full" style={{ width: "42cqmin", height: "42cqmin", color }}>
+      <ExerciseIcon icon={icon} size={40} />
+    </span>
+    {text && <span className="font-anton leading-none tabular-nums whitespace-nowrap" style={{ fontSize: "clamp(8px, 19cqmin, 22px)", color: textColor || color }}>{text}</span>}
+  </span>
+);
+
+const Door = memo(function Door({ n, state, isToday, opened, onOpen, live }) {
   const [col, pat] = doorLook(n);
   const [c, r, cs, rs] = ADVENT_LAYOUT[n];
   const radius = ADVENT_ARCH.has(n) ? "50% 50% 8px 8px / 30px 30px 8px 8px" : "8px";
@@ -70,15 +83,11 @@ function Door({ n, state, isToday, opened, onOpen }) {
     const part = state.parts[0];
     return (
       <button type="button" onClick={() => onOpen(n)} style={grid} data-testid={`advent-door-${n}`}
-        className="relative flex flex-col items-center justify-center gap-0.5 border-2 border-[#d6ae56]/45 bg-[radial-gradient(circle_at_50%_42%,#3d2614,#1b100a_70%)] shadow-[inset_0_6px_14px_rgba(0,0,0,.75)] overflow-hidden">
+        className="relative border-2 border-[#d6ae56]/45 bg-[radial-gradient(circle_at_50%_42%,#3d2614,#1b100a_70%)] shadow-[inset_0_6px_14px_rgba(0,0,0,.75)] overflow-hidden">
+        <Inside icon={ADVENT_ICONS[part.id] || "pushup"} color="#d6cab4" textColor="#CCFF00"
+          text={part.unit === "x" ? "" : part.unit ? formatAdvent(part.amount, part.unit) : `×${formatAdvent(part.amount, "")}`} />
         <span className="absolute left-1.5 top-0.5 font-anton text-[11px] text-[#fff3dc]/45">{n}</span>
         <Check size={14} weight="bold" className="absolute right-1 top-1 text-[#CCFF00]" />
-        <span className="text-[#fff3dc]/80"><ExerciseIcon icon={ADVENT_ICONS[part.id] || "pushup"} size={big ? 34 : 24} /></span>
-        {part.unit !== "x" && (
-          <span className={`font-anton leading-none text-[#CCFF00] ${big ? "text-lg" : "text-[11px]"}`}>
-            {part.unit ? formatAdvent(part.amount, part.unit) : `×${formatAdvent(part.amount, "")}`}
-          </span>
-        )}
       </button>
     );
   }
@@ -89,18 +98,19 @@ function Door({ n, state, isToday, opened, onOpen }) {
   // dahinter Licht mit Icon und Stand. Bleibt offen (gemerkt), bis es abgehakt ist.
   return (
     <motion.button type="button" onClick={() => onOpen(n)} style={{ ...grid, perspective: 600, zIndex: opened ? 5 : 1 }} data-testid={`advent-door-${n}`}
-      animate={isToday ? { boxShadow: ["0 0 0 2px #CCFF00, 0 0 8px rgba(204,255,0,.4)", "0 0 0 2px #CCFF00, 0 0 22px rgba(204,255,0,.9)"] } : {}}
-      transition={isToday ? { duration: 1.1, repeat: Infinity, repeatType: "reverse" } : {}}
       className="relative">
+      {isToday && (<>
+        <span className="absolute inset-0 pointer-events-none" style={{ borderRadius: radius, boxShadow: "0 0 0 2px #CCFF00, 0 0 8px rgba(204,255,0,.4)" }} />
+        <motion.span className="absolute inset-0 pointer-events-none" style={{ borderRadius: radius, boxShadow: "0 0 22px rgba(204,255,0,.9)" }}
+          initial={{ opacity: 0 }} animate={live ? { opacity: [0, 1] } : { opacity: 0 }} transition={live ? { duration: 1.1, repeat: Infinity, repeatType: "reverse" } : { duration: 0 }} />
+      </>)}
       {unlocked && (
-        <span className="absolute inset-0 overflow-hidden flex flex-col items-center justify-center gap-0.5"
+        <span className="absolute inset-0 overflow-hidden"
           style={{ borderRadius: radius, background: "radial-gradient(circle at 50% 55%, #fff9d6 0, #ffd36b 24%, #ff8a00 62%, #4a1d00 100%)" }}>
-          {opened && part && (<>
-            <span className="text-[#3a1a00]"><ExerciseIcon icon={ADVENT_ICONS[part.id] || "pushup"} size={big ? 34 : 22} /></span>
-            <span className={`font-anton leading-none text-[#3a1a00] tabular-nums ${big ? "text-base" : "text-[10px]"}`}>
-              {part.unit === "x" ? "" : `${formatAdvent(part.value, part.unit === "min" ? "min" : "")}/${formatAdvent(part.amount, part.unit === "min" ? "min" : "")}`}
-            </span>
-          </>)}
+          {opened && part && (
+            <Inside icon={ADVENT_ICONS[part.id] || "pushup"} color="#3a1a00"
+              text={part.unit === "x" ? "" : `${formatAdvent(part.value, part.unit === "min" ? "min" : "")}/${formatAdvent(part.amount, part.unit === "min" ? "min" : "")}`} />
+          )}
         </span>
       )}
       <motion.span className="absolute inset-0" style={{ transformOrigin: "0% 50%", transformStyle: "preserve-3d", borderRadius: radius }}
@@ -110,14 +120,14 @@ function Door({ n, state, isToday, opened, onOpen }) {
           {PATTERN[pat] && <span className="absolute inset-0" style={{ background: PATTERN[pat](col) }} />}
           {pat === "ribbon" && (<><span className="absolute top-0 bottom-0 left-[20%] w-2 -ml-1 bg-gradient-to-r from-[#b8893a] via-[#f1cf7a] to-[#b8893a]" />
             <span className="absolute left-0 right-0 top-[24%] h-2 -mt-1 bg-gradient-to-b from-[#b8893a] via-[#f1cf7a] to-[#b8893a]" /></>)}
-          {n === 24 ? <FinaleFace radius={radius} /> : (
+          {n === 24 ? <FinaleFace radius={radius} live={live} /> : (
           <span className={`relative font-anton leading-none ${big ? "text-5xl" : "text-2xl"} ${cream ? "text-[#9b1c24]" : "text-[#fff3dc]"} drop-shadow-[0_2px_0_rgba(0,0,0,.25)]`}>{n}</span>)}
         </span>
         <span className="absolute inset-0 border-2 border-black/20" style={{ background: BACK[col], borderRadius: radius, transform: "rotateY(180deg)", backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }} />
       </motion.span>
     </motion.button>
   );
-}
+});
 
 function DoorDetail({ state, onClose, onChange }) {
   const { t } = useI18n();
@@ -169,8 +179,8 @@ function DoorDetail({ state, onClose, onChange }) {
     <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ duration: 0.22 }}
       className="relative bg-[#0E0E0E] border-t border-[#CCFF00]/60 px-4 py-2.5" data-testid="advent-detail">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[10px] uppercase tracking-[0.3em] text-[#CCFF00]">{t("advent.door", { n: state.day })} · {t("advent.date", { n: state.day })}</p>
-        {!state.done && <p className="text-[10px] text-ink-3 truncate">{state.parts.some((p) => p.exercise_key) ? t("advent.counts") : t("advent.onlyHere")}</p>}
+        <p className="shrink-0 whitespace-nowrap text-[10px] uppercase tracking-[0.3em] text-[#CCFF00]">{t("advent.door", { n: state.day })}</p>
+        {!state.done && <p className="min-w-0 text-right text-[10px] leading-tight text-ink-3">{state.parts.some((p) => p.exercise_key) ? t("advent.counts") : t("advent.onlyHere")}</p>}
         {onClose && <button type="button" onClick={onClose} aria-label={t("common.close")} className="text-ink-3 hover:text-white -mr-1 p-1"><X size={16} /></button>}
       </div>
       {state.late && !state.done && <p className="text-[11px] text-[#FF8800] leading-snug">{t("advent.late")}</p>}
@@ -231,7 +241,17 @@ const SEL_KEY = `tyc_advent_sel_${new Date().getFullYear()}`; // zuletzt aktives
 export default function AdventCalendar({ open, onClose, onProgress }) {
   const { t } = useI18n();
   const [data, setDataRaw] = useState(() => adventCache.data);
-  const setData = useCallback((v) => setDataRaw((x) => { const n = typeof v === "function" ? v(x) : v; adventCache.data = n; return n; }), []);
+  const setData = useCallback((v) => setDataRaw((x) => {
+    let n = typeof v === "function" ? v(x) : v;
+    if (x?.days && n?.days && n !== x) {
+      const old = Object.fromEntries(x.days.map((d) => [d.day, d]));
+      const days = n.days.map((d) => (old[d.day] && JSON.stringify(old[d.day]) === JSON.stringify(d) ? old[d.day] : d));
+      const same = JSON.stringify({ ...x, days: null }) === JSON.stringify({ ...n, days: null }) && days.every((d, i) => d === x.days[i]) && days.length === x.days.length;
+      n = same ? x : { ...n, days };
+    }
+    adventCache.data = n;
+    return n;
+  }), []);
   const [sel, setSelRaw] = useState(() => { try { return Number(localStorage.getItem(SEL_KEY)) || null; } catch { return null; } });
   const setSel = (n) => { setSelRaw(n); try { localStorage.setItem(SEL_KEY, String(n || "")); } catch { /* egal */ } };
   const [opened, setOpened] = useState(() => {
@@ -245,7 +265,12 @@ export default function AdventCalendar({ open, onClose, onProgress }) {
       setData((x) => x || { active: false, days: [] });
     }
   }, [setData]);
-  useEffect(() => { if (open) load(); }, [open, load]);
+  // Mit vorgeladenem Stand erst nach der Öffnen-Animation neu laden (sonst ruckelt es beim Aufgehen)
+  useEffect(() => {
+    if (!open) return undefined;
+    const id = window.setTimeout(load, adventCache.data ? 520 : 0);
+    return () => window.clearTimeout(id);
+  }, [open, load]);
   useEffect(() => {
     if (!open) return undefined;
     const esc = (e) => e.key === "Escape" && onClose();
@@ -254,6 +279,8 @@ export default function AdventCalendar({ open, onClose, onProgress }) {
   }, [open, onClose]);
 
   const byDay = Object.fromEntries((data?.days || []).map((d) => [d.day, d]));
+  const openRef = useRef(null);
+  const onOpenDoor = useCallback((n) => openRef.current?.(n), []);
   const done = (data?.days || []).filter((d) => d.done).length;
   const openDoor = (n) => {
     const s = byDay[n];
@@ -276,34 +303,46 @@ export default function AdventCalendar({ open, onClose, onProgress }) {
   const todayState = byDay[data?.today];
   // Ursprung der Animation = Mitte des Geschenks (relativ zum Fenster, das mittig sitzt)
   const boxRef = useRef(null);
-  const [origin, setOrigin] = useState("calc(100% - 28px) -60px");
+
+  // Vorab berechnet, solange das Fenster unsichtbar ist (beim Öffnen kein erzwungenes Layout mehr)
   useLayoutEffect(() => {
-    if (!open) return;
-    const gift = document.querySelector('[data-testid="open-advent"]');
-    const box = boxRef.current;
-    if (!gift || !box) return;
-    const g = gift.getBoundingClientRect();
-    // Größe ohne Skalierung: offsetWidth/Height, Lage: Fenster ist zentriert
-    const w = box.offsetWidth, h = box.offsetHeight;
-    const left = (window.innerWidth - w) / 2, top = (window.innerHeight - h) / 2;
-    setOrigin(`${g.left + g.width / 2 - left}px ${g.top + g.height / 2 - top}px`);
+    if (open) return undefined;
+    const place = () => {
+      const gift = document.querySelector('[data-testid="open-advent"]');
+      const box = boxRef.current;
+      if (!gift || !box) return;
+      const g = gift.getBoundingClientRect();
+      // Größe ohne Skalierung: offsetWidth/Height, Lage: Fenster ist zentriert
+      const w = box.offsetWidth, h = box.offsetHeight;
+      const left = (window.innerWidth - w) / 2, top = (window.innerHeight - h) / 2;
+      box.style.transformOrigin = `${g.left + g.width / 2 - left}px ${g.top + g.height / 2 - top}px`;
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [open, data]);
+  // Funkeln/Leuchten erst, wenn das Fenster ganz offen ist
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    if (!open) { setSettled(false); return undefined; }
+    const id = window.setTimeout(() => setSettled(true), 460);
+    return () => window.clearTimeout(id);
   }, [open]);
+  openRef.current = openDoor;
   const onChange = (state, countsForCard) => {
     setData((d) => ({ ...d, days: d.days.map((x) => (x.day === state.day ? state : x)) }));
     if (countsForCard) onProgress?.();
   };
 
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div key="advent" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}
-          className="fixed inset-0 z-[70] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3" onClick={onClose} data-testid="advent-calendar">
+    <>
+        {/* reine CSS-Übergänge (transform/opacity laufen auf der Grafikkarte, kein Neuzeichnen je Bild) */}
+        <div inert={!open} style={{ pointerEvents: open ? "auto" : "none", opacity: open ? 1 : 0, transition: `opacity ${open ? 300 : 320}ms ease`, zIndex: 70, willChange: "opacity" }} aria-hidden={!open}
+          className="fixed inset-0 bg-black/85 flex items-center justify-center p-3" onClick={onClose} data-testid={open ? "advent-calendar" : "advent-calendar-closed"}>
           {/* wächst aus dem Geschenk oben rechts heraus (Dean 2026-12-01) */}
-          <motion.div ref={boxRef} className="relative w-full max-w-md max-h-[96vh] bg-[radial-gradient(ellipse_at_50%_30%,#2e1709,#150b06_55%,#0A0A0A)] border border-[#CCFF00]/40 overflow-hidden flex flex-col"
-            style={{ transformOrigin: origin }}
-            initial={{ scale: 0.06, opacity: 0, borderRadius: 24 }}
-            animate={{ scale: 1, opacity: 1, borderRadius: 0, transition: { duration: 0.42, ease: [0.16, 1, 0.3, 1], opacity: { duration: 0.14 } } }}
-            exit={{ scale: 0.06, opacity: 0, borderRadius: 24, transition: { duration: 0.28, ease: [0.5, 0, 0.75, 0], opacity: { duration: 0.2, delay: 0.08 } } }}
+          <div ref={boxRef} className="relative w-full max-w-md max-h-[96vh] bg-[radial-gradient(ellipse_at_50%_30%,#2e1709,#150b06_55%,#0A0A0A)] border border-[#CCFF00]/40 overflow-hidden flex flex-col"
+            style={{ willChange: "transform, opacity", transform: open ? "scale(1)" : "scale(0.06)", opacity: open ? 1 : 0,
+              transition: open ? "transform 420ms cubic-bezier(.16,1,.3,1), opacity 140ms ease" : "transform 280ms cubic-bezier(.5,0,.75,0), opacity 200ms ease 80ms" }}
             onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={t("advent.title")}>
             <div className="flex items-start justify-between px-5 pt-5">
               <div>
@@ -318,7 +357,7 @@ export default function AdventCalendar({ open, onClose, onProgress }) {
               <div className="px-4 pt-3 pb-3">
                 <div className="grid gap-1.5 w-full" style={{ aspectRatio: "770 / 690", gridTemplateColumns: "repeat(6, 1fr)", gridTemplateRows: "repeat(7, 1fr)" }}>
                   {Object.keys(ADVENT_LAYOUT).map(Number).map((n) => (
-                    <Door key={n} n={n} state={byDay[n]} isToday={n === data.today && !byDay[n]?.done} opened={opened.has(n)} onOpen={openDoor} />
+                    <Door key={n} n={n} state={byDay[n]} isToday={n === data.today && !byDay[n]?.done} opened={opened.has(n)} onOpen={onOpenDoor} live={(n === 24 || n === data.today) && settled} />
                   ))}
                 </div>
               </div>
@@ -363,9 +402,8 @@ export default function AdventCalendar({ open, onClose, onProgress }) {
                 </AnimatePresence>
               </div>
             )}
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+          </div>
+        </div>
+    </>
   );
 }
