@@ -68,13 +68,15 @@ function FinaleFace({ radius, live }) {
 // done: erledigtes Türchen wie im Video (Zahl mit Neon-Schimmer, Inhalt etwas tiefer, oben Platz für Nummer + Haken)
 // Größen in cq-Einheiten beziehen sich auf den umgebenden Rahmen (Türchen), deshalb steckt Inside immer in einem
 // Rahmen mit containerType (Dean 2026-12-03: offenes Türchen sah sonst gestreckt aus). Offen und erledigt gleich angeordnet.
-const Inside = ({ icon, text, color, textColor, done = false }) => (
+// prefix (z. B. „×“) hängt links vor der Zahl, ohne mitzuzählen: die Zahl selbst steht mittig (Dean 2026-12-03)
+const Inside = ({ icon, text, prefix = "", color, textColor, done = false }) => (
   <span className="absolute inset-0" style={{ containerType: "size" }}>
   <span className="absolute inset-0 flex flex-col items-center justify-center" style={{ gap: "2cqmin", paddingTop: "9cqh" }}>
     <span className="block [&_svg]:w-full [&_svg]:h-full [&>span]:block [&>span]:w-full [&>span]:h-full" style={{ width: "52cqmin", height: "52cqmin", color }}>
       <ExerciseIcon icon={icon} size={40} />
     </span>
-    {text && <span className="font-anton leading-none tabular-nums whitespace-nowrap" style={{ fontSize: `clamp(8px, min(27cqmin, ${Math.round(160 / Math.max(3, text.length))}cqw), 26px)`, color: textColor || color, textShadow: done ? "0 0 8px rgba(204,255,0,.45)" : undefined }}>{text}</span>}
+    {text && <span className="font-anton leading-none tabular-nums whitespace-nowrap" style={{ fontSize: `clamp(8px, min(27cqmin, ${Math.round(160 / Math.max(3, text.length + prefix.length))}cqw), 26px)`, color: textColor || color, textShadow: done ? "0 0 8px rgba(204,255,0,.45)" : undefined }}>
+      <span className="relative">{prefix && <span className="absolute right-full">{prefix}</span>}{text}</span></span>}
   </span>
   </span>
 );
@@ -130,7 +132,8 @@ const Door = memo(function Door({ n, state, isToday, opened, onOpen, live, hat }
       <button type="button" onClick={() => onOpen(n)} style={{ ...grid, containerType: "size" }} data-testid={`advent-door-${n}`}
         className="relative border-2 border-[#d6ae56]/45 bg-[radial-gradient(circle_at_50%_42%,#3d2614,#1b100a_70%)] shadow-[inset_0_6px_14px_rgba(0,0,0,.75)]">
         <Inside done icon={ADVENT_ICONS[part.id] || "pushup"} color="#e3d8c2" textColor="#CCFF00"
-          text={part.unit === "x" ? "" : part.unit ? formatAdvent(part.amount, part.unit) : `×${formatAdvent(part.amount, "")}`} />
+          text={part.unit === "x" ? "" : part.unit ? formatAdvent(part.amount, part.unit) : formatAdvent(part.amount, "")}
+          prefix={part.unit && part.unit !== "x" ? "" : "×"} />
         {/* Nummer und Haken klein in den Ecken, mit dem Türchen skaliert (wie im Video) */}
         <span className="absolute font-anton leading-none text-[#fff3dc]/40" style={{ left: "7cqw", top: "6cqh", fontSize: "clamp(8px, 17cqmin, 16px)" }}>{n}</span>
         <Check weight="bold" className="absolute text-[#CCFF00] drop-shadow-[0_0_4px_rgba(204,255,0,.7)]" style={{ right: "6cqw", top: "6cqh", width: "clamp(9px, 19cqmin, 18px)", height: "clamp(9px, 19cqmin, 18px)" }} />
