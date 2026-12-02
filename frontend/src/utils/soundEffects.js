@@ -2,6 +2,17 @@
 // Mobile-optimiert: AudioContext wird LAZY beim ersten User-Gesture erzeugt
 // (iOS Safari blockt AudioContext-Creation vor jeder Interaktion komplett).
 
+// iPhone-Audio-Sitzung: bleibt sie nach einer Ansage auf „transient“/„ambient“ hängen, klingen Effekte nicht
+// (oder nur bei ausgeschaltetem Stummschalter). Ohne laufende Ansage/Musik zurück auf „auto“.
+function resetStuckAudioSession(force = false) {
+  try {
+    const s = typeof navigator !== 'undefined' && navigator.audioSession;
+    if (!s) return;
+    const busy = !force && (window.__tycMusicPlaying || window.__tycLockAudio || window.__tycDucking);
+    if (!busy && (s.type === 'transient' || s.type === 'ambient' || s.type === 'transient-solo')) s.type = 'auto';
+  } catch { /* egal */ }
+}
+
 class SoundEffects {
   constructor() {
     this.audioContext = null;
@@ -75,18 +86,45 @@ class SoundEffects {
     // Bei Tab-Wechsel, Anruf oder fremder Musik setzt iOS den Context auf "interrupted" (oder "suspended").
     // Beim Zurückkommen und bei JEDEM weiteren Antippen wieder aufwecken (Dean 2026-12-03: plötzlich gar kein
     // Ton mehr; vorher wurde nur "suspended" geweckt und nach dem ersten Antippen nie wieder nachgesehen).
-    const wake = () => {
+    // Selbstheilung (Dean 2026-12-03: „Sound geht wieder nicht“): lässt sich der Kontext nach einem Antippen
+    // nicht wecken (iPhone hängt in "interrupted"), beim NÄCHSTEN Antippen komplett neu anlegen. Ein neuer
+    // Kontext darf nur innerhalb einer Berührung entstehen, darum nicht sofort.
+    const wake = (fromGesture = true) => {
+      resetStuckAudioSession();
+      if (fromGesture && this.needsRecreate) { this.recreate(); return; }
       const c = this.audioContext;
       if (!c) return;
       if (c.state === 'closed') { this.audioContext = null; return; }
       if (c.state !== 'running' && typeof c.resume === 'function') {
         c.resume().then(() => this.flushReady()).catch(() => {});
+        window.setTimeout(() => {
+          if (this.audioContext === c && c.state !== 'running') this.needsRecreate = true;
+        }, 400);
       }
     };
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
+    this.wake = wake;
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(false); });
     window.addEventListener('pointerdown', wake, { capture: true, passive: true });
     window.addEventListener('touchend', wake, { capture: true, passive: true });
     window.addEventListener('keydown', wake, true);
+  }
+
+  // Kontext wegwerfen und innerhalb der aktuellen Berührung neu anlegen + entsperren
+  recreate() {
+    this.needsRecreate = false;
+    const old = this.audioContext;
+    this.audioContext = null;
+    try { old?.close(); } catch { /* egal */ }
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    try {
+      const src = ctx.createBufferSource();
+      src.buffer = ctx.createBuffer(1, 1, 22050);
+      src.connect(ctx.destination);
+      src.start(0);
+    } catch { /* egal */ }
+    if (ctx.state !== 'running') ctx.resume().then(() => this.flushReady()).catch(() => {});
+    else this.flushReady();
   }
 
   isReady() {
@@ -405,6 +443,18 @@ export function playWeekFailedSound() {
 
 export function whenAudioReady(fn) {
   soundEffects.whenReady(fn);
+}
+
+// Für die Sound-Testseite: Zustand anzeigen und den Ton von Hand neu starten (im Antippen aufrufen)
+export function audioStatus() {
+  const c = soundEffects.audioContext;
+  let session = "-";
+  try { session = navigator.audioSession?.type || "-"; } catch { /* egal */ }
+  return { state: c ? c.state : "noch keiner", session, rate: c ? c.sampleRate : 0 };
+}
+export function restartAudio() {
+  resetStuckAudioSession(true);
+  soundEffects.recreate();
 }
 
 // ── Herausforderung (Ready-Check, Dean 2026-11-26) ───────────────────────

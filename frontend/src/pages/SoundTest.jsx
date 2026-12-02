@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, Play, Stop } from "@phosphor-icons/react";
 import {
   playWeekDoneSound, playWeekFailedSound, startChallengeLoop, playChallengePop,
-  playChallengeAccept, playChallengeDecline, preloadChallengeSounds, CHALLENGE_VARIANTS, whenAudioReady,
+  playChallengeAccept, playChallengeDecline, preloadChallengeSounds, CHALLENGE_VARIANTS, whenAudioReady, audioStatus, restartAudio,
 } from "../utils/soundEffects";
 
 // Kurzer Ton wie in Stoppuhr und Intervall-Timer (dort lokal erzeugt)
@@ -72,6 +72,12 @@ export default function SoundTest() {
   const [looping, setLooping] = useState(null); // id der laufenden Schleife
   const loopRef = useRef(null);
   const timer = useRef(0);
+  // Ton-Zustand zur Fehlersuche (Dean 2026-12-03: Ton am iPhone plötzlich weg)
+  const [status, setStatus] = useState(audioStatus());
+  useEffect(() => {
+    const id = window.setInterval(() => setStatus(audioStatus()), 500);
+    return () => window.clearInterval(id);
+  }, []);
 
   useEffect(() => {
     preloadChallengeSounds();
@@ -110,6 +116,14 @@ export default function SoundTest() {
         <p className="text-sm text-ink-2 mt-2 leading-relaxed">
           Tippe einen Sound an und hör, ob er richtig klingt. Am iPhone: Stummschalter aus und Lautstärke hoch.
         </p>
+        <div className="mt-6 border border-[#222] bg-[#121212] p-4 flex items-center justify-between gap-3" data-testid="sound-status">
+          <p className="text-xs text-ink-2 leading-relaxed">
+            Ton: <span className={status.state === "running" ? "text-[#CCFF00]" : "text-[#FF8800]"}>{status.state === "running" ? "bereit" : status.state}</span>
+            <span className="block text-ink-3">Audio-Sitzung: {status.session}</span>
+          </p>
+          <button type="button" onClick={() => { restartAudio(); setStatus(audioStatus()); }}
+            className="shrink-0 border border-[#CCFF00]/60 text-[#CCFF00] px-3 py-2 text-[11px] uppercase tracking-widest" data-testid="sound-restart">Ton neu starten</button>
+        </div>
         {GROUPS.map((g) => (
           <section key={g.title} className="mt-8">
             <p className="text-[10px] uppercase tracking-[0.3em] text-[#CCFF00] mb-3">{g.title}</p>

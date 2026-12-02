@@ -12,6 +12,7 @@ const signal = (on) => { try { window.dispatchEvent(new CustomEvent("tyc:duck", 
 
 export function duckOthers() {
   holds += 1;
+  window.__tycDucking = true;
   window.clearTimeout(releaseTimer);
   signal(true);
   // Läuft unsere eigene Musik, nicht zusätzlich die Audio-Sitzung umstellen (würde sie unterbrechen)
@@ -26,6 +27,7 @@ export function releaseOthers(delay = 400) {
   window.clearTimeout(releaseTimer);
   releaseTimer = window.setTimeout(() => {
     if (holds) return;
+    window.__tycDucking = false;
     signal(false);
     if (!supported()) return;
     try { if (navigator.audioSession.type === "transient") navigator.audioSession.type = "auto"; } catch { /* egal */ }
