@@ -43,7 +43,9 @@ Wochentage 2026: 1. Dez. = Dienstag. Wochenenden: 5./6., 12./13., 19./20. Dezemb
 
 Tag 15 (Seilspringen): hohe Stückzahl statt Zeit. Beschreibung: „No rope? Do pogo jumps. #noexcuses“
 
-Beschreibung (Beispiel Tag 1):
+Alle Beschreibungen für TikTok und YouTube (Tag 1 bis 24, aktuelles Format): `promo/advent/BESCHREIBUNGEN.md`.
+
+Alte Beschreibung (Beispiel Tag 1, überholt):
 > Door 1 of 24 🎄 30 push-ups today. Who's in? Track it with your crew, link in bio.
 > #adventchallenge #fitnesschallenge #pushups #calisthenics #fitnesstracker
 
