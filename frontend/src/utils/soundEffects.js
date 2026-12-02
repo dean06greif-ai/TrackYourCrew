@@ -822,25 +822,6 @@ function pluck(ctx, out, f, t0, dur, vol) {
   voice(ctx, out, { type: "sine", f0: f * 2.0, t0, dur: dur * 0.5, vol: vol * 0.22, attack: 0.004 });
   voice(ctx, out, { type: "sine", f0: f * 3.01, t0, dur: dur * 0.25, vol: vol * 0.08, attack: 0.003 });
 }
-// Rauschen mit weicherem Klang: rosa (gleichmäßig warm) bzw. braun (tief, wie Grollen)
-function colorNoise(ctx, kind) {
-  const len = ctx.sampleRate * 3;
-  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-  const d = buf.getChannelData(0);
-  let b0 = 0, b1 = 0, b2 = 0, last = 0;
-  for (let i = 0; i < len; i++) {
-    const w = Math.random() * 2 - 1;
-    if (kind === "brown") { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; }
-    else { b0 = 0.99765 * b0 + w * 0.099; b1 = 0.963 * b1 + w * 0.2965; b2 = 0.57 * b2 + w * 1.0526; d[i] = (b0 + b1 + b2 + w * 0.1848) * 0.11; }
-  }
-  return buf;
-}
-function noiseSrc(ctx, kind) {
-  const s = ctx.createBufferSource();
-  s.buffer = colorNoise(ctx, kind);
-  s.loop = true;
-  return s;
-}
 // Dauerklang-Hülle: stoppt alles sauber mit kurzem Ausblenden
 function sustained(ctx, out, nodes, timers, onUrgent) {
   return {
@@ -884,8 +865,8 @@ const shortSounds = {
 
 // Zweite Runde (Dean 2026-12-03): durchgehender Klang wie die Zündschnur, nur hochwertiger; dazu Puls schneller
 // Film-Herzschlag (Dean 2026-12-03: „wie in angespannten Szenen im Film“): tief, dumpf, mit weichem Schlag im Bauch
-function filmHeart(ctx, out, t, vol) {
-  [[0, 1], [0.24, 0.72]].forEach(([dt, k]) => {
+function filmHeart(ctx, out, t, vol, gap = 0.24) {
+  [[0, 1], [gap, 0.72]].forEach(([dt, k]) => {
     const t0 = t + dt;
     voice(ctx, out, { f0: 58, f1: 36, t0, dur: 0.42, vol: vol * k, attack: 0.006 });
     voice(ctx, out, { f0: 96, f1: 60, t0, dur: 0.16, vol: vol * k * 0.35, attack: 0.004 });
@@ -912,24 +893,13 @@ function tensionDrone(ctx, out, freqs, vol, cutoff = 420) {
   });
   return { oscs, gain: g, lp };
 }
-// hohe, zitternde Streicher (Thriller-Spannung): zwei eng beieinanderliegende Töne mit schnellem Tremolo
-function tensionStrings(ctx, out, vol) {
-  const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1100; bp.Q.value = 0.8;
-  const g = ctx.createGain(); g.gain.value = 0.0001;
-  const trem = ctx.createOscillator(); trem.frequency.value = 11; const tg = ctx.createGain(); tg.gain.value = 0;
-  trem.connect(tg).connect(g.gain); trem.start();
-  bp.connect(g).connect(out);
-  const oscs = [880, 932.3].map((f) => { const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = f; o.connect(bp); o.start(); return o; });
-  g.gain.linearRampToValueAtTime(vol, ctx.currentTime + 8);
-  return { nodes: [...oscs, trem], gain: g, tremGain: tg };
-}
-function heartLoop(ctx, out, slow, fast, vol, extra) {
+function heartLoop(ctx, out, slow, fast, vol, extra, gap = 0.24) {
   let urgent = false;
   let next = ctx.currentTime + 0.15;
   let i = 0;
   const id = window.setInterval(() => {
     while (next < ctx.currentTime + 0.5) {
-      filmHeart(ctx, out, next, urgent ? vol * 1.2 : vol);
+      filmHeart(ctx, out, next, urgent ? vol * 1.2 : vol, gap);
       extra?.(next, urgent, i++);
       next += urgent ? fast : slow;
     }
@@ -937,166 +907,24 @@ function heartLoop(ctx, out, slow, fast, vol, extra) {
   return { id, setUrgent: (u) => { urgent = u; } };
 }
 
-const PULS_VARIANTS = {
-  pulsFilm: {
-    name: "Puls Film",
-    hint: "langsamer, tiefer Herzschlag mit dunkler Fläche darunter, wie im Thriller",
-    ...shortSounds,
-    loop() {
-      if (!soundEffects.ensureRunning()) return { stop() {}, setUrgent() {} };
-      const ctx = soundEffects.audioContext; const out = master(ctx, 0.0001); fadeIn(ctx, out, 0.26);
-      const room = roomEcho(ctx, out);
-      const dr = tensionDrone(ctx, out, [36.7, 55, 73.4], 0.05, 360);
-      const hl = heartLoop(ctx, room, 0.95, 0.62, 0.85);
-      return sustained(ctx, out, dr.oscs, [hl.id], (u) => {
-        hl.setUrgent(u); const n = ctx.currentTime;
-        dr.gain.gain.setTargetAtTime(u ? 0.09 : 0.05, n, 0.6); dr.lp.frequency.setTargetAtTime(u ? 700 : 360, n, 0.8);
-      });
-    },
-  },
-  pulsStreicher: {
-    name: "Puls + Streicher",
-    hint: "Herzschlag mit leise zitternden hohen Streichern, die langsam anschwellen",
-    ...shortSounds,
-    loop() {
-      if (!soundEffects.ensureRunning()) return { stop() {}, setUrgent() {} };
-      const ctx = soundEffects.audioContext; const out = master(ctx, 0.0001); fadeIn(ctx, out, 0.24);
-      const room = roomEcho(ctx, out, 0.27, 0.25);
-      const st = tensionStrings(ctx, out, 0.035);
-      st.tremGain.gain.value = 0.012;
-      const hl = heartLoop(ctx, room, 0.9, 0.58, 0.8);
-      return sustained(ctx, out, st.nodes, [hl.id], (u) => {
-        hl.setUrgent(u); const n = ctx.currentTime;
-        st.gain.gain.setTargetAtTime(u ? 0.06 : 0.035, n, 0.5); st.tremGain.gain.setTargetAtTime(u ? 0.025 : 0.012, n, 0.5);
-      });
-    },
-  },
-  pulsTief: {
-    name: "Puls tief + Hall",
-    hint: "ganz langsam und dumpf mit großem Raum-Echo, darunter ein tiefes Brummen",
-    ...shortSounds,
-    loop() {
-      if (!soundEffects.ensureRunning()) return { stop() {}, setUrgent() {} };
-      const ctx = soundEffects.audioContext; const out = master(ctx, 0.0001); fadeIn(ctx, out, 0.28);
-      const room = roomEcho(ctx, out, 0.38, 0.42);
-      const dr = tensionDrone(ctx, out, [27.5, 41.2], 0.07, 220);
-      const hl = heartLoop(ctx, room, 1.15, 0.72, 0.95);
-      return sustained(ctx, out, dr.oscs, [hl.id], (u) => {
-        hl.setUrgent(u); dr.gain.gain.setTargetAtTime(u ? 0.11 : 0.07, ctx.currentTime, 0.6);
-      });
-    },
-  },
-  pulsUhr: {
-    name: "Puls + Uhr",
-    hint: "Herzschlag, dazwischen ein leises Ticken wie ein Countdown",
-    ...shortSounds,
+// Dritte Runde (Dean 2026-12-03): Grundlage „Puls + Uhr“, aber ohne Ticken, seltener, Doppelschlag weiter auseinander
+function pulsVersion(name, hint, slow, fast, gap) {
+  return {
+    name, hint, ...shortSounds,
     loop() {
       if (!soundEffects.ensureRunning()) return { stop() {}, setUrgent() {} };
       const ctx = soundEffects.audioContext; const out = master(ctx, 0.0001); fadeIn(ctx, out, 0.24);
       const room = roomEcho(ctx, out, 0.29, 0.22);
       const dr = tensionDrone(ctx, out, [55, 82.4], 0.035, 300);
-      const tickAt = (t, f, v) => {
-        voice(ctx, out, { type: "sine", f0: f, f1: f * 0.7, t0: t, dur: 0.06, vol: v, attack: 0.001 });
-        voice(ctx, out, { type: "triangle", f0: f * 2.4, t0: t, dur: 0.025, vol: v * 0.25, attack: 0.001 });
-      };
-      const hl = heartLoop(ctx, room, 1.0, 0.6, 0.8, (t, urgent) => {
-        const step = urgent ? 0.6 : 1.0;
-        tickAt(t + step * 0.5, 1500, urgent ? 0.22 : 0.16);
-      });
+      const hl = heartLoop(ctx, room, slow, fast, 0.8, null, gap);
       return sustained(ctx, out, dr.oscs, [hl.id], (u) => { hl.setUrgent(u); dr.gain.gain.setTargetAtTime(u ? 0.06 : 0.035, ctx.currentTime, 0.6); });
     },
-  },
+  };
+}
+const PULS_VARIANTS = {
+  pulsA: pulsVersion("Puls A", "Herzschlag alle 1,3 s, Doppelschlag etwas weiter auseinander (am Ende alle 0,85 s)", 1.3, 0.85, 0.34),
+  pulsB: pulsVersion("Puls B", "Herzschlag alle 1,6 s, Doppelschlag deutlich auseinander (am Ende alle 1 s)", 1.6, 1.0, 0.42),
+  pulsC: pulsVersion("Puls C", "Herzschlag alle 2 s, ruhig und weit (am Ende alle 1,2 s)", 2.0, 1.2, 0.5),
 };
 
-export const CHALLENGE_VARIANTS = {
-  ...PULS_VARIANTS,
-  spannung: {
-    name: "Spannung",
-    hint: "durchgehende Fläche, wird über die Wartezeit langsam heller und dichter",
-    ...shortSounds,
-    loop() {
-      if (!soundEffects.ensureRunning()) return { stop() {}, setUrgent() {} };
-      const ctx = soundEffects.audioContext; const out = master(ctx, 0.0001); fadeIn(ctx, out, 0.16);
-      const t = ctx.currentTime;
-      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = 3;
-      lp.frequency.setValueAtTime(260, t); lp.frequency.exponentialRampToValueAtTime(1600, t + 55);
-      const trem = ctx.createGain(); trem.gain.value = 1;
-      lp.connect(trem).connect(out);
-      const oscs = [146.83, 147.6, 220, 293.66].map((f, i) => {
-        const o = ctx.createOscillator(); o.type = i < 2 ? "sawtooth" : "triangle"; o.frequency.value = f;
-        const g = ctx.createGain(); g.gain.value = [0.3, 0.3, 0.18, 0.12][i]; o.connect(g).connect(lp); o.start(); return o;
-      });
-      const sub = ctx.createOscillator(); sub.frequency.value = 73.4;
-      const sg = ctx.createGain(); sg.gain.value = 0.35; sub.connect(sg).connect(out); sub.start();
-      const lfo = ctx.createOscillator(); lfo.frequency.value = 0.25;
-      const lg = ctx.createGain(); lg.gain.value = 0.18; lfo.connect(lg).connect(trem.gain); lfo.start();
-      return sustained(ctx, out, [...oscs, sub, lfo], [], (u) => {
-        const n = ctx.currentTime;
-        lfo.frequency.setTargetAtTime(u ? 7 : 0.25, n, 0.3); lg.gain.setTargetAtTime(u ? 0.35 : 0.18, n, 0.3);
-        lp.frequency.cancelScheduledValues(n); lp.frequency.setTargetAtTime(u ? 2600 : 1200, n, 0.8);
-        oscs.forEach((o) => o.detune.setTargetAtTime(u ? 100 : 0, n, 1.2)); // einen Halbton nach oben ziehen
-      });
-    },
-  },
-  funken: {
-    name: "Funken",
-    hint: "neue Zündschnur: warmes Brennen mit weichem Knistern, ohne schrilles Zischen",
-    ...shortSounds,
-    loop() {
-      if (!soundEffects.ensureRunning()) return { stop() {}, setUrgent() {} };
-      const ctx = soundEffects.audioContext; const out = master(ctx, 0.0001); fadeIn(ctx, out, 0.5);
-      // Brennen: rosa Rauschen, Bandpass in der Mitte, Lautstärke wandert unregelmäßig (lebendig statt gleichförmig)
-      const burn = noiseSrc(ctx, "pink");
-      const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1800; bp.Q.value = 0.6;
-      const bg = ctx.createGain(); bg.gain.value = 0.22;
-      burn.connect(bp).connect(bg).connect(out); burn.start();
-      // tiefes Grollen darunter
-      const rum = noiseSrc(ctx, "brown");
-      const rl = ctx.createBiquadFilter(); rl.type = "lowpass"; rl.frequency.value = 180;
-      const rg = ctx.createGain(); rg.gain.value = 0.5;
-      rum.connect(rl).connect(rg).connect(out); rum.start();
-      let urgent = false;
-      const wander = window.setInterval(() => {
-        const n = ctx.currentTime;
-        bg.gain.setTargetAtTime((urgent ? 0.3 : 0.18) + Math.random() * 0.1, n, 0.06);
-        bp.frequency.setTargetAtTime((urgent ? 2400 : 1600) + Math.random() * 600, n, 0.1);
-        // weiches Knistern: kurze, gedämpfte Knackser (Tiefpass, nicht spitz)
-        const k = urgent ? 3 : 1 + (Math.random() < 0.5 ? 1 : 0);
-        for (let i = 0; i < k; i++) {
-          const at = n + Math.random() * 0.12;
-          softNoise(ctx, out, at, 0.025 + Math.random() * 0.03, (urgent ? 0.5 : 0.32) * (0.5 + Math.random()), 3800, 900);
-        }
-      }, 120);
-      return sustained(ctx, out, [burn, rum], [wander], (u) => { urgent = u; rg.gain.setTargetAtTime(u ? 0.8 : 0.5, ctx.currentTime, 0.3); });
-    },
-  },
-  flaeche: {
-    name: "Fläche",
-    hint: "warmer Akkord, der langsam atmet; am Ende kommt ein Spannungston dazu",
-    ...shortSounds,
-    loop() {
-      if (!soundEffects.ensureRunning()) return { stop() {}, setUrgent() {} };
-      const ctx = soundEffects.audioContext; const out = master(ctx, 0.0001); fadeIn(ctx, out, 0.2);
-      const freqs = [73.42, 146.83, 220, 293.66, 369.99];
-      const nodes = [];
-      freqs.forEach((f, i) => {
-        [0, 3].forEach((det) => {
-          const o = ctx.createOscillator(); o.type = i === 0 ? "sine" : "triangle"; o.frequency.value = f + det * (i ? 1 : 0.3);
-          const g = ctx.createGain(); g.gain.value = (i === 0 ? 0.5 : 0.16) / 2;
-          // jede Stimme atmet in eigenem Tempo
-          const l = ctx.createOscillator(); l.frequency.value = 0.08 + i * 0.037;
-          const lg = ctx.createGain(); lg.gain.value = g.gain.value * 0.6;
-          l.connect(lg).connect(g.gain); o.connect(g).connect(out); o.start(); l.start(); nodes.push(o, l);
-        });
-      });
-      const tension = ctx.createOscillator(); tension.type = "triangle"; tension.frequency.value = 415.3; // Gis = Spannung
-      const tg = ctx.createGain(); tg.gain.value = 0.0001; tension.connect(tg).connect(out); tension.start(); nodes.push(tension);
-      const trem = ctx.createOscillator(); trem.frequency.value = 6;
-      const trg = ctx.createGain(); trg.gain.value = 0; trem.connect(trg).connect(tg.gain); trem.start(); nodes.push(trem);
-      return sustained(ctx, out, nodes, [], (u) => {
-        const n = ctx.currentTime;
-        tg.gain.setTargetAtTime(u ? 0.07 : 0.0001, n, 0.4); trg.gain.setTargetAtTime(u ? 0.04 : 0, n, 0.4);
-      });
-    },
-  },
-};
+export const CHALLENGE_VARIANTS = { ...PULS_VARIANTS };
