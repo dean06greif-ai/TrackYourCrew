@@ -209,17 +209,17 @@ const KettlebellSvg = ({ size = 24 }) => (
 );
 
 // ── Split-Tage für Aktivitäten (Dean 2026-11-30) ──
-// Push Day: Schulterdrücken von vorn, Stange mit gefüllten Scheiben über dem Kopf.
+// Push Day (Dean 2026-12-03): Bankdrücken seitlich, liegt auf der Bank, Stange mit Scheibe über der Brust.
 const PushDaySvg = ({ size = 24 }) => (
   <Stroke size={size}>
-    <line x1="4" y1="5" x2="28" y2="5" />
-    <rect x="2" y="2" width="3.2" height="6" rx="1" fill="currentColor" />
-    <rect x="26.8" y="2" width="3.2" height="6" rx="1" fill="currentColor" />
-    <polyline points="9.7,2.8 11,12 16,14.5 21,12 22.3,2.8" />
-    <Head x={16} y={10.6} />
-    <line x1="16" y1="14.5" x2="16" y2="21.5" />
-    <polyline points="16,21.5 12.5,29" />
-    <polyline points="16,21.5 19.5,29" />
+    <circle cx="11" cy="7" r="4.2" fill="currentColor" stroke="none" />
+    <line x1="11" y1="7" x2="11" y2="18.5" />
+    <Head x={5.2} y={17.6} r={2.7} />
+    <line x1="8" y1="18.5" x2="19" y2="18.5" />
+    <polyline points="19,18.5 24,14.5 27.5,21" />
+    <line x1="3" y1="22.3" x2="22" y2="22.3" />
+    <line x1="6" y1="22.3" x2="6" y2="28.5" />
+    <line x1="19" y1="22.3" x2="19" y2="28.5" />
   </Stroke>
 );
 
@@ -235,18 +235,20 @@ const PullDaySvg = ({ size = 24 }) => (
   </Stroke>
 );
 
-// Leg Day: von vorn, Langhantel auf den Schultern, tiefe Hocke mit Knien nach außen.
+// Leg Day: von vorn, tiefe Hocke mit Knien nach außen. Langhantel liegt hinten auf den Schultern (Stange verschwindet
+// hinter Kopf und Nacken, Kopf etwas tiefer, Dean 2026-12-03), damit es sich klar vom Push Day abhebt.
 const LegDaySvg = ({ size = 24 }) => (
   <Stroke size={size}>
-    <line x1="4" y1="10" x2="28" y2="10" />
-    <rect x="2" y="7" width="3.2" height="6" rx="1" fill="currentColor" />
-    <rect x="26.8" y="7" width="3.2" height="6" rx="1" fill="currentColor" />
-    <Head x={16} y={5.4} r={2.7} />
-    <polyline points="10.5,10 12,14.5 16,13" />
-    <polyline points="21.5,10 20,14.5 16,13" />
-    <line x1="16" y1="11" x2="16" y2="19" />
-    <polyline points="16,19 9.5,22.5 10,29" />
-    <polyline points="16,19 22.5,22.5 22,29" />
+    <line x1="4" y1="10.5" x2="12.2" y2="10.5" />
+    <line x1="19.8" y1="10.5" x2="28" y2="10.5" />
+    <rect x="2" y="7.5" width="3.2" height="6" rx="1" fill="currentColor" />
+    <rect x="26.8" y="7.5" width="3.2" height="6" rx="1" fill="currentColor" />
+    <Head x={16} y={8} r={2.7} />
+    <polyline points="10.5,10.5 12,15 16,13.5" />
+    <polyline points="21.5,10.5 20,15 16,13.5" />
+    <line x1="16" y1="11.5" x2="16" y2="19.5" />
+    <polyline points="16,19.5 9.5,23 10,29" />
+    <polyline points="16,19.5 22.5,23 22,29" />
   </Stroke>
 );
 
