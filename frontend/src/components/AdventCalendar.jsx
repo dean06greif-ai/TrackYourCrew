@@ -65,11 +65,11 @@ function FinaleFace({ radius, live }) {
 // Icon + Anzahl im offenen Türchen wie im Video (Dean 2026-12-02): mittig, Größe wächst mit dem Türchen
 // (Container-Einheiten), Icon in voller Farbe (halbtransparent sähe man die Überlappungen der Striche).
 const Inside = ({ icon, text, color, textColor }) => (
-  <span className="absolute inset-0 flex flex-col items-center justify-center gap-[3cqmin]" style={{ containerType: "size" }}>
-    <span className="block [&_svg]:w-full [&_svg]:h-full [&>span]:block [&>span]:w-full [&>span]:h-full" style={{ width: "42cqmin", height: "42cqmin", color }}>
+  <span className="absolute inset-0 flex flex-col items-center justify-center gap-[2cqmin]" style={{ containerType: "size" }}>
+    <span className="block [&_svg]:w-full [&_svg]:h-full [&>span]:block [&>span]:w-full [&>span]:h-full" style={{ width: "52cqmin", height: "52cqmin", color }}>
       <ExerciseIcon icon={icon} size={40} />
     </span>
-    {text && <span className="font-anton leading-none tabular-nums whitespace-nowrap" style={{ fontSize: "clamp(8px, 19cqmin, 22px)", color: textColor || color }}>{text}</span>}
+    {text && <span className="font-anton leading-none tabular-nums whitespace-nowrap" style={{ fontSize: `clamp(8px, min(27cqmin, ${Math.round(160 / Math.max(3, text.length))}cqw), 26px)`, color: textColor || color }}>{text}</span>}
   </span>
 );
 
