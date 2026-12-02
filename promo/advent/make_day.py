@@ -325,13 +325,14 @@ def cal_scene(day: int, cfg: dict) -> str:
     hat_html = hat_js = ""
     if day == 6:
         hx, hy, hw, _ = door_box(6)
-        # Mütze sitzt am Rahmen und bleibt beim Öffnen stehen (Dean 2026-12-03); die große Tür bekommt dieselbe Mütze
+        # Mütze hängt an der Tür und geht mit ihr ab (Dean 2026-12-03); die große Tür bekommt sie an den Deckel
         px, py, pw, ph = hat_pos(hw)
         hat_html = f'<div id="cal-hat" class="niko" style="left:{hx + px:.1f}px;top:{hy + py:.1f}px;width:{pw:.1f}px;height:{ph:.1f}px">{NIKO_HAT}</div>'
         big_hat = f'<div id="cal-hat-big" class="niko" style="left:{px:.1f}px;top:{py:.1f}px;width:{pw:.1f}px;height:{ph:.1f}px">{NIKO_HAT}</div>'
-        cut = big_door.rstrip().rfind("</div>")
-        big_door = big_door[:cut] + big_hat + big_door[cut:]
+        cut = leaves.rfind("</div>")
+        big_door = big_door.replace(leaves, leaves[:cut] + big_hat + leaves[cut:], 1)
         hat_js = f'tl.fromTo("#cal-hat", {{ rotation: 0 }}, {{ rotation: -6, duration: 0.25, yoyo: true, repeat: 3, transformOrigin: "20% 50%", ease: "sine.inOut" }}, {T_OPEN - 2.6:.2f});'
+        hat_js += f'tl.set("#cal-hat", {{ opacity: 0 }}, {T_OPEN - 0.08:.2f});'  # große Tür übernimmt, keine doppelte Mütze
     fin_css = FIN_CSS if day >= FIN_FROM_DAY else ""
     # Glanz über die 24 und Funkeln (nur, solange sie im Bild ist)
     fin_js = "" if not (FIN_FROM_DAY <= day < 24) else (

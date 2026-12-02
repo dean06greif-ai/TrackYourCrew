@@ -13,6 +13,8 @@ class SoundEffects {
 
   // Context wird beim ersten Klick/Touch erzeugt + entsperrt
   ensureContext() {
+    // Geschlossener Kontext (z. B. vom System beendet) ist tot -> neu anlegen
+    if (this.audioContext && this.audioContext.state === 'closed') this.audioContext = null;
     if (this.audioContext) return this.audioContext;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -45,8 +47,8 @@ class SoundEffects {
         else if (typeof source.noteOn === 'function') source.noteOn(0);
       } catch (e) { /* ignore */ }
 
-      // 3) Resume falls suspended, danach wartende Sounds auslösen
-      if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+      // 3) Resume falls pausiert oder (iPhone) unterbrochen, danach wartende Sounds auslösen
+      if (ctx.state !== 'running' && typeof ctx.resume === 'function') {
         ctx.resume().then(() => this.flushReady()).catch(() => {});
       } else {
         this.flushReady();
@@ -70,14 +72,21 @@ class SoundEffects {
     window.addEventListener('keydown', unlock, true);
     window.addEventListener('pointerdown', unlock, true);
 
-    // Bei Tab-Wechsel auf iOS wird der Context oft "interrupted" -
-    // beim Zurückkommen direkt wieder aufwecken.
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && this.audioContext &&
-          this.audioContext.state === 'suspended') {
-        this.audioContext.resume().then(() => this.flushReady()).catch(() => {});
+    // Bei Tab-Wechsel, Anruf oder fremder Musik setzt iOS den Context auf "interrupted" (oder "suspended").
+    // Beim Zurückkommen und bei JEDEM weiteren Antippen wieder aufwecken (Dean 2026-12-03: plötzlich gar kein
+    // Ton mehr; vorher wurde nur "suspended" geweckt und nach dem ersten Antippen nie wieder nachgesehen).
+    const wake = () => {
+      const c = this.audioContext;
+      if (!c) return;
+      if (c.state === 'closed') { this.audioContext = null; return; }
+      if (c.state !== 'running' && typeof c.resume === 'function') {
+        c.resume().then(() => this.flushReady()).catch(() => {});
       }
-    });
+    };
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
+    window.addEventListener('pointerdown', wake, { capture: true, passive: true });
+    window.addEventListener('touchend', wake, { capture: true, passive: true });
+    window.addEventListener('keydown', wake, true);
   }
 
   isReady() {
@@ -99,7 +108,7 @@ class SoundEffects {
   ensureRunning() {
     const ctx = this.ensureContext();
     if (!ctx) return false;
-    if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+    if (ctx.state !== 'running' && typeof ctx.resume === 'function') {
       ctx.resume().catch(() => {});
       // Resume ist asynchron. Wenn wir true zurückgaeben wuerden, wuerden die
       // Play-Funktionen Oszillatoren auf einem noch suspendierten Context

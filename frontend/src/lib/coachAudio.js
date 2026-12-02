@@ -15,6 +15,7 @@ export function getAudioCtx() {
   if (typeof window === "undefined") return null;
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) return null;
+  if (ctx && ctx.state === "closed") ctx = null; // vom System beendet -> neu
   if (!ctx) ctx = new Ctx();
   return ctx;
 }
@@ -22,7 +23,7 @@ export function getAudioCtx() {
 // Im Klick-Handler aufrufen: Browser erlauben Ton erst nach einer Berührung
 export function unlockAudio() {
   const c = getAudioCtx();
-  if (c && c.state === "suspended") c.resume().catch(() => {});
+  if (c && c.state !== "running") c.resume().catch(() => {}); // auch „interrupted“ (iPhone)
 }
 
 const base = () => "/coach";

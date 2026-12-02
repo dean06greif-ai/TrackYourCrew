@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, Play, Stop } from "@phosphor-icons/react";
 import {
   playWeekDoneSound, playWeekFailedSound, startChallengeLoop, playChallengePop,
-  playChallengeAccept, playChallengeDecline, preloadChallengeSounds, CHALLENGE_VARIANTS,
+  playChallengeAccept, playChallengeDecline, preloadChallengeSounds, CHALLENGE_VARIANTS, whenAudioReady,
 } from "../utils/soundEffects";
 
 // Kurzer Ton wie in Stoppuhr und Intervall-Timer (dort lokal erzeugt)
@@ -14,7 +14,7 @@ function beep(freq, dur = 0.15, vol = 0.25) {
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     beepCtx = beepCtx || new Ctx();
-    if (beepCtx.state === "suspended") beepCtx.resume();
+    if (beepCtx.state !== "running") beepCtx.resume();
     const o = beepCtx.createOscillator();
     const g = beepCtx.createGain();
     o.frequency.value = freq;
@@ -85,12 +85,16 @@ export default function SoundTest() {
       loopRef.current = null;
       setLooping(null);
       if (was === item.id) return;
-      loopRef.current = (item.start || startChallengeLoop)();
-      if (item.urgent) loopRef.current.setUrgent(true);
       setLooping(item.id);
+      // erst spielen, wenn der Ton bereit ist (sonst bleibt der erste Tipp am iPhone stumm)
+      whenAudioReady(() => {
+        loopRef.current?.stop();
+        loopRef.current = (item.start || startChallengeLoop)();
+        if (item.urgent) loopRef.current.setUrgent(true);
+      });
       return;
     }
-    try { item.play(); } catch { /* egal */ }
+    whenAudioReady(() => { try { item.play(); } catch { /* egal */ } });
     setPlaying(item.id);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setPlaying(null), 1200);

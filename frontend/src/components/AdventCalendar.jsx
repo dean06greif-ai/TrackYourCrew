@@ -74,11 +74,11 @@ const Inside = ({ icon, text, color, textColor }) => (
 );
 
 // Nikolausmütze (Dean 2026-12-03, Variante A): über die rechte obere Ecke gestülpt, Spitze hängt seitlich mit Bommel
-// herunter, weicher Schatten aufs Türchen. Sitzt am Rahmen (nicht an der Tür), bleibt beim Aufschwingen also stehen.
+// herunter, weicher Schatten aufs Türchen. Hängt an der Tür und schwingt beim Öffnen mit (Dean 2026-12-03).
 // Nur am 6.12. auf Türchen 6.
 const NikoHat = () => (
   <svg viewBox="0 0 80 84" className="absolute pointer-events-none z-10" aria-hidden="true"
-    style={{ width: "58%", right: "-19%", top: 0, transform: "translateY(-46%)", overflow: "visible" }} data-testid="advent-niko-hat">
+    style={{ width: "58%", right: "-19%", top: 0, transform: "translateY(-46%)", overflow: "visible", backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }} data-testid="advent-niko-hat">
     <defs>
       <linearGradient id="nh-red" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ff5d67" /><stop offset=".5" stopColor="#d42a35" /><stop offset="1" stopColor="#8a1219" /></linearGradient>
       <radialGradient id="nh-fur" cx=".4" cy=".3" r=".9"><stop offset="0" stopColor="#ffffff" /><stop offset=".65" stopColor="#f1ebe2" /><stop offset="1" stopColor="#cdc3b5" /></radialGradient>
@@ -104,13 +104,12 @@ const Door = memo(function Door({ n, state, isToday, opened, onOpen, live, hat }
   if (state?.done) {
     const part = state.parts[0];
     return (
-      <button type="button" onClick={() => onOpen(n)} style={{ ...grid, zIndex: hat ? 3 : undefined }} data-testid={`advent-door-${n}`}
+      <button type="button" onClick={() => onOpen(n)} style={grid} data-testid={`advent-door-${n}`}
         className="relative border-2 border-[#d6ae56]/45 bg-[radial-gradient(circle_at_50%_42%,#3d2614,#1b100a_70%)] shadow-[inset_0_6px_14px_rgba(0,0,0,.75)]">
         <Inside icon={ADVENT_ICONS[part.id] || "pushup"} color="#d6cab4" textColor="#CCFF00"
           text={part.unit === "x" ? "" : part.unit ? formatAdvent(part.amount, part.unit) : `×${formatAdvent(part.amount, "")}`} />
         <span className="absolute left-1.5 top-0.5 font-anton text-[11px] text-[#fff3dc]/45">{n}</span>
         <Check size={14} weight="bold" className="absolute right-1 top-1 text-[#CCFF00]" />
-        {hat && <NikoHat />}
       </button>
     );
   }
@@ -122,7 +121,6 @@ const Door = memo(function Door({ n, state, isToday, opened, onOpen, live, hat }
   return (
     <motion.button type="button" onClick={() => onOpen(n)} style={{ ...grid, perspective: 600, zIndex: opened ? 5 : hat ? 3 : 1 }} data-testid={`advent-door-${n}`}
       className="relative">
-      {hat && <NikoHat />}
       {isToday && (<>
         <span className="absolute inset-0 pointer-events-none" style={{ borderRadius: radius, boxShadow: "0 0 0 2px #CCFF00, 0 0 8px rgba(204,255,0,.4)" }} />
         <motion.span className="absolute inset-0 pointer-events-none" style={{ borderRadius: radius, boxShadow: "0 0 22px rgba(204,255,0,.9)" }}
@@ -148,6 +146,7 @@ const Door = memo(function Door({ n, state, isToday, opened, onOpen, live, hat }
           <span className={`relative font-anton leading-none ${big ? "text-5xl" : "text-2xl"} ${cream ? "text-[#9b1c24]" : "text-[#fff3dc]"} drop-shadow-[0_2px_0_rgba(0,0,0,.25)]`}>{n}</span>)}
         </span>
         <span className="absolute inset-0 border-2 border-black/20" style={{ background: BACK[col], borderRadius: radius, transform: "rotateY(180deg)", backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }} />
+        {hat && <NikoHat />}
       </motion.span>
     </motion.button>
   );

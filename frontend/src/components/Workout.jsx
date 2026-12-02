@@ -56,7 +56,7 @@ function beep(freq, dur = 0.15, vol = 0.25) {
   try {
     const ctx = getAudioCtx();
     if (!ctx) return;
-    if (ctx.state === "suspended") ctx.resume();
+    if (ctx.state !== "running") ctx.resume(); // auch „interrupted“ (iPhone)
     const o = ctx.createOscillator();
     const g = ctx.createGain();
     o.frequency.value = freq;
