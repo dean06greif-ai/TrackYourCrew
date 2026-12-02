@@ -740,3 +740,139 @@ export function playChallengeAccept() {
 export function playChallengeDecline() {
   synthFuseOut();
 }
+
+
+// ── Neue Herausforderungs-Sounds zum Vergleichen (Dean 2026-12-03: die Zündschnur ist zu laut, nervig, billig) ──
+// Drei Varianten, alle leise gemischt, ohne Rauschen/Knistern. Jede: notify(), loop() -> { stop(), setUrgent() },
+// accept(), decline(). Ausgewählt wird später eine davon; vorerst nur auf der Sound-Testseite.
+const NOTE2 = { D4: 293.66, Fs4: 369.99, A4: 440, B4: 493.88, D5: 587.33, E5: 659.25, Fs5: 739.99, A5: 880, B5: 987.77, D6: 1174.66 };
+
+function master(ctx, vol) {
+  const out = ctx.createGain();
+  out.gain.value = vol;
+  // sanfter Tiefpass: nimmt die Schärfe, klingt wärmer (gegen „billig“)
+  const lp = ctx.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.frequency.value = 5200;
+  out.connect(lp).connect(ctx.destination);
+  return out;
+}
+// weich angeschlagener Ton (wie ein Glockenspiel/Celesta): Grundton + leise Obertöne, kurzer Anschlag, langes Ausklingen
+function pluck(ctx, out, f, t0, dur, vol) {
+  voice(ctx, out, { type: "sine", f0: f, t0, dur, vol, attack: 0.006 });
+  voice(ctx, out, { type: "sine", f0: f * 2.0, t0, dur: dur * 0.5, vol: vol * 0.22, attack: 0.004 });
+  voice(ctx, out, { type: "sine", f0: f * 3.01, t0, dur: dur * 0.25, vol: vol * 0.08, attack: 0.003 });
+}
+// leiser, tiefer Herzschlag (lub-dub)
+function heart(ctx, out, t, vol) {
+  voice(ctx, out, { f0: 62, f1: 46, t0: t, dur: 0.32, vol, attack: 0.008 });
+  voice(ctx, out, { f0: 56, f1: 42, t0: t + 0.2, dur: 0.28, vol: vol * 0.7, attack: 0.008 });
+}
+// weiches Holz-Tick (kein Rauschen): kurzer, gedämpfter Sinus mit schnellem Abfall
+function tick(ctx, out, t, f, vol) {
+  voice(ctx, out, { type: "sine", f0: f, f1: f * 0.7, t0: t, dur: 0.07, vol, attack: 0.001 });
+  voice(ctx, out, { type: "triangle", f0: f * 2.4, t0: t, dur: 0.03, vol: vol * 0.25, attack: 0.001 });
+}
+
+function scheduler(ctx, step) {
+  // plant immer 0,4 s voraus; step(t, urgent) gibt den Abstand bis zum nächsten Schlag zurück
+  let urgent = false;
+  let next = ctx.currentTime + 0.12;
+  let i = 0;
+  const plan = () => { while (next < ctx.currentTime + 0.4) { next += step(next, urgent, i++); } };
+  plan();
+  const id = window.setInterval(plan, 120);
+  return { setUrgent(v) { urgent = !!v; }, stop() { window.clearInterval(id); } };
+}
+function withFade(ctx, out, s) {
+  return {
+    setUrgent: s.setUrgent,
+    stop() {
+      s.stop();
+      out.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.08);
+      window.setTimeout(() => { try { out.disconnect(); } catch { /* egal */ } }, 600);
+    },
+  };
+}
+
+export const CHALLENGE_VARIANTS = {
+  puls: {
+    name: "Puls",
+    hint: "leiser Herzschlag, warme Töne",
+    notify() {
+      if (!soundEffects.ensureRunning()) return;
+      const ctx = soundEffects.audioContext; const out = master(ctx, 0.18); const t = ctx.currentTime;
+      pluck(ctx, out, NOTE2.A4, t, 0.9, 0.5); pluck(ctx, out, NOTE2.D5, t + 0.14, 1.1, 0.5);
+    },
+    loop() {
+      if (!soundEffects.ensureRunning()) return { stop() {}, setUrgent() {} };
+      const ctx = soundEffects.audioContext; const out = master(ctx, 0.2);
+      return withFade(ctx, out, scheduler(ctx, (t, urgent) => { heart(ctx, out, t, urgent ? 0.9 : 0.7); return urgent ? 0.72 : 1.15; }));
+    },
+    accept() {
+      if (!soundEffects.ensureRunning()) return;
+      const ctx = soundEffects.audioContext; const out = master(ctx, 0.17); const t = ctx.currentTime;
+      [NOTE2.D4, NOTE2.Fs4, NOTE2.A4, NOTE2.D5].forEach((f, k) => pluck(ctx, out, f, t + k * 0.045, 1.6, 0.42));
+    },
+    decline() {
+      if (!soundEffects.ensureRunning()) return;
+      const ctx = soundEffects.audioContext; const out = master(ctx, 0.15); const t = ctx.currentTime;
+      pluck(ctx, out, NOTE2.A4, t, 0.7, 0.45); pluck(ctx, out, NOTE2.Fs4, t + 0.16, 0.9, 0.4);
+    },
+  },
+  uhr: {
+    name: "Uhr",
+    hint: "sanftes Ticken (tick-tack), schneller am Ende",
+    notify() {
+      if (!soundEffects.ensureRunning()) return;
+      const ctx = soundEffects.audioContext; const out = master(ctx, 0.16); const t = ctx.currentTime;
+      pluck(ctx, out, NOTE2.D5, t, 0.8, 0.5); pluck(ctx, out, NOTE2.A5, t + 0.12, 1.0, 0.4);
+    },
+    loop() {
+      if (!soundEffects.ensureRunning()) return { stop() {}, setUrgent() {} };
+      const ctx = soundEffects.audioContext; const out = master(ctx, 0.22);
+      return withFade(ctx, out, scheduler(ctx, (t, urgent, i) => { tick(ctx, out, t, i % 2 ? 1250 : 1650, urgent ? 0.55 : 0.4); return urgent ? 0.5 : 1.0; }));
+    },
+    accept() {
+      if (!soundEffects.ensureRunning()) return;
+      const ctx = soundEffects.audioContext; const out = master(ctx, 0.16); const t = ctx.currentTime;
+      [NOTE2.D5, NOTE2.Fs5, NOTE2.A5, NOTE2.D6].forEach((f, k) => pluck(ctx, out, f, t + k * 0.07, 1.3, 0.4));
+    },
+    decline() {
+      if (!soundEffects.ensureRunning()) return;
+      const ctx = soundEffects.audioContext; const out = master(ctx, 0.15); const t = ctx.currentTime;
+      tick(ctx, out, t, 900, 0.5); pluck(ctx, out, NOTE2.D4, t + 0.1, 0.9, 0.35);
+    },
+  },
+  glas: {
+    name: "Glas",
+    hint: "vereinzelte helle Töne über einer leisen Fläche",
+    notify() {
+      if (!soundEffects.ensureRunning()) return;
+      const ctx = soundEffects.audioContext; const out = master(ctx, 0.15); const t = ctx.currentTime;
+      pluck(ctx, out, NOTE2.E5, t, 1.0, 0.45); pluck(ctx, out, NOTE2.B5, t + 0.1, 1.3, 0.35);
+    },
+    loop() {
+      if (!soundEffects.ensureRunning()) return { stop() {}, setUrgent() {} };
+      const ctx = soundEffects.audioContext; const out = master(ctx, 0.16);
+      const seq = [NOTE2.D5, NOTE2.A5, NOTE2.Fs5, NOTE2.B5, NOTE2.E5, NOTE2.A5, NOTE2.D6, NOTE2.Fs5];
+      let padUntil = 0;
+      return withFade(ctx, out, scheduler(ctx, (t, urgent, i) => {
+        if (t >= padUntil) { pad(ctx, out, NOTE2.D4 / 2, t, 6.4, 0.18); pad(ctx, out, NOTE2.A4 / 2, t, 6.4, 0.1); padUntil = t + 6; }
+        pluck(ctx, out, seq[i % seq.length], t, 1.4, urgent ? 0.4 : 0.3);
+        return urgent ? 0.42 : 0.85;
+      }));
+    },
+    accept() {
+      if (!soundEffects.ensureRunning()) return;
+      const ctx = soundEffects.audioContext; const out = master(ctx, 0.16); const t = ctx.currentTime;
+      [NOTE2.A5, NOTE2.D6].forEach((f, k) => pluck(ctx, out, f, t + k * 0.09, 1.8, 0.4));
+      pad(ctx, out, NOTE2.D4, t, 1.6, 0.25);
+    },
+    decline() {
+      if (!soundEffects.ensureRunning()) return;
+      const ctx = soundEffects.audioContext; const out = master(ctx, 0.14); const t = ctx.currentTime;
+      pluck(ctx, out, NOTE2.B4, t, 0.9, 0.4); pluck(ctx, out, NOTE2.E5 / 2, t + 0.15, 1.1, 0.35);
+    },
+  },
+};

@@ -73,7 +73,18 @@ const Inside = ({ icon, text, color, textColor }) => (
   </span>
 );
 
-const Door = memo(function Door({ n, state, isToday, opened, onOpen, live }) {
+// Nikolausmütze (Dean 2026-12-03): nur am 6.12. auf Türchen 6, klein und schräg auf der rechten oberen Ecke
+const NikoHat = () => (
+  <svg viewBox="0 0 92 80" className="absolute pointer-events-none z-10 drop-shadow-[0_2px_3px_rgba(0,0,0,.5)]" aria-hidden="true"
+    style={{ width: "52%", right: "-16%", top: "-30%", transform: "rotate(22deg)", transformOrigin: "30% 90%" }} data-testid="advent-niko-hat">
+    <path d="M10 62 C18 30 40 8 66 10 C78 11 84 22 80 36 C76 30 70 28 64 32 C58 40 60 52 62 62 Z" fill="#E0303A" />
+    <path d="M40 22 C52 14 66 12 74 18" stroke="#ff6a72" strokeWidth="4" fill="none" strokeLinecap="round" opacity=".6" />
+    <rect x="4" y="58" width="64" height="16" rx="8" fill="#f6f1ea" />
+    <circle cx="80" cy="40" r="9" fill="#f6f1ea" />
+  </svg>
+);
+
+const Door = memo(function Door({ n, state, isToday, opened, onOpen, live, hat }) {
   const [col, pat] = doorLook(n);
   const [c, r, cs, rs] = ADVENT_LAYOUT[n];
   const radius = ADVENT_ARCH.has(n) ? "50% 50% 8px 8px / 30px 30px 8px 8px" : "8px";
@@ -82,12 +93,13 @@ const Door = memo(function Door({ n, state, isToday, opened, onOpen, live }) {
   if (state?.done) {
     const part = state.parts[0];
     return (
-      <button type="button" onClick={() => onOpen(n)} style={grid} data-testid={`advent-door-${n}`}
-        className="relative border-2 border-[#d6ae56]/45 bg-[radial-gradient(circle_at_50%_42%,#3d2614,#1b100a_70%)] shadow-[inset_0_6px_14px_rgba(0,0,0,.75)] overflow-hidden">
+      <button type="button" onClick={() => onOpen(n)} style={{ ...grid, zIndex: hat ? 3 : undefined }} data-testid={`advent-door-${n}`}
+        className="relative border-2 border-[#d6ae56]/45 bg-[radial-gradient(circle_at_50%_42%,#3d2614,#1b100a_70%)] shadow-[inset_0_6px_14px_rgba(0,0,0,.75)]">
         <Inside icon={ADVENT_ICONS[part.id] || "pushup"} color="#d6cab4" textColor="#CCFF00"
           text={part.unit === "x" ? "" : part.unit ? formatAdvent(part.amount, part.unit) : `×${formatAdvent(part.amount, "")}`} />
         <span className="absolute left-1.5 top-0.5 font-anton text-[11px] text-[#fff3dc]/45">{n}</span>
         <Check size={14} weight="bold" className="absolute right-1 top-1 text-[#CCFF00]" />
+        {hat && <NikoHat />}
       </button>
     );
   }
@@ -97,8 +109,9 @@ const Door = memo(function Door({ n, state, isToday, opened, onOpen, live }) {
   // Türchen richtig öffnen (Dean 2026-12-01): Vorderseite schwingt an der linken Kante auf, Rückseite einfarbig,
   // dahinter Licht mit Icon und Stand. Bleibt offen (gemerkt), bis es abgehakt ist.
   return (
-    <motion.button type="button" onClick={() => onOpen(n)} style={{ ...grid, perspective: 600, zIndex: opened ? 5 : 1 }} data-testid={`advent-door-${n}`}
+    <motion.button type="button" onClick={() => onOpen(n)} style={{ ...grid, perspective: 600, zIndex: opened ? 5 : hat ? 3 : 1 }} data-testid={`advent-door-${n}`}
       className="relative">
+      {hat && <NikoHat />}
       {isToday && (<>
         <span className="absolute inset-0 pointer-events-none" style={{ borderRadius: radius, boxShadow: "0 0 0 2px #CCFF00, 0 0 8px rgba(204,255,0,.4)" }} />
         <motion.span className="absolute inset-0 pointer-events-none" style={{ borderRadius: radius, boxShadow: "0 0 22px rgba(204,255,0,.9)" }}
@@ -357,7 +370,7 @@ export default function AdventCalendar({ open, onClose, onProgress }) {
               <div className="px-4 pt-3 pb-3">
                 <div className="grid gap-1.5 w-full" style={{ aspectRatio: "770 / 690", gridTemplateColumns: "repeat(6, 1fr)", gridTemplateRows: "repeat(7, 1fr)" }}>
                   {Object.keys(ADVENT_LAYOUT).map(Number).map((n) => (
-                    <Door key={n} n={n} state={byDay[n]} isToday={n === data.today && !byDay[n]?.done} opened={opened.has(n)} onOpen={onOpenDoor} live={(n === 24 || n === data.today) && settled} />
+                    <Door key={n} n={n} state={byDay[n]} isToday={n === data.today && !byDay[n]?.done} opened={opened.has(n)} onOpen={onOpenDoor} live={(n === 24 || n === data.today) && settled} hat={n === 6 && data.today === 6} />
                   ))}
                 </div>
               </div>

@@ -29,7 +29,7 @@ DAYS = {
     # Dean 2026-12-02: bis Türchen 7, am 6. etwas mit Nikolaus
     4: dict(num="40", word="SIT-UPS", line="Hands by your ears, not behind your neck.", icon="situp", open="flip-down", flair="crumbs", light="gingerbread", scene="trees"),
     5: dict(num="5", word="KM RUN", line="Easy pace. Talking speed is fine.", icon="run", open="spin", flair="stars", light="gold", scene="reindeer"),
-    6: dict(num="1×", word="GYM SESSION", line="Happy St. Nicholas Day! Fill your boots.", icon="gym", open="lift", flair="candy", light="nikolaus", scene="nikolaus"),
+    6: dict(num="1", word="GYM SESSION", line="Happy St. Nicholas Day! Fill your boots.", icon="gym", open="lift", flair="candy", light="nikolaus", scene="nikolaus"),
     7: dict(num="20", word="BURPEES", line="Step back instead of jumping if you need to.", icon="fullbody", open="swing-left", flair="flakes", light="ice", scene="gifts"),
     24: dict(num="", word="FINALE", line="100 push-ups · 100 sit-ups · 10 km run", icon="fullbody", open="double", flair="confetti", light="warm"),
 }
@@ -307,7 +307,7 @@ def cal_scene(day: int, cfg: dict) -> str:
     hat_html = hat_js = ""
     if day == 6:
         hx, hy, hw, _ = door_box(6)
-        hat_html = f'<div id="cal-hat" style="left:{hx + hw - 62:.0f}px;top:{hy - 46:.0f}px">{NIKO_HAT}</div>'
+        hat_html = f'<div id="cal-hat" style="left:{hx + hw - 38:.0f}px;top:{hy - 27:.0f}px"><i class="hat-in">{NIKO_HAT}</i></div>'
         hat_js = (f'tl.fromTo("#cal-hat", {{ rotation: 0 }}, {{ rotation: -10, duration: 0.25, yoyo: true, repeat: 3, transformOrigin: "30% 90%", ease: "sine.inOut" }}, {T_OPEN - 2.6:.2f});'
                   f'tl.fromTo("#cal-hat", {{ y: 0, x: 0, opacity: 1 }}, {{ y: -260, x: 140, rotation: 40, opacity: 0, duration: 0.6, ease: "power2.in", immediateRender: false }}, {T_OPEN - 1.45:.2f});')
     fin_css = FIN_CSS if day >= FIN_FROM_DAY else ""
@@ -388,7 +388,8 @@ def cal_scene(day: int, cfg: dict) -> str:
     #cal-shine i {{ position: absolute; top: -50%; left: -70%; width: 30%; height: 200%; transform: rotate(20deg);
       background: linear-gradient(90deg, transparent, rgba(255,255,255,.10), transparent); display: block; }}
     #cal-big {{ position: absolute; opacity: 0; }}
-    #cal-hat {{ position: absolute; width: 92px; height: 80px; z-index: 6; filter: drop-shadow(0 6px 8px rgba(0,0,0,.5)); }}
+    #cal-hat {{ position: absolute; width: 58px; height: 50px; z-index: 6; filter: drop-shadow(0 4px 5px rgba(0,0,0,.45)); }}
+    #cal-hat .hat-in {{ display: block; width: 100%; height: 100%; transform: rotate(22deg); transform-origin: 30% 90%; }}
     #cal-flash {{ position: absolute; inset: 0; background: {LIGHTS[cfg.get("light", "warm")][1]}; opacity: 0; }}
   </style>
   <div id="root" data-composition-id="cal" data-width="{W}" data-height="{H}">

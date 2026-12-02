@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, Play, Stop } from "@phosphor-icons/react";
 import {
   playWeekDoneSound, playWeekFailedSound, startChallengeLoop, playChallengePop,
-  playChallengeAccept, playChallengeDecline, preloadChallengeSounds,
+  playChallengeAccept, playChallengeDecline, preloadChallengeSounds, CHALLENGE_VARIANTS,
 } from "../utils/soundEffects";
 
 // Kurzer Ton wie in Stoppuhr und Intervall-Timer (dort lokal erzeugt)
@@ -35,7 +35,7 @@ const GROUPS = [
     ],
   },
   {
-    title: "Herausforderung",
+    title: "Herausforderung (bisher: Zündschnur)",
     items: [
       { id: "pop", name: "Einladung erscheint", hint: "einmal", play: playChallengePop },
       { id: "loop", name: "Warten auf Antwort (Zündschnur)", hint: "läuft, bis du Stopp drückst", loop: true },
@@ -44,6 +44,17 @@ const GROUPS = [
       { id: "decline", name: "Abgelehnt / abgelaufen (Zündschnur erlischt)", play: playChallengeDecline },
     ],
   },
+  // Neue Varianten zum Vergleichen (Dean 2026-12-03)
+  ...Object.entries(CHALLENGE_VARIANTS).map(([key, v]) => ({
+    title: `Herausforderung neu: ${v.name} (${v.hint})`,
+    items: [
+      { id: `${key}-notify`, name: "Einladung erscheint", play: v.notify },
+      { id: `${key}-loop`, name: "Warten auf Antwort", hint: "läuft, bis du Stopp drückst", loop: true, start: v.loop },
+      { id: `${key}-urgent`, name: "Letzte 10 Sekunden", hint: "Stopp zum Beenden", loop: true, urgent: true, start: v.loop },
+      { id: `${key}-accept`, name: "Angenommen", play: v.accept },
+      { id: `${key}-decline`, name: "Abgelehnt / abgelaufen", play: v.decline },
+    ],
+  })),
   {
     title: "Stoppuhr & Intervall-Timer",
     items: [
@@ -74,7 +85,7 @@ export default function SoundTest() {
       loopRef.current = null;
       setLooping(null);
       if (was === item.id) return;
-      loopRef.current = startChallengeLoop();
+      loopRef.current = (item.start || startChallengeLoop)();
       if (item.urgent) loopRef.current.setUrgent(true);
       setLooping(item.id);
       return;
