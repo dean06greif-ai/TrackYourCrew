@@ -7,6 +7,7 @@ import { X, Check } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { api } from "../lib/api";
 import { useI18n } from "../i18n";
+import { useAuth } from "../contexts/AuthContext";
 import ExerciseIcon from "./ExerciseIcon";
 import { ADVENT_LAYOUT, ADVENT_ARCH, ADVENT_ICONS, doorLook, formatAdvent, adventCache } from "../lib/advent";
 
@@ -64,12 +65,13 @@ function FinaleFace({ radius, live }) {
 
 // Icon + Anzahl im offenen Türchen wie im Video (Dean 2026-12-02): mittig, Größe wächst mit dem Türchen
 // (Container-Einheiten), Icon in voller Farbe (halbtransparent sähe man die Überlappungen der Striche).
-const Inside = ({ icon, text, color, textColor }) => (
-  <span className="absolute inset-0 flex flex-col items-center justify-center gap-[2cqmin]" style={{ containerType: "size" }}>
+// done: erledigtes Türchen wie im Video (Zahl mit Neon-Schimmer, Inhalt etwas tiefer, oben Platz für Nummer + Haken)
+const Inside = ({ icon, text, color, textColor, done = false }) => (
+  <span className="absolute inset-0 flex flex-col items-center justify-center gap-[2cqmin]" style={{ containerType: "size", paddingTop: done ? "9cqh" : 0 }}>
     <span className="block [&_svg]:w-full [&_svg]:h-full [&>span]:block [&>span]:w-full [&>span]:h-full" style={{ width: "52cqmin", height: "52cqmin", color }}>
       <ExerciseIcon icon={icon} size={40} />
     </span>
-    {text && <span className="font-anton leading-none tabular-nums whitespace-nowrap" style={{ fontSize: `clamp(8px, min(27cqmin, ${Math.round(160 / Math.max(3, text.length))}cqw), 26px)`, color: textColor || color }}>{text}</span>}
+    {text && <span className="font-anton leading-none tabular-nums whitespace-nowrap" style={{ fontSize: `clamp(8px, min(27cqmin, ${Math.round(160 / Math.max(3, text.length))}cqw), 26px)`, color: textColor || color, textShadow: done ? "0 0 8px rgba(204,255,0,.45)" : undefined }}>{text}</span>}
   </span>
 );
 
@@ -95,6 +97,23 @@ const NikoHat = () => (
   </svg>
 );
 
+// Dezenter Schneefall im Fenster wie im Video (Dean 2026-12-03). Reine CSS-Animation (transform, läuft auf der
+// Grafikkarte), feste Werte je Flocke (kein Zufall bei jedem Neuzeichnen), Klicks gehen durch.
+const FLAKES = Array.from({ length: 22 }, (_, i) => {
+  const r = (k) => ((Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1 + 1) % 1;
+  return { left: r(1) * 100, size: 1.6 + r(2) * 2.2, dur: 9 + r(3) * 9, delay: -r(4) * 18, drift: (r(5) - 0.5) * 40, op: 0.25 + r(6) * 0.4 };
+});
+const Snowfall = () => (
+  <div className="absolute inset-0 pointer-events-none overflow-hidden z-[1]" aria-hidden="true" data-testid="advent-snow">
+    <style>{`@keyframes tyc-snow { from { transform: translate3d(0, -12px, 0); } to { transform: translate3d(var(--dx), 760px, 0); } }`}</style>
+    {FLAKES.map((f, i) => (
+      <span key={i} className="absolute top-0 rounded-full bg-white"
+        style={{ left: `${f.left}%`, width: f.size, height: f.size, opacity: f.op, "--dx": `${f.drift}px`,
+          animation: `tyc-snow ${f.dur}s linear ${f.delay}s infinite`, willChange: "transform" }} />
+    ))}
+  </div>
+);
+
 const Door = memo(function Door({ n, state, isToday, opened, onOpen, live, hat }) {
   const [col, pat] = doorLook(n);
   const [c, r, cs, rs] = ADVENT_LAYOUT[n];
@@ -104,12 +123,13 @@ const Door = memo(function Door({ n, state, isToday, opened, onOpen, live, hat }
   if (state?.done) {
     const part = state.parts[0];
     return (
-      <button type="button" onClick={() => onOpen(n)} style={grid} data-testid={`advent-door-${n}`}
+      <button type="button" onClick={() => onOpen(n)} style={{ ...grid, containerType: "size" }} data-testid={`advent-door-${n}`}
         className="relative border-2 border-[#d6ae56]/45 bg-[radial-gradient(circle_at_50%_42%,#3d2614,#1b100a_70%)] shadow-[inset_0_6px_14px_rgba(0,0,0,.75)]">
-        <Inside icon={ADVENT_ICONS[part.id] || "pushup"} color="#d6cab4" textColor="#CCFF00"
+        <Inside done icon={ADVENT_ICONS[part.id] || "pushup"} color="#e3d8c2" textColor="#CCFF00"
           text={part.unit === "x" ? "" : part.unit ? formatAdvent(part.amount, part.unit) : `×${formatAdvent(part.amount, "")}`} />
-        <span className="absolute left-1.5 top-0.5 font-anton text-[11px] text-[#fff3dc]/45">{n}</span>
-        <Check size={14} weight="bold" className="absolute right-1 top-1 text-[#CCFF00]" />
+        {/* Nummer und Haken klein in den Ecken, mit dem Türchen skaliert (wie im Video) */}
+        <span className="absolute font-anton leading-none text-[#fff3dc]/40" style={{ left: "7cqw", top: "6cqh", fontSize: "clamp(8px, 17cqmin, 16px)" }}>{n}</span>
+        <Check weight="bold" className="absolute text-[#CCFF00] drop-shadow-[0_0_4px_rgba(204,255,0,.7)]" style={{ right: "6cqw", top: "6cqh", width: "clamp(9px, 19cqmin, 18px)", height: "clamp(9px, 19cqmin, 18px)" }} />
       </button>
     );
   }
@@ -140,6 +160,12 @@ const Door = memo(function Door({ n, state, isToday, opened, onOpen, live, hat }
         <span className={`absolute inset-0 flex items-center justify-center border-2 border-[#d6ae56]/75 overflow-hidden`}
           style={{ background: FACE[col], borderRadius: radius, backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}>
           {PATTERN[pat] && <span className="absolute inset-0" style={{ background: PATTERN[pat](col) }} />}
+          {pat === "snow" && (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"
+              className={`absolute ${cream ? "text-[#a8262f]/55" : "text-white/55"}`} style={{ right: "7%", top: "8%", width: "17%", aspectRatio: "1" }}>
+              <path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 4l3 2 3-2M9 20l3-2 3 2" />
+            </svg>
+          )}
           {pat === "ribbon" && (<><span className="absolute top-0 bottom-0 left-[20%] w-2 -ml-1 bg-gradient-to-r from-[#b8893a] via-[#f1cf7a] to-[#b8893a]" />
             <span className="absolute left-0 right-0 top-[24%] h-2 -mt-1 bg-gradient-to-b from-[#b8893a] via-[#f1cf7a] to-[#b8893a]" /></>)}
           {n === 24 ? <FinaleFace radius={radius} live={live} /> : (
@@ -280,6 +306,22 @@ export default function AdventCalendar({ open, onClose, onProgress }) {
   const [opened, setOpened] = useState(() => {
     try { return new Set(JSON.parse(localStorage.getItem(OPEN_KEY) || "[]")); } catch { return new Set(); }
   });
+  // Admin (Dean 2026-12-03): eigenen Kalender zurücksetzen (Server-Stand + geöffnete Türchen auf diesem Gerät).
+  // Text nur Deutsch, wie die anderen Admin-Werkzeuge.
+  const { user } = useAuth();
+  const resetMine = async () => {
+    if (!window.confirm("Deinen Kalender-Stand zurücksetzen? Abgehakte Türchen und Einträge nur im Türchen werden gelöscht. Normale Übungseinträge bleiben.")) return;
+    try {
+      await api.post("/advent/reset");
+      try { localStorage.removeItem(OPEN_KEY); localStorage.removeItem(SEL_KEY); } catch { /* egal */ }
+      setOpened(new Set());
+      setSelRaw(null);
+      await load();
+      toast.success("Kalender zurückgesetzt", { duration: 2000 });
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Fehler", { duration: 2500 });
+    }
+  };
   const load = useCallback(async () => {
     try {
       const { data: d } = await api.get("/advent");
@@ -371,9 +413,13 @@ export default function AdventCalendar({ open, onClose, onProgress }) {
               <div>
                 <p className="text-[10px] uppercase tracking-[0.35em] text-[#CCFF00]">★ {t("advent.title")} ★</p>
                 <p className="font-anton text-3xl tracking-tight mt-1">{data?.active ? t("advent.progress", { n: done }) : t("advent.title")}</p>
+                {user?.is_admin && data?.active && (
+                  <button type="button" onClick={resetMine} className="mt-1 text-[10px] uppercase tracking-widest text-ink-3 underline underline-offset-2 hover:text-[#FF8800]" data-testid="advent-reset">Zurücksetzen (Admin)</button>
+                )}
               </div>
               <button type="button" onClick={onClose} aria-label={t("common.close")} className="text-ink-3 hover:text-white p-1" data-testid="advent-close"><X size={20} /></button>
             </div>
+            {settled && <Snowfall />}
             {data && !data.active && <p className="px-5 mt-6 text-sm text-ink-2">{t("advent.inactive")}</p>}
             {data?.active && (
               // Kalender in fester Größe, darunter ein fester Bereich für die Eingabe (Dean 2026-12-01: nichts verschieben/quetschen)

@@ -94,3 +94,18 @@ def test_wert_setzen_nur_im_tuerchen(client, make_user, monkeypatch):
     client.post("/api/advent/7/add", json={"part": 0, "amount": 30}, headers=u["headers"])
     r = client.post("/api/advent/7/set", json={"part": 0, "value": 12}, headers=u["headers"])
     assert r.json()["parts"][0]["value"] == 12
+
+
+def test_reset_nur_admin(client, make_user, db, monkeypatch):
+    from conftest import patch_everywhere, run
+    boss = make_user("Reset Boss", handle="RSTB1")
+    gast = make_user("Reset Gast", handle="RSTG1")
+    patch_everywhere(monkeypatch, "ADMIN_EMAILS", {boss["email"]})
+    patch_everywhere(monkeypatch, "_advent_today", lambda tz=None: __import__("datetime").date(2026, 12, 3))
+    run(db.advent.insert_one({"user_id": boss["user_id"], "year": 2026, "done": [1, 2]}))
+    run(db.advent.insert_one({"user_id": gast["user_id"], "year": 2026, "done": [1]}))
+    assert client.post("/api/advent/reset", headers=gast["headers"]).status_code == 403
+    r = client.post("/api/advent/reset", headers=boss["headers"])
+    assert r.status_code == 200 and r.json()["deleted"] == 1
+    assert run(db.advent.count_documents({"user_id": boss["user_id"]})) == 0
+    assert run(db.advent.count_documents({"user_id": gast["user_id"]})) == 1

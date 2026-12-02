@@ -303,3 +303,15 @@ async def advent_done(day: int, user: User = Depends(get_current_user)):
          "$setOnInsert": {"user_id": user.user_id, "year": today.year}}, upsert=True)
     doc = await _advent_doc(user.user_id, today.year)
     return await _door_state(user.user_id, g, doc, day, door, today.year)
+
+
+@api_router.post("/advent/reset")
+async def advent_reset(user: User = Depends(get_current_user)):
+    """Nur für den Admin (Dean 2026-12-03): eigenen Kalenderstand dieses Jahres löschen (abgehakte Türchen und
+    Einträge nur im Türchen). Normale Übungseinträge bleiben, sie zählen weiter für passende Türchen."""
+    from admin import is_admin
+    if not is_admin(user):
+        raise HTTPException(status_code=403, detail="Nur für den Betreiber")
+    today = _advent_today((await db.users.find_one({"user_id": user.user_id}, {"tz": 1}) or {}).get("tz"))
+    r = await db.advent.delete_many({"user_id": user.user_id, "year": today.year})
+    return {"ok": True, "deleted": r.deleted_count}
