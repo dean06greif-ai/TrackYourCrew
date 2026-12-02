@@ -7,11 +7,11 @@ from pydantic import BaseModel, field_validator
 from typing import Optional, List
 import uuid
 import secrets
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, time as dtime, timezone, timedelta
 import i18n_messages
 from core import FriendAddRequest, FriendJoinRequest, FriendOrderUpdate, FriendRequestAnswer, FriendRequestsSetting, User, _challenge_query_for, _clean_variant_text, _normalize_exercise_colors, _notify, _picture_ref, _rename_defaults, api_router, db, get_current_user, manager
 from push import _send_push
-from goals import _compute_user_state, _current_week_of, _exercise_status, _get_pct_for_week, _load_goals, _new_exercise_key, _round_goal, _starts_on, _week_monday, get_my_goals
+from goals import _tz, _compute_user_state, _current_week_of, _exercise_status, _get_pct_for_week, _load_goals, _new_exercise_key, _round_goal, _starts_on, _week_monday, get_my_goals
 
 # -------------------- Emojis schicken (Plan 12c, Dean 2026-11-25) --------------------
 # db.emojis: {id, from_user_id, to_user_id, emoji, at, seen}. Auf der Karte eines Crew-Mitglieds
@@ -112,9 +112,9 @@ def _invite_left(c: dict, p: Optional[dict] = None) -> float:
     if not created:
         return float(CHALLENGE_ACCEPT_SECONDS)
     end = created + timedelta(hours=CHALLENGE_PENDING_HOURS)
-    monday = _parse_time(c.get("monday"))
-    if monday:
-        end = min(end, monday + timedelta(days=7))
+    week_end = _week_end(c)
+    if week_end:
+        end = min(end, week_end)
     seen = _parse_time((p or {}).get("seen_at"))
     if seen:
         end = min(end, seen + timedelta(seconds=CHALLENGE_ACCEPT_SECONDS))
@@ -133,10 +133,19 @@ async def _expire_invites(c: dict) -> dict:
     return c
 
 
-def _this_monday():
-    now = datetime.now(timezone.utc)
-    wd = now.weekday()
-    return (now - timedelta(days=wd)).date()
+def _this_monday(tz: Optional[str] = None):
+    """Montag der laufenden Woche in Ortszeit (Woche endet So 24:00 dort, Dean 2026-12-02)."""
+    today = datetime.now(_tz(tz)).date()
+    return today - timedelta(days=today.weekday())
+
+
+def _week_end(c: dict) -> Optional[datetime]:
+    """Ende der Challenge-Woche: Montag 0:00 in der Zeitzone des Erstellers (alte ohne tz: UTC)."""
+    try:
+        monday = datetime.fromisoformat(c["monday"]).date()
+    except (KeyError, TypeError, ValueError):
+        return None
+    return datetime.combine(monday + timedelta(days=7), dtime(0), tzinfo=_tz(c.get("tz")))
 
 
 def _program_week_for_monday(g: dict, monday) -> int:
@@ -195,7 +204,7 @@ def _challenge_status(c: dict, parts: list, over: bool) -> str:
 
 async def _challenge_out(c: dict, viewer_id: str) -> dict:
     monday = datetime.fromisoformat(c["monday"]).date()
-    over = monday + timedelta(days=7) <= _this_monday()
+    over = monday + timedelta(days=7) <= _this_monday(c.get("tz"))
     parts = _participants(c)
     status = _challenge_status(c, parts, over)
     ids = [p["user_id"] for p in parts]
@@ -330,10 +339,11 @@ async def create_challenge(payload: ChallengeCreate, user: User = Depends(get_cu
         raise HTTPException(status_code=404, detail="Übung nicht gefunden")
     if payload.kind == "team" and not payload.target:
         raise HTTPException(status_code=400, detail="Bitte ein gemeinsames Ziel angeben")
-    monday = _this_monday().isoformat()
+    tz = g.get("tz")
+    monday = _this_monday(tz).isoformat()
     if await db.challenges.count_documents({"monday": monday, "from_user_id": user.user_id}) >= CHALLENGE_MAX_OPEN:
         raise HTTPException(status_code=400, detail="Diese Woche läuft schon eine Herausforderung mit dieser Person")
-    c = {"id": uuid.uuid4().hex[:12], "kind": payload.kind, "monday": monday, "from_user_id": user.user_id,
+    c = {"id": uuid.uuid4().hex[:12], "kind": payload.kind, "monday": monday, "tz": tz, "from_user_id": user.user_id,
          "participants": [{"user_id": user.user_id, "key": payload.from_key, "status": "accepted"}]
          + [{"user_id": t, "key": None, "status": "invited"} for t in targets],
          "target": _round_goal(payload.target, ex.get("unit", "")) if payload.kind == "team" else None,
@@ -383,7 +393,7 @@ async def accept_challenge(cid: str, payload: ChallengeAccept, user: User = Depe
     me = next(p for p in _participants(c) if p["user_id"] == user.user_id)
     if me["status"] == "missed":
         raise HTTPException(status_code=400, detail="Zu spät – die Zeit zum Annehmen ist abgelaufen")
-    if me["status"] != "invited" or c["monday"] != _this_monday().isoformat():
+    if me["status"] != "invited" or c["monday"] != _this_monday(c.get("tz")).isoformat():
         raise HTTPException(status_code=400, detail="Diese Herausforderung kann nicht mehr angenommen werden")
     g = await _load_goals(user.user_id)
     ex = next((e for e in g.get("exercises", []) if e["key"] == payload.to_key), None)

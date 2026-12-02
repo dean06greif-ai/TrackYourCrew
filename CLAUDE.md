@@ -49,7 +49,7 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
   Umschalter Übungen/Aktivitäten + Glühbirne -> Ideen-Fenster (ACTIVITY_IDEAS / EXERCISE_IDEAS); Karte `card/ActivityRow.jsx` (7 Kästchen Mo–So, gefüllt = echter Tag aus `days`, Dean 2026-11-29); Eintragen `ActivityLog.jsx`
   (Tage abhaken); Sprache „heute war ich im Gym“. Ranking/Meilensteine/Prozent/Challenges/Radar/Insights nur Übungen.
 - **Zeitzone (2026-11-27):** Frontend schickt `X-Timezone`, `get_current_user` merkt sie in `users.tz` + `user_goals.tz`;
-  `_calc_week_number(sd, tz)` rechnet „heute“ in Ortszeit (Woche endet So 24:00 dort), Start-Montag bleibt UTC.
+  `_calc_week_number(sd, tz)` rechnet „heute“ in Ortszeit (Woche endet So 24:00 dort), Start-Montag bleibt UTC. Herausforderungen ebenso: `monday` + `tz` des Erstellers (`_this_monday(tz)`, `_week_end`, seit 2026-12-02).
 - **Nutzungsstatistik + Wochenbericht (2026-11-27):** `lib/usage.js` (`track("…")`, Seitenzeit), `POST /api/usage`
   (nur Namen aus `usage.EVENTS`/`PAGES`, `db.usage` je Woche+Nutzer, 12 Monate), `backend/usage.py` schickt Montag 0:00 Berlin
   den Bericht der Vorwoche per Telegram (Schleife bei gesetztem TELEGRAM_*, sonst `POST /api/cron/weekly-report`).
