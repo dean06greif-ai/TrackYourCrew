@@ -223,15 +223,19 @@ const PushDaySvg = ({ size = 24 }) => (
   </Stroke>
 );
 
-// Pull Day: seitlich, zurückgelehnt, zieht ein Seil zu sich (Rudern/Latzug-Gefühl).
+// Pull Day (Dean 2026-12-03): Latzug seitlich, leicht zurückgelehnt, zieht eine breite Stange (schräg = breit) zur Brust;
+// Seil von der Rolle oben, Knie unter dem Polster.
 const PullDaySvg = ({ size = 24 }) => (
   <Stroke size={size}>
-    <Head x={8.5} y={6.5} />
-    <line x1="9.5" y1="10" x2="12.5" y2="19" />
-    <polyline points="10.5,12.5 15.5,15 13.5,13" />
-    <line x1="15.5" y1="15" x2="29" y2="13" strokeDasharray="2.2 2.2" strokeWidth="2" />
-    <polyline points="12.5,19 18,23 17,29" />
-    <polyline points="12.5,19 10,24 6,28.5" />
+    <circle cx="21.5" cy="2.2" r="1.5" fill="currentColor" stroke="none" />
+    <line x1="21.5" y1="3.4" x2="21.5" y2="10.2" strokeWidth="1.6" strokeDasharray="2 1.8" />
+    <line x1="17.6" y1="12.6" x2="25.6" y2="9.6" />
+    <Head x={9.6} y={7.4} />
+    <line x1="10.6" y1="10.8" x2="13.6" y2="20.2" />
+    <polyline points="11.4,12.6 14.3,17.6 18.8,12.3" />
+    <polyline points="13.6,20.2 21.8,19.8 21.8,27.8" />
+    <line x1="19.4" y1="17.3" x2="25" y2="17.3" strokeWidth="2" />
+    <line x1="8.5" y1="22.8" x2="16" y2="22.8" strokeWidth="2" />
   </Stroke>
 );
 
