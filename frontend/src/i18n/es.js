@@ -314,6 +314,8 @@ const t = {
   "idea.ex_burpees.text": "Cuerpo entero en un movimiento.",
   "idea.ex_dips.name": "Fondos",
   "idea.ex_dips.text": "Silla o paralelas: tus tríceps lo agradecen.",
+  "idea.ex_hspu.name": "HSPU",
+  "idea.ex_hspu.text": "Flexiones en parada de manos. Contra la pared vale.",
   "idea.ex_jumprope.name": "Saltar la comba",
   "idea.ex_jumprope.text": "Corto, intenso, ideal para el fondo.",
   "idea.ex_lunges.name": "Zancadas",

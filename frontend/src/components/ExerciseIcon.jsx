@@ -61,16 +61,17 @@ const SquatSvg = ({ size = 24 }) => (
   </Stroke>
 );
 
-// Dips: Figur gestützt zwischen zwei Holmen (von vorn).
+// Dips (Dean 2026-12-03): seitlich am Barren, Barren als waagrechte Stange mit zwei Füßen, Oberarm nach hinten,
+// Unterarm senkrecht auf der Stange, Beine angewinkelt nach hinten.
 const DipSvg = ({ size = 24 }) => (
   <Stroke size={size}>
-    <line x1="7" y1="16" x2="7" y2="30" />
-    <line x1="25" y1="16" x2="25" y2="30" />
-    <Head x={16} y={6.5} />
-    <polyline points="7,16 11.5,10.5 20.5,10.5 25,16" />
-    <line x1="16" y1="10.5" x2="16" y2="20" />
-    <polyline points="16,20 13.5,27" />
-    <polyline points="16,20 18.5,27" />
+    <line x1="4" y1="17" x2="28" y2="17" />
+    <line x1="6.5" y1="17" x2="6.5" y2="29.5" />
+    <line x1="25.5" y1="17" x2="25.5" y2="29.5" />
+    <Head x={18.6} y={7.4} />
+    <line x1="17.6" y1="10.8" x2="15.4" y2="20.4" />
+    <polyline points="17,12.4 11.8,13.4 14.2,17" />
+    <polyline points="15.4,20.4 17.6,25 13.2,27.4" />
   </Stroke>
 );
 

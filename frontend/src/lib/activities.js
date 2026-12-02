@@ -33,6 +33,7 @@ export const EXERCISE_IDEAS = [
   { key: "ex_burpees", icon: "burpee", unit: "", base: 50 },
   { key: "ex_situps", icon: "situp", unit: "", base: 100 },
   { key: "ex_dips", icon: "dip", unit: "", base: 50 },
+  { key: "ex_hspu", icon: "handstand", unit: "", base: 20 }, // Handstand-Liegestütze (Dean 2026-12-03)
   { key: "ex_lunges", icon: "lower", unit: "", base: 100 },
   { key: "ex_walk", icon: "walk", unit: "km", base: 20 },
   { key: "ex_bike", icon: "bike", unit: "km", base: 30 },

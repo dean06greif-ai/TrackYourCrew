@@ -314,6 +314,8 @@ const t = {
   "idea.ex_burpees.text": "Full body in one move.",
   "idea.ex_dips.name": "Dips",
   "idea.ex_dips.text": "Chair or bars – your triceps will thank you.",
+  "idea.ex_hspu.name": "HSPU",
+  "idea.ex_hspu.text": "Handstand push-ups. Against the wall is fine.",
   "idea.ex_jumprope.name": "Jump Rope",
   "idea.ex_jumprope.text": "Short, hard, great for stamina.",
   "idea.ex_lunges.name": "Lunges",

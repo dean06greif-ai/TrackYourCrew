@@ -314,6 +314,8 @@ const t = {
   "idea.ex_burpees.text": "Ganzkörper in einer Bewegung.",
   "idea.ex_dips.name": "Dips",
   "idea.ex_dips.text": "Stuhl oder Barren – Trizeps freut sich.",
+  "idea.ex_hspu.name": "HSPU",
+  "idea.ex_hspu.text": "Handstand-Liegestütze. An der Wand ist völlig okay.",
   "idea.ex_jumprope.name": "Seilspringen",
   "idea.ex_jumprope.text": "Kurz, hart, gut für die Ausdauer.",
   "idea.ex_lunges.name": "Ausfallschritte",
