@@ -30,7 +30,7 @@ export const EXERCISE_IDEAS = [
   { key: "ex_squats", icon: "squat", unit: "", base: 150 },
   { key: "ex_run", icon: "run", unit: "km", base: 10 },
   { key: "ex_plank", icon: "plank", unit: "min", base: 5 },
-  { key: "ex_burpees", icon: "jump", unit: "", base: 50 },
+  { key: "ex_burpees", icon: "burpee", unit: "", base: 50 },
   { key: "ex_situps", icon: "situp", unit: "", base: 100 },
   { key: "ex_dips", icon: "dip", unit: "", base: 50 },
   { key: "ex_lunges", icon: "lower", unit: "", base: 100 },

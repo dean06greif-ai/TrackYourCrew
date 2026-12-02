@@ -89,7 +89,7 @@ export const CATALOG = [
     words: ["bankdruck", "bankdrueck", "benchpress", "bench", "pressdebanca", "pressbanca", "pressdepecho", "developpecouche"],
     fuzzy: ["bankdrucken"],
   },
-  { kind: "burpees", icon: "jump", words: ["burpee", "burpie", "burpi"], fuzzy: ["burpees", "burpee"] },
+  { kind: "burpees", icon: "burpee", words: ["burpee", "burpie", "burpi"], fuzzy: ["burpees", "burpee"] },
   {
     kind: "situps", icon: "situp",
     words: ["situp", "crunch", "abdominal", "abdos", "bauchpresse", "bauchmuskel", "bauchtraining"],

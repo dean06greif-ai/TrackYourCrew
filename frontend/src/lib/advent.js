@@ -25,7 +25,7 @@ export function doorLook(n) {
 
 // Teil der Aufgabe -> Icon der Website
 export const ADVENT_ICONS = {
-  pushups: "pushup", pullups: "pullup", squats: "squat", situps: "situp", run: "run", gym: "gym", burpees: "fullbody",
+  pushups: "pushup", pullups: "pullup", squats: "squat", situps: "situp", run: "run", gym: "gym", burpees: "burpee",
   lunges: "lower", plank: "plank", bike: "bike", swim: "swim", jumprope: "jump", pushday: "pushday",
 };
 

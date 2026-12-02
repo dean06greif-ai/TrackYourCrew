@@ -30,14 +30,14 @@ DAYS = {
     4: dict(num="40", word="SIT-UPS", line="Hands by your ears, not behind your neck.", icon="situp", open="flip-down", flair="crumbs", light="gingerbread", scene="trees"),
     5: dict(num="5", word="KM RUN", line="Run, jog or walk. Just finish it.", icon="run", open="spin", flair="stars", light="gold", scene="reindeer"),
     6: dict(num="1", word="GYM SESSION", line="Happy St. Nicholas Day! Fill your boots.", icon="gym", open="lift", flair="candy", light="nikolaus", scene="nikolaus"),
-    7: dict(num="20", word="BURPEES", line="Step back instead of jumping if you need to.", icon="fullbody", open="swing-left", flair="flakes", light="ice", scene="gifts"),
+    7: dict(num="20", word="BURPEES", line="Step back instead of jumping if you need to.", icon="burpee", open="swing-left", flair="flakes", light="ice", scene="gifts"),
     24: dict(num="", word="FINALE", line="100 push-ups · 100 sit-ups · 10 km run", icon="fullbody", open="double", flair="confetti", light="warm"),
 }
 
 # Icon je Tag für schon geöffnete Türchen im Kalender (Plan: docs/ADVENT-CHALLENGE.md)
-PLAN_ICONS = {1: "pushup", 2: "pullup", 3: "squat", 4: "situp", 5: "run", 6: "gym", 7: "fullbody", 8: "lower", 9: "plank",
+PLAN_ICONS = {1: "pushup", 2: "pullup", 3: "squat", 4: "situp", 5: "run", 6: "gym", 7: "burpee", 8: "lower", 9: "plank",
               10: "pushup", 11: "plank", 12: "bike", 13: "swim", 14: "squat", 15: "jump", 16: "situp", 17: "pushup",
-              18: "situp", 19: "run", 20: "pushday", 21: "jump", 22: "plank", 23: "squat", 24: "fullbody"}
+              18: "situp", 19: "run", 20: "pushday", 21: "burpee", 22: "plank", 23: "squat", 24: "fullbody"}
 # Menge je Tag für geöffnete Türchen (mit × bzw. Einheit, damit es nicht wie eine Türchennummer aussieht)
 PLAN_AMOUNT = {1: "×30", 2: "×10", 3: "×50", 4: "×40", 5: "5 km", 6: "", 7: "×20", 8: "×40", 9: "2:30", 10: "×50",
                11: "1:30", 12: "20 km", 13: "500 m", 14: "×75", 15: "×300", 16: "×60", 17: "×100", 18: "×100",
@@ -129,11 +129,11 @@ def icon_svg(icon: str, ids: bool) -> str:
         svg = svg.replace('3.5,21"></polyline>', '3.5,21"></polyline></g>', 1)
         svg = svg.replace('<line x1="21.5"', '<line id="task-arm" x1="21.5"', 1)
     if ids and icon == "pullup":
-        svg = svg.replace('<polyline points="8.3,1.9', '<polyline id="pu-arms" points="8.3,1.9', 1)
-        svg = svg.replace('<circle cx="16" cy="10.2"', '<circle id="pu-head" cx="16" cy="10.2"', 1)
-        svg = svg.replace('<line x1="16" y1="15.5"', '<line id="pu-torso" x1="16" y1="15.5"', 1)
-        svg = svg.replace('<polyline points="16,22 13,29">', '<polyline id="pu-leg1" points="16,22 13,29">', 1)
-        svg = svg.replace('<polyline points="16,22 19,29">', '<polyline id="pu-leg2" points="16,22 19,29">', 1)
+        svg = svg.replace('<polyline points="8.8,2.7', '<polyline id="pu-arms" points="8.8,2.7', 1)
+        svg = svg.replace('<circle cx="16" cy="8.4"', '<circle id="pu-head" cx="16" cy="8.4"', 1)
+        svg = svg.replace('<line x1="16" y1="13.5"', '<line id="pu-torso" x1="16" y1="13.5"', 1)
+        svg = svg.replace('<polyline points="16,20.5 13,27.5">', '<polyline id="pu-leg1" points="16,20.5 13,27.5">', 1)
+        svg = svg.replace('<polyline points="16,20.5 19,27.5">', '<polyline id="pu-leg2" points="16,20.5 19,27.5">', 1)
     return svg
 
 
@@ -476,11 +476,11 @@ def task_scene(day: int, cfg: dict) -> str:
         # Klimmzug: Hände bleiben an der Stange, Ellbogen beugen sich, Körper zieht hoch
         up = "0.32, yoyo: true, repeat: 7, ease: \"sine.inOut\""
         fig = "\n    ".join([
-            f'tl.fromTo("#pu-arms", {{ attr: {{ points: "8.3,1.9 12.5,14 16,15.5 19.5,14 23.7,1.9" }} }}, {{ attr: {{ points: "8.3,1.9 10.6,9.4 16,11.5 21.4,9.4 23.7,1.9" }}, duration: {up} }}, 0.9);',
-            f'tl.fromTo("#pu-head", {{ attr: {{ cy: 10.2 }} }}, {{ attr: {{ cy: 6.4 }}, duration: {up} }}, 0.9);',
-            f'tl.fromTo("#pu-torso", {{ attr: {{ y1: 15.5, y2: 22 }} }}, {{ attr: {{ y1: 11.5, y2: 18 }}, duration: {up} }}, 0.9);',
-            f'tl.fromTo("#pu-leg1", {{ attr: {{ points: "16,22 13,29" }} }}, {{ attr: {{ points: "16,18 13,25" }}, duration: {up} }}, 0.9);',
-            f'tl.fromTo("#pu-leg2", {{ attr: {{ points: "16,22 19,29" }} }}, {{ attr: {{ points: "16,18 19,25" }}, duration: {up} }}, 0.9);'])
+            f'tl.fromTo("#pu-arms", {{ attr: {{ points: "8.8,2.7 12.4,12 16,13.5 19.6,12 23.2,2.7" }} }}, {{ attr: {{ points: "8.8,2.7 10.8,8.6 16,10.5 21.2,8.6 23.2,2.7" }}, duration: {up} }}, 0.9);',
+            f'tl.fromTo("#pu-head", {{ attr: {{ cy: 8.4 }} }}, {{ attr: {{ cy: 5.4 }}, duration: {up} }}, 0.9);',
+            f'tl.fromTo("#pu-torso", {{ attr: {{ y1: 13.5, y2: 20.5 }} }}, {{ attr: {{ y1: 10.5, y2: 17.5 }}, duration: {up} }}, 0.9);',
+            f'tl.fromTo("#pu-leg1", {{ attr: {{ points: "16,20.5 13,27.5" }} }}, {{ attr: {{ points: "16,17.5 13,24.5" }}, duration: {up} }}, 0.9);',
+            f'tl.fromTo("#pu-leg2", {{ attr: {{ points: "16,20.5 19,27.5" }} }}, {{ attr: {{ points: "16,17.5 19,24.5" }}, duration: {up} }}, 0.9);'])
     else:
         fig = """tl.fromTo("#task-fig-in", { y: 0, scaleY: 1 }, { y: 10, scaleY: 0.94, transformOrigin: "50% 100%", duration: 0.32, yoyo: true, repeat: 7, ease: "sine.inOut" }, 0.9);"""
     baubles = ""

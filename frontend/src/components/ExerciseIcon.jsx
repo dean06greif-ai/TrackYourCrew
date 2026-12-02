@@ -20,14 +20,33 @@ const PushupSvg = ({ size = 24 }) => (
 );
 
 // Klimmzug: Stange, Arme im V, Kopf zwischen den Armen. Hände greifen über die Stange (kleine Hubbel, Dean 2026-12-01).
+// 2026-12-03: Hände ragen weniger über die Stange, Körper höher (Arme wirken nicht so lang).
 const PullupSvg = ({ size = 24 }) => (
   <Stroke size={size}>
     <line x1="3" y1="4" x2="29" y2="4" />
-    <polyline points="8.3,1.9 12.5,14 16,15.5 19.5,14 23.7,1.9" />
-    <Head x={16} y={10.2} />
-    <line x1="16" y1="15.5" x2="16" y2="22" />
-    <polyline points="16,22 13,29" />
-    <polyline points="16,22 19,29" />
+    <polyline points="8.8,2.7 12.4,12 16,13.5 19.6,12 23.2,2.7" />
+    <Head x={16} y={8.4} />
+    <line x1="16" y1="13.5" x2="16" y2="20.5" />
+    <polyline points="16,20.5 13,27.5" />
+    <polyline points="16,20.5 19,27.5" />
+  </Stroke>
+);
+
+// Burpee (Dean 2026-12-03, Variante F1): Liegestütz halten (genau das Liegestütz-Icon, verkleinert) -> Pfeil -> Strecksprung.
+const BurpeeSvg = ({ size = 24 }) => (
+  <Stroke size={size}>
+    <circle cx="15.1" cy="22.3" r="2" fill="currentColor" stroke="none" />
+    <polyline points="13.15,23.7 7.65,25.6 2.4,27.55" strokeWidth="2.3" />
+    <line x1="12.3" y1="24.05" x2="12.3" y2="29.2" strokeWidth="2.3" />
+    <line x1="2.4" y1="27.55" x2="2.4" y2="29.2" strokeWidth="2.3" />
+    <path d="M12.5 19 Q14.5 11 19.6 10.6" strokeWidth="1.9" />
+    <polyline points="17.4,8.5 19.8,10.6 17.6,12.9" strokeWidth="1.9" />
+    <line x1="22.6" y1="1.8" x2="23.3" y2="8.6" strokeWidth="2.3" />
+    <line x1="27.4" y1="1.8" x2="26.7" y2="8.6" strokeWidth="2.3" />
+    <circle cx="25" cy="6.4" r="2.1" fill="currentColor" stroke="none" />
+    <line x1="25" y1="9.2" x2="25" y2="17" strokeWidth="2.3" />
+    <line x1="25" y1="17" x2="23.3" y2="23" strokeWidth="2.3" />
+    <line x1="25" y1="17" x2="26.7" y2="23" strokeWidth="2.3" />
   </Stroke>
 );
 
@@ -295,6 +314,7 @@ const REGISTRY = {
   plank: PlankSvg,
   handstand: HandstandSvg,
   jump: JumpSvg,
+  burpee: BurpeeSvg,
   stairs: StairsSvg,
   row: RowSvg,
   climb: ClimbSvg,
@@ -317,7 +337,6 @@ const ALIASES = {
   hspu: "handstand",
   legraise: "situp",
   jumprope: "jump",
-  burpee: "jump",
   hollow: "situp",
   deadhang: "pullup",
   wallsit: "squat",
