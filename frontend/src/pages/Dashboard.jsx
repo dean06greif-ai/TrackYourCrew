@@ -1650,7 +1650,7 @@ export default function Dashboard() {
       <section className="border-b border-[#1A1A1A] tactical-grid">
         {/* Kacheln neben der Überschrift, solange Platz ist (heroMode), sonst darunter, sauber umbrechend (Dean 2026-12-03),
             sonst liefen sie über „Woche · Get to work“ */}
-        <div ref={heroBoxRef} className={`max-w-7xl mx-auto px-6 py-10 flex flex-col gap-8 ${heroMany ? "" : "md:flex-row md:items-end md:justify-between"} ${heroMode === "stack" ? "md:pt-16" : ""}`}>
+        <div ref={heroBoxRef} className={`max-w-7xl mx-auto px-6 py-10 flex flex-col gap-8 ${heroMany ? "" : "md:flex-row md:items-end md:justify-between"} ${heroMode === "stack" ? "md:!items-start" : ""}`}>
           <div className="md:flex-1 md:min-w-0">
             <p className="text-xs uppercase tracking-[0.3em] text-[#CCFF00] mb-3">/ {t("hero.kicker")}</p>
             <h1 className="font-anton text-5xl md:text-6xl leading-none tracking-tight mb-3 md:whitespace-nowrap">
@@ -1703,7 +1703,7 @@ export default function Dashboard() {
               </div>
             );
             return (
-              <div className={heroMany || heroMode === "stack" ? `flex flex-col gap-4 ${heroMany ? "" : "md:shrink-0"}` : "flex flex-col gap-4 md:flex-row md:items-end md:gap-6 md:shrink-0"} data-testid="hero-goals-strip">
+              <div className={heroMany || heroMode === "stack" ? `flex flex-col gap-4 ${heroMany ? "" : "md:shrink-0 md:mt-8"}` : "flex flex-col gap-4 md:flex-row md:items-end md:gap-6 md:shrink-0"} data-testid="hero-goals-strip">
                 {exs.length > 0 && group(exs, t("settings.tabExercises"), "hero-goals-exercises")}
                 {acts.length > 0 && group(acts, t("settings.tabActivities"), "hero-goals-activities")}
               </div>
