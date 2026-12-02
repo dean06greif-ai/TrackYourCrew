@@ -225,18 +225,18 @@ const PushDaySvg = ({ size = 24 }) => (
 );
 
 // Pull Day (Dean 2026-12-03): Latzug seitlich, leicht zurückgelehnt, zieht eine breite Stange (schräg = breit) zur Brust;
-// Seil von der Rolle oben, Knie unter dem Polster.
+// Pull Day (Dean 2026-12-03, nach Foto): Latzug seitlich, zurückgelehnt, Ellbogen zieht nach unten hinten,
+// Hände vor dem Kinn, Seil fast senkrecht nach oben; Sitz und Knie-Polster als kleine Rolle.
 const PullDaySvg = ({ size = 24 }) => (
   <Stroke size={size}>
-    <circle cx="21.5" cy="2.2" r="1.5" fill="currentColor" stroke="none" />
-    <line x1="21.5" y1="3.4" x2="21.5" y2="10.2" strokeWidth="1.6" strokeDasharray="2 1.8" />
-    <line x1="17.6" y1="12.6" x2="25.6" y2="9.6" />
-    <Head x={9.6} y={7.4} />
-    <line x1="10.6" y1="10.8" x2="13.6" y2="20.2" />
-    <polyline points="11.4,12.6 14.3,17.6 18.8,12.3" />
-    <polyline points="13.6,20.2 21.8,19.8 21.8,27.8" />
-    <line x1="19.4" y1="17.3" x2="25" y2="17.3" strokeWidth="2" />
-    <line x1="8.5" y1="22.8" x2="16" y2="22.8" strokeWidth="2" />
+    <line x1="20.3" y1="1.2" x2="19.2" y2="9.4" strokeWidth="1.6" />
+    <Head x={12.4} y={6.6} />
+    <line x1="13.4" y1="10" x2="16.6" y2="20" />
+    <polyline points="14,11.8 12.8,17 19,11" />
+    <circle cx="19.2" cy="10.4" r="1.6" fill="currentColor" stroke="none" />
+    <polyline points="16.6,20 24.6,19.6 24.6,27.8" />
+    <circle cx="23" cy="16.7" r="1.5" strokeWidth="1.7" />
+    <line x1="11.6" y1="22.8" x2="19" y2="22.8" strokeWidth="2" />
   </Stroke>
 );
 
