@@ -777,111 +777,174 @@ function heart(ctx, out, t, vol) {
   voice(ctx, out, { f0: 62, f1: 46, t0: t, dur: 0.32, vol, attack: 0.008 });
   voice(ctx, out, { f0: 56, f1: 42, t0: t + 0.2, dur: 0.28, vol: vol * 0.7, attack: 0.008 });
 }
-// weiches Holz-Tick (kein Rauschen): kurzer, gedämpfter Sinus mit schnellem Abfall
-function tick(ctx, out, t, f, vol) {
-  voice(ctx, out, { type: "sine", f0: f, f1: f * 0.7, t0: t, dur: 0.07, vol, attack: 0.001 });
-  voice(ctx, out, { type: "triangle", f0: f * 2.4, t0: t, dur: 0.03, vol: vol * 0.25, attack: 0.001 });
+// Rauschen mit weicherem Klang: rosa (gleichmäßig warm) bzw. braun (tief, wie Grollen)
+function colorNoise(ctx, kind) {
+  const len = ctx.sampleRate * 3;
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  let b0 = 0, b1 = 0, b2 = 0, last = 0;
+  for (let i = 0; i < len; i++) {
+    const w = Math.random() * 2 - 1;
+    if (kind === "brown") { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; }
+    else { b0 = 0.99765 * b0 + w * 0.099; b1 = 0.963 * b1 + w * 0.2965; b2 = 0.57 * b2 + w * 1.0526; d[i] = (b0 + b1 + b2 + w * 0.1848) * 0.11; }
+  }
+  return buf;
 }
-
-function scheduler(ctx, step) {
-  // plant immer 0,4 s voraus; step(t, urgent) gibt den Abstand bis zum nächsten Schlag zurück
-  let urgent = false;
-  let next = ctx.currentTime + 0.12;
-  let i = 0;
-  const plan = () => { while (next < ctx.currentTime + 0.4) { next += step(next, urgent, i++); } };
-  plan();
-  const id = window.setInterval(plan, 120);
-  return { setUrgent(v) { urgent = !!v; }, stop() { window.clearInterval(id); } };
+function noiseSrc(ctx, kind) {
+  const s = ctx.createBufferSource();
+  s.buffer = colorNoise(ctx, kind);
+  s.loop = true;
+  return s;
 }
-function withFade(ctx, out, s) {
+// Dauerklang-Hülle: stoppt alles sauber mit kurzem Ausblenden
+function sustained(ctx, out, nodes, timers, onUrgent) {
   return {
-    setUrgent: s.setUrgent,
+    setUrgent(v) { onUrgent(!!v); },
     stop() {
-      s.stop();
-      out.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.08);
-      window.setTimeout(() => { try { out.disconnect(); } catch { /* egal */ } }, 600);
+      timers.forEach((id) => window.clearInterval(id));
+      const t = ctx.currentTime;
+      out.gain.cancelScheduledValues(t);
+      out.gain.setTargetAtTime(0.0001, t, 0.12);
+      window.setTimeout(() => {
+        nodes.forEach((n) => { try { n.stop(); } catch { /* egal */ } });
+        try { out.disconnect(); } catch { /* egal */ }
+      }, 900);
     },
   };
 }
+function fadeIn(ctx, out, vol) {
+  out.gain.setValueAtTime(0.0001, ctx.currentTime);
+  out.gain.linearRampToValueAtTime(vol, ctx.currentTime + 0.6);
+}
 
+// Gemeinsame kurze Sounds (Einladung, Angenommen, Abgelehnt) für alle Dauerklang-Varianten
+const shortSounds = {
+  notify() {
+    if (!soundEffects.ensureRunning()) return;
+    const ctx = soundEffects.audioContext; const out = master(ctx, 0.18); const t = ctx.currentTime;
+    pluck(ctx, out, NOTE2.A4, t, 0.9, 0.5); pluck(ctx, out, NOTE2.D5, t + 0.14, 1.1, 0.5);
+  },
+  accept() {
+    if (!soundEffects.ensureRunning()) return;
+    const ctx = soundEffects.audioContext; const out = master(ctx, 0.17); const t = ctx.currentTime;
+    voice(ctx, out, { f0: 70, f1: 45, t0: t, dur: 0.7, vol: 0.9, attack: 0.005 });
+    [NOTE2.D4, NOTE2.Fs4, NOTE2.A4, NOTE2.D5].forEach((f, k) => pluck(ctx, out, f, t + k * 0.045, 1.6, 0.42));
+  },
+  decline() {
+    if (!soundEffects.ensureRunning()) return;
+    const ctx = soundEffects.audioContext; const out = master(ctx, 0.15); const t = ctx.currentTime;
+    pluck(ctx, out, NOTE2.A4, t, 0.7, 0.45); pluck(ctx, out, NOTE2.Fs4, t + 0.16, 0.9, 0.4);
+  },
+};
+
+// Zweite Runde (Dean 2026-12-03): durchgehender Klang wie die Zündschnur, nur hochwertiger; dazu Puls schneller
 export const CHALLENGE_VARIANTS = {
+  spannung: {
+    name: "Spannung",
+    hint: "durchgehende Fläche, wird über die Wartezeit langsam heller und dichter",
+    ...shortSounds,
+    loop() {
+      if (!soundEffects.ensureRunning()) return { stop() {}, setUrgent() {} };
+      const ctx = soundEffects.audioContext; const out = master(ctx, 0.0001); fadeIn(ctx, out, 0.16);
+      const t = ctx.currentTime;
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = 3;
+      lp.frequency.setValueAtTime(260, t); lp.frequency.exponentialRampToValueAtTime(1600, t + 55);
+      const trem = ctx.createGain(); trem.gain.value = 1;
+      lp.connect(trem).connect(out);
+      const oscs = [146.83, 147.6, 220, 293.66].map((f, i) => {
+        const o = ctx.createOscillator(); o.type = i < 2 ? "sawtooth" : "triangle"; o.frequency.value = f;
+        const g = ctx.createGain(); g.gain.value = [0.3, 0.3, 0.18, 0.12][i]; o.connect(g).connect(lp); o.start(); return o;
+      });
+      const sub = ctx.createOscillator(); sub.frequency.value = 73.4;
+      const sg = ctx.createGain(); sg.gain.value = 0.35; sub.connect(sg).connect(out); sub.start();
+      const lfo = ctx.createOscillator(); lfo.frequency.value = 0.25;
+      const lg = ctx.createGain(); lg.gain.value = 0.18; lfo.connect(lg).connect(trem.gain); lfo.start();
+      return sustained(ctx, out, [...oscs, sub, lfo], [], (u) => {
+        const n = ctx.currentTime;
+        lfo.frequency.setTargetAtTime(u ? 7 : 0.25, n, 0.3); lg.gain.setTargetAtTime(u ? 0.35 : 0.18, n, 0.3);
+        lp.frequency.cancelScheduledValues(n); lp.frequency.setTargetAtTime(u ? 2600 : 1200, n, 0.8);
+        oscs.forEach((o) => o.detune.setTargetAtTime(u ? 100 : 0, n, 1.2)); // einen Halbton nach oben ziehen
+      });
+    },
+  },
+  funken: {
+    name: "Funken",
+    hint: "neue Zündschnur: warmes Brennen mit weichem Knistern, ohne schrilles Zischen",
+    ...shortSounds,
+    loop() {
+      if (!soundEffects.ensureRunning()) return { stop() {}, setUrgent() {} };
+      const ctx = soundEffects.audioContext; const out = master(ctx, 0.0001); fadeIn(ctx, out, 0.5);
+      // Brennen: rosa Rauschen, Bandpass in der Mitte, Lautstärke wandert unregelmäßig (lebendig statt gleichförmig)
+      const burn = noiseSrc(ctx, "pink");
+      const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1800; bp.Q.value = 0.6;
+      const bg = ctx.createGain(); bg.gain.value = 0.22;
+      burn.connect(bp).connect(bg).connect(out); burn.start();
+      // tiefes Grollen darunter
+      const rum = noiseSrc(ctx, "brown");
+      const rl = ctx.createBiquadFilter(); rl.type = "lowpass"; rl.frequency.value = 180;
+      const rg = ctx.createGain(); rg.gain.value = 0.5;
+      rum.connect(rl).connect(rg).connect(out); rum.start();
+      let urgent = false;
+      const wander = window.setInterval(() => {
+        const n = ctx.currentTime;
+        bg.gain.setTargetAtTime((urgent ? 0.3 : 0.18) + Math.random() * 0.1, n, 0.06);
+        bp.frequency.setTargetAtTime((urgent ? 2400 : 1600) + Math.random() * 600, n, 0.1);
+        // weiches Knistern: kurze, gedämpfte Knackser (Tiefpass, nicht spitz)
+        const k = urgent ? 3 : 1 + (Math.random() < 0.5 ? 1 : 0);
+        for (let i = 0; i < k; i++) {
+          const at = n + Math.random() * 0.12;
+          softNoise(ctx, out, at, 0.025 + Math.random() * 0.03, (urgent ? 0.5 : 0.32) * (0.5 + Math.random()), 3800, 900);
+        }
+      }, 120);
+      return sustained(ctx, out, [burn, rum], [wander], (u) => { urgent = u; rg.gain.setTargetAtTime(u ? 0.8 : 0.5, ctx.currentTime, 0.3); });
+    },
+  },
+  flaeche: {
+    name: "Fläche",
+    hint: "warmer Akkord, der langsam atmet; am Ende kommt ein Spannungston dazu",
+    ...shortSounds,
+    loop() {
+      if (!soundEffects.ensureRunning()) return { stop() {}, setUrgent() {} };
+      const ctx = soundEffects.audioContext; const out = master(ctx, 0.0001); fadeIn(ctx, out, 0.2);
+      const freqs = [73.42, 146.83, 220, 293.66, 369.99];
+      const nodes = [];
+      freqs.forEach((f, i) => {
+        [0, 3].forEach((det) => {
+          const o = ctx.createOscillator(); o.type = i === 0 ? "sine" : "triangle"; o.frequency.value = f + det * (i ? 1 : 0.3);
+          const g = ctx.createGain(); g.gain.value = (i === 0 ? 0.5 : 0.16) / 2;
+          // jede Stimme atmet in eigenem Tempo
+          const l = ctx.createOscillator(); l.frequency.value = 0.08 + i * 0.037;
+          const lg = ctx.createGain(); lg.gain.value = g.gain.value * 0.6;
+          l.connect(lg).connect(g.gain); o.connect(g).connect(out); o.start(); l.start(); nodes.push(o, l);
+        });
+      });
+      const tension = ctx.createOscillator(); tension.type = "triangle"; tension.frequency.value = 415.3; // Gis = Spannung
+      const tg = ctx.createGain(); tg.gain.value = 0.0001; tension.connect(tg).connect(out); tension.start(); nodes.push(tension);
+      const trem = ctx.createOscillator(); trem.frequency.value = 6;
+      const trg = ctx.createGain(); trg.gain.value = 0; trem.connect(trg).connect(tg.gain); trem.start(); nodes.push(trem);
+      return sustained(ctx, out, nodes, [], (u) => {
+        const n = ctx.currentTime;
+        tg.gain.setTargetAtTime(u ? 0.07 : 0.0001, n, 0.4); trg.gain.setTargetAtTime(u ? 0.04 : 0, n, 0.4);
+      });
+    },
+  },
   puls: {
-    name: "Puls",
-    hint: "leiser Herzschlag, warme Töne",
-    notify() {
-      if (!soundEffects.ensureRunning()) return;
-      const ctx = soundEffects.audioContext; const out = master(ctx, 0.18); const t = ctx.currentTime;
-      pluck(ctx, out, NOTE2.A4, t, 0.9, 0.5); pluck(ctx, out, NOTE2.D5, t + 0.14, 1.1, 0.5);
-    },
+    name: "Puls schnell",
+    hint: "schneller Herzschlag über einem leisen, durchgehenden Brummen",
+    ...shortSounds,
     loop() {
       if (!soundEffects.ensureRunning()) return { stop() {}, setUrgent() {} };
-      const ctx = soundEffects.audioContext; const out = master(ctx, 0.2);
-      return withFade(ctx, out, scheduler(ctx, (t, urgent) => { heart(ctx, out, t, urgent ? 0.9 : 0.7); return urgent ? 0.72 : 1.15; }));
-    },
-    accept() {
-      if (!soundEffects.ensureRunning()) return;
-      const ctx = soundEffects.audioContext; const out = master(ctx, 0.17); const t = ctx.currentTime;
-      [NOTE2.D4, NOTE2.Fs4, NOTE2.A4, NOTE2.D5].forEach((f, k) => pluck(ctx, out, f, t + k * 0.045, 1.6, 0.42));
-    },
-    decline() {
-      if (!soundEffects.ensureRunning()) return;
-      const ctx = soundEffects.audioContext; const out = master(ctx, 0.15); const t = ctx.currentTime;
-      pluck(ctx, out, NOTE2.A4, t, 0.7, 0.45); pluck(ctx, out, NOTE2.Fs4, t + 0.16, 0.9, 0.4);
-    },
-  },
-  uhr: {
-    name: "Uhr",
-    hint: "sanftes Ticken (tick-tack), schneller am Ende",
-    notify() {
-      if (!soundEffects.ensureRunning()) return;
-      const ctx = soundEffects.audioContext; const out = master(ctx, 0.16); const t = ctx.currentTime;
-      pluck(ctx, out, NOTE2.D5, t, 0.8, 0.5); pluck(ctx, out, NOTE2.A5, t + 0.12, 1.0, 0.4);
-    },
-    loop() {
-      if (!soundEffects.ensureRunning()) return { stop() {}, setUrgent() {} };
-      const ctx = soundEffects.audioContext; const out = master(ctx, 0.22);
-      return withFade(ctx, out, scheduler(ctx, (t, urgent, i) => { tick(ctx, out, t, i % 2 ? 1250 : 1650, urgent ? 0.55 : 0.4); return urgent ? 0.5 : 1.0; }));
-    },
-    accept() {
-      if (!soundEffects.ensureRunning()) return;
-      const ctx = soundEffects.audioContext; const out = master(ctx, 0.16); const t = ctx.currentTime;
-      [NOTE2.D5, NOTE2.Fs5, NOTE2.A5, NOTE2.D6].forEach((f, k) => pluck(ctx, out, f, t + k * 0.07, 1.3, 0.4));
-    },
-    decline() {
-      if (!soundEffects.ensureRunning()) return;
-      const ctx = soundEffects.audioContext; const out = master(ctx, 0.15); const t = ctx.currentTime;
-      tick(ctx, out, t, 900, 0.5); pluck(ctx, out, NOTE2.D4, t + 0.1, 0.9, 0.35);
-    },
-  },
-  glas: {
-    name: "Glas",
-    hint: "vereinzelte helle Töne über einer leisen Fläche",
-    notify() {
-      if (!soundEffects.ensureRunning()) return;
-      const ctx = soundEffects.audioContext; const out = master(ctx, 0.15); const t = ctx.currentTime;
-      pluck(ctx, out, NOTE2.E5, t, 1.0, 0.45); pluck(ctx, out, NOTE2.B5, t + 0.1, 1.3, 0.35);
-    },
-    loop() {
-      if (!soundEffects.ensureRunning()) return { stop() {}, setUrgent() {} };
-      const ctx = soundEffects.audioContext; const out = master(ctx, 0.16);
-      const seq = [NOTE2.D5, NOTE2.A5, NOTE2.Fs5, NOTE2.B5, NOTE2.E5, NOTE2.A5, NOTE2.D6, NOTE2.Fs5];
-      let padUntil = 0;
-      return withFade(ctx, out, scheduler(ctx, (t, urgent, i) => {
-        if (t >= padUntil) { pad(ctx, out, NOTE2.D4 / 2, t, 6.4, 0.18); pad(ctx, out, NOTE2.A4 / 2, t, 6.4, 0.1); padUntil = t + 6; }
-        pluck(ctx, out, seq[i % seq.length], t, 1.4, urgent ? 0.4 : 0.3);
-        return urgent ? 0.42 : 0.85;
-      }));
-    },
-    accept() {
-      if (!soundEffects.ensureRunning()) return;
-      const ctx = soundEffects.audioContext; const out = master(ctx, 0.16); const t = ctx.currentTime;
-      [NOTE2.A5, NOTE2.D6].forEach((f, k) => pluck(ctx, out, f, t + k * 0.09, 1.8, 0.4));
-      pad(ctx, out, NOTE2.D4, t, 1.6, 0.25);
-    },
-    decline() {
-      if (!soundEffects.ensureRunning()) return;
-      const ctx = soundEffects.audioContext; const out = master(ctx, 0.14); const t = ctx.currentTime;
-      pluck(ctx, out, NOTE2.B4, t, 0.9, 0.4); pluck(ctx, out, NOTE2.E5 / 2, t + 0.15, 1.1, 0.35);
+      const ctx = soundEffects.audioContext; const out = master(ctx, 0.0001); fadeIn(ctx, out, 0.22);
+      const hum = ctx.createOscillator(); hum.frequency.value = 55;
+      const hg = ctx.createGain(); hg.gain.value = 0.28; hum.connect(hg).connect(out); hum.start();
+      const hum2 = ctx.createOscillator(); hum2.frequency.value = 82.4;
+      const hg2 = ctx.createGain(); hg2.gain.value = 0.1; hum2.connect(hg2).connect(out); hum2.start();
+      let urgent = false;
+      let next = ctx.currentTime + 0.1;
+      const plan = window.setInterval(() => {
+        while (next < ctx.currentTime + 0.4) { heart(ctx, out, next, urgent ? 1 : 0.8); next += urgent ? 0.42 : 0.62; }
+      }, 100);
+      return sustained(ctx, out, [hum, hum2], [plan], (u) => { urgent = u; hg.gain.setTargetAtTime(u ? 0.4 : 0.28, ctx.currentTime, 0.3); });
     },
   },
 };
