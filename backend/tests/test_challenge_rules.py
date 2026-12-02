@@ -49,3 +49,21 @@ def test_siege_im_board(client, make_user, db):
     board = client.get("/api/board", headers=a["headers"]).json()
     st = {u["user_id"]: u["challenge_stats"] for u in board["users"]}
     assert st[a["user_id"]]["total"] == 1 and st[b["user_id"]]["total"] == 1
+
+
+def test_admin_bricht_laufende_herausforderung_ab(client, make_user, db, monkeypatch):
+    from conftest import befriend, patch_everywhere, run
+    boss = make_user("Cancel Boss", handle="CNB01")
+    kai = make_user("Cancel Kai", handle="CNK01")
+    befriend(db, boss, kai)
+    befriend(db, kai, boss)
+    r = client.post("/api/challenges", headers=kai["headers"], json={"kind": "duel", "from_key": "ex2", "to_user_ids": [boss["user_id"]]})
+    assert r.status_code == 200, r.text
+    cid = run(db.challenges.find_one({}))["id"]
+    parts = [dict(p, status="accepted") for p in run(db.challenges.find_one({}))["participants"]]
+    run(db.challenges.update_one({"id": cid}, {"$set": {"participants": parts}}))
+    # ohne Admin: nicht abbrechbar
+    assert client.delete(f"/api/challenges/{cid}", headers=boss["headers"]).status_code == 400
+    patch_everywhere(monkeypatch, "ADMIN_EMAILS", {boss["email"]})
+    assert client.delete(f"/api/challenges/{cid}", headers=boss["headers"]).status_code == 200
+    assert run(db.challenges.count_documents({})) == 0

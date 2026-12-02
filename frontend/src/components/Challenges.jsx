@@ -8,6 +8,7 @@ import { exerciseLabel, detectExerciseKind } from "../lib/exercises";
 import ExerciseIcon from "./ExerciseIcon";
 import { track } from "../lib/usage";
 import { VsIcon } from "./CardActions";
+import { useAuth } from "../contexts/AuthContext";
 
 // Ready-Check öffnen (Ereignis an ChallengeReadyCheck, detail = Challenge-ID)
 export const CHALLENGE_OPEN_EVENT = "tyc:challenge-open";
@@ -56,6 +57,7 @@ export function duelQuestion(t, ex) {
 
 // Eine Challenge als Kachel
 export function ChallengeRow({ c, meId, onChanged, compact = false, board }) {
+  const { user: authUser } = useAuth();
   const { t, locale } = useI18n();
   const [busy, setBusy] = useState(false);
   const ex = c.ex;
@@ -161,6 +163,16 @@ export function ChallengeRow({ c, meId, onChanged, compact = false, board }) {
           </button>
           <button type="button" disabled={busy} onClick={() => act(() => api.post(`/challenges/${c.id}/decline`))} className="border border-[#333] text-ink-2 hover:text-white uppercase tracking-widest text-xs px-3 py-2.5" data-testid={`challenge-decline-${c.id}`}>
             {t("chal.decline")}
+          </button>
+        </div>
+      )}
+      {/* Admin (Dean 2026-12-03): laufende Herausforderung abbrechen; Text nur Deutsch wie die anderen Admin-Werkzeuge */}
+      {authUser?.is_admin && (c.status === "active" || (c.status === "pending" && c.creator_id !== meId)) && (
+        <div className="mt-2 flex justify-end">
+          <button type="button" disabled={busy}
+            onClick={() => { if (window.confirm("Herausforderung wirklich abbrechen? Sie wird für alle gelöscht.")) act(() => api.delete(`/challenges/${c.id}`)); }}
+            className="text-[10px] uppercase tracking-widest text-ink-3 hover:text-[#FF8800]" data-testid={`challenge-admin-cancel-${c.id}`}>
+            Abbrechen (Admin)
           </button>
         </div>
       )}

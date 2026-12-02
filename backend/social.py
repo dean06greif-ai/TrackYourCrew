@@ -440,10 +440,14 @@ async def decline_challenge(cid: str, user: User = Depends(get_current_user)):
 
 @api_router.delete("/challenges/{cid}")
 async def withdraw_challenge(cid: str, user: User = Depends(get_current_user)):
-    """Eigene Herausforderung zurückziehen, solange noch niemand angenommen hat."""
+    """Eigene Herausforderung zurückziehen, solange noch niemand angenommen hat.
+    Admin (Dean 2026-12-03): darf jede Herausforderung abbrechen, an der er beteiligt ist, auch laufende."""
+    from admin import is_admin
     c = await _get_challenge_for(cid, user)
     parts = _participants(c)
-    if c["from_user_id"] != user.user_id or any(p["status"] == "accepted" and p["user_id"] != user.user_id for p in parts):
+    admin_cancel = is_admin(user) and any(p["user_id"] == user.user_id for p in parts)
+    if not admin_cancel and (c["from_user_id"] != user.user_id
+                             or any(p["status"] == "accepted" and p["user_id"] != user.user_id for p in parts)):
         raise HTTPException(status_code=400, detail="Diese Herausforderung kann nicht mehr zurückgezogen werden")
     await db.challenges.delete_one({"id": cid})
     await manager.send_to({p["user_id"] for p in parts}, {"type": "challenge", "event": "withdrawn", "id": cid})

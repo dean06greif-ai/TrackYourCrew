@@ -822,11 +822,6 @@ function pluck(ctx, out, f, t0, dur, vol) {
   voice(ctx, out, { type: "sine", f0: f * 2.0, t0, dur: dur * 0.5, vol: vol * 0.22, attack: 0.004 });
   voice(ctx, out, { type: "sine", f0: f * 3.01, t0, dur: dur * 0.25, vol: vol * 0.08, attack: 0.003 });
 }
-// leiser, tiefer Herzschlag (lub-dub)
-function heart(ctx, out, t, vol) {
-  voice(ctx, out, { f0: 62, f1: 46, t0: t, dur: 0.32, vol, attack: 0.008 });
-  voice(ctx, out, { f0: 56, f1: 42, t0: t + 0.2, dur: 0.28, vol: vol * 0.7, attack: 0.008 });
-}
 // Rauschen mit weicherem Klang: rosa (gleichmäßig warm) bzw. braun (tief, wie Grollen)
 function colorNoise(ctx, kind) {
   const len = ctx.sampleRate * 3;
@@ -888,7 +883,133 @@ const shortSounds = {
 };
 
 // Zweite Runde (Dean 2026-12-03): durchgehender Klang wie die Zündschnur, nur hochwertiger; dazu Puls schneller
+// Film-Herzschlag (Dean 2026-12-03: „wie in angespannten Szenen im Film“): tief, dumpf, mit weichem Schlag im Bauch
+function filmHeart(ctx, out, t, vol) {
+  [[0, 1], [0.24, 0.72]].forEach(([dt, k]) => {
+    const t0 = t + dt;
+    voice(ctx, out, { f0: 58, f1: 36, t0, dur: 0.42, vol: vol * k, attack: 0.006 });
+    voice(ctx, out, { f0: 96, f1: 60, t0, dur: 0.16, vol: vol * k * 0.35, attack: 0.004 });
+    softNoise(ctx, out, t0, 0.12, vol * k * 0.5, 420, 90); // weicher „Fell“-Anteil, kein Klick
+  });
+}
+// Echo für den großen Raum (Kino): Verzögerung mit Rückkopplung, dumpf gefiltert
+function roomEcho(ctx, dest, time = 0.31, fb = 0.32) {
+  const inp = ctx.createGain();
+  const d = ctx.createDelay(1); d.delayTime.value = time;
+  const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 700;
+  const g = ctx.createGain(); g.gain.value = fb;
+  inp.connect(dest); inp.connect(d); d.connect(f).connect(g).connect(d); g.connect(dest);
+  return inp;
+}
+// tiefe Spannungs-Fläche (wie Celli/Bässe im Thriller), schwillt langsam an
+function tensionDrone(ctx, out, freqs, vol, cutoff = 420) {
+  const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = cutoff; lp.Q.value = 1.2;
+  const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, ctx.currentTime); g.gain.linearRampToValueAtTime(vol, ctx.currentTime + 6);
+  lp.connect(g).connect(out);
+  const oscs = freqs.map((f, i) => {
+    const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = f; o.detune.value = i % 2 ? 7 : -7;
+    o.connect(lp); o.start(); return o;
+  });
+  return { oscs, gain: g, lp };
+}
+// hohe, zitternde Streicher (Thriller-Spannung): zwei eng beieinanderliegende Töne mit schnellem Tremolo
+function tensionStrings(ctx, out, vol) {
+  const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1100; bp.Q.value = 0.8;
+  const g = ctx.createGain(); g.gain.value = 0.0001;
+  const trem = ctx.createOscillator(); trem.frequency.value = 11; const tg = ctx.createGain(); tg.gain.value = 0;
+  trem.connect(tg).connect(g.gain); trem.start();
+  bp.connect(g).connect(out);
+  const oscs = [880, 932.3].map((f) => { const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = f; o.connect(bp); o.start(); return o; });
+  g.gain.linearRampToValueAtTime(vol, ctx.currentTime + 8);
+  return { nodes: [...oscs, trem], gain: g, tremGain: tg };
+}
+function heartLoop(ctx, out, slow, fast, vol, extra) {
+  let urgent = false;
+  let next = ctx.currentTime + 0.15;
+  let i = 0;
+  const id = window.setInterval(() => {
+    while (next < ctx.currentTime + 0.5) {
+      filmHeart(ctx, out, next, urgent ? vol * 1.2 : vol);
+      extra?.(next, urgent, i++);
+      next += urgent ? fast : slow;
+    }
+  }, 100);
+  return { id, setUrgent: (u) => { urgent = u; } };
+}
+
+const PULS_VARIANTS = {
+  pulsFilm: {
+    name: "Puls Film",
+    hint: "langsamer, tiefer Herzschlag mit dunkler Fläche darunter, wie im Thriller",
+    ...shortSounds,
+    loop() {
+      if (!soundEffects.ensureRunning()) return { stop() {}, setUrgent() {} };
+      const ctx = soundEffects.audioContext; const out = master(ctx, 0.0001); fadeIn(ctx, out, 0.26);
+      const room = roomEcho(ctx, out);
+      const dr = tensionDrone(ctx, out, [36.7, 55, 73.4], 0.05, 360);
+      const hl = heartLoop(ctx, room, 0.95, 0.62, 0.85);
+      return sustained(ctx, out, dr.oscs, [hl.id], (u) => {
+        hl.setUrgent(u); const n = ctx.currentTime;
+        dr.gain.gain.setTargetAtTime(u ? 0.09 : 0.05, n, 0.6); dr.lp.frequency.setTargetAtTime(u ? 700 : 360, n, 0.8);
+      });
+    },
+  },
+  pulsStreicher: {
+    name: "Puls + Streicher",
+    hint: "Herzschlag mit leise zitternden hohen Streichern, die langsam anschwellen",
+    ...shortSounds,
+    loop() {
+      if (!soundEffects.ensureRunning()) return { stop() {}, setUrgent() {} };
+      const ctx = soundEffects.audioContext; const out = master(ctx, 0.0001); fadeIn(ctx, out, 0.24);
+      const room = roomEcho(ctx, out, 0.27, 0.25);
+      const st = tensionStrings(ctx, out, 0.035);
+      st.tremGain.gain.value = 0.012;
+      const hl = heartLoop(ctx, room, 0.9, 0.58, 0.8);
+      return sustained(ctx, out, st.nodes, [hl.id], (u) => {
+        hl.setUrgent(u); const n = ctx.currentTime;
+        st.gain.gain.setTargetAtTime(u ? 0.06 : 0.035, n, 0.5); st.tremGain.gain.setTargetAtTime(u ? 0.025 : 0.012, n, 0.5);
+      });
+    },
+  },
+  pulsTief: {
+    name: "Puls tief + Hall",
+    hint: "ganz langsam und dumpf mit großem Raum-Echo, darunter ein tiefes Brummen",
+    ...shortSounds,
+    loop() {
+      if (!soundEffects.ensureRunning()) return { stop() {}, setUrgent() {} };
+      const ctx = soundEffects.audioContext; const out = master(ctx, 0.0001); fadeIn(ctx, out, 0.28);
+      const room = roomEcho(ctx, out, 0.38, 0.42);
+      const dr = tensionDrone(ctx, out, [27.5, 41.2], 0.07, 220);
+      const hl = heartLoop(ctx, room, 1.15, 0.72, 0.95);
+      return sustained(ctx, out, dr.oscs, [hl.id], (u) => {
+        hl.setUrgent(u); dr.gain.gain.setTargetAtTime(u ? 0.11 : 0.07, ctx.currentTime, 0.6);
+      });
+    },
+  },
+  pulsUhr: {
+    name: "Puls + Uhr",
+    hint: "Herzschlag, dazwischen ein leises Ticken wie ein Countdown",
+    ...shortSounds,
+    loop() {
+      if (!soundEffects.ensureRunning()) return { stop() {}, setUrgent() {} };
+      const ctx = soundEffects.audioContext; const out = master(ctx, 0.0001); fadeIn(ctx, out, 0.24);
+      const room = roomEcho(ctx, out, 0.29, 0.22);
+      const dr = tensionDrone(ctx, out, [55, 82.4], 0.035, 300);
+      const tickAt = (t, f, v) => {
+        voice(ctx, out, { type: "sine", f0: f, f1: f * 0.7, t0: t, dur: 0.06, vol: v, attack: 0.001 });
+        voice(ctx, out, { type: "triangle", f0: f * 2.4, t0: t, dur: 0.025, vol: v * 0.25, attack: 0.001 });
+      };
+      const hl = heartLoop(ctx, room, 1.0, 0.6, 0.8, (t, urgent) => {
+        const step = urgent ? 0.6 : 1.0;
+        tickAt(t + step * 0.5, 1500, urgent ? 0.22 : 0.16);
+      });
+      return sustained(ctx, out, dr.oscs, [hl.id], (u) => { hl.setUrgent(u); dr.gain.gain.setTargetAtTime(u ? 0.06 : 0.035, ctx.currentTime, 0.6); });
+    },
+  },
+};
+
 export const CHALLENGE_VARIANTS = {
+  ...PULS_VARIANTS,
   spannung: {
     name: "Spannung",
     hint: "durchgehende Fläche, wird über die Wartezeit langsam heller und dichter",
@@ -976,25 +1097,6 @@ export const CHALLENGE_VARIANTS = {
         const n = ctx.currentTime;
         tg.gain.setTargetAtTime(u ? 0.07 : 0.0001, n, 0.4); trg.gain.setTargetAtTime(u ? 0.04 : 0, n, 0.4);
       });
-    },
-  },
-  puls: {
-    name: "Puls schnell",
-    hint: "schneller Herzschlag über einem leisen, durchgehenden Brummen",
-    ...shortSounds,
-    loop() {
-      if (!soundEffects.ensureRunning()) return { stop() {}, setUrgent() {} };
-      const ctx = soundEffects.audioContext; const out = master(ctx, 0.0001); fadeIn(ctx, out, 0.22);
-      const hum = ctx.createOscillator(); hum.frequency.value = 55;
-      const hg = ctx.createGain(); hg.gain.value = 0.28; hum.connect(hg).connect(out); hum.start();
-      const hum2 = ctx.createOscillator(); hum2.frequency.value = 82.4;
-      const hg2 = ctx.createGain(); hg2.gain.value = 0.1; hum2.connect(hg2).connect(out); hum2.start();
-      let urgent = false;
-      let next = ctx.currentTime + 0.1;
-      const plan = window.setInterval(() => {
-        while (next < ctx.currentTime + 0.4) { heart(ctx, out, next, urgent ? 1 : 0.8); next += urgent ? 0.42 : 0.62; }
-      }, 100);
-      return sustained(ctx, out, [hum, hum2], [plan], (u) => { urgent = u; hg.gain.setTargetAtTime(u ? 0.4 : 0.28, ctx.currentTime, 0.3); });
     },
   },
 };
