@@ -439,9 +439,12 @@ export default function AdventCalendar({ open, onClose, onProgress }) {
                   ) : opened.size === 0 && done === 0 ? (
                     <motion.div key="intro" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
                       className="border-t border-[#222] px-5 py-3 min-h-[168px] flex flex-col justify-center" data-testid="advent-intro">
-                      <p className="font-anton text-2xl tracking-tight leading-none">{t("advent.introTitle")}</p>
+                      {/* Text von Dean (2026-12-03) */}
+                      <p className="font-anton text-2xl tracking-tight leading-tight">{t("advent.introTitle")}</p>
                       <p className="mt-2 text-sm text-ink-2 leading-snug">{t("advent.introText")}</p>
-                      <p className="mt-3 text-[11px] uppercase tracking-[0.25em] text-[#CCFF00]">{t("advent.introStart", { n: data.today })}</p>
+                      <p className="mt-2 text-sm text-white/90 leading-snug">{t("advent.introMissed")}</p>
+                      <button type="button" onClick={() => onOpenDoor(data.today)} data-testid="advent-intro-start"
+                        className="mt-3 self-start text-[11px] uppercase tracking-[0.25em] text-[#CCFF00] hover:text-white">{t("advent.introStart")}</button>
                     </motion.div>
                   ) : (
                     <motion.div key="rest" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
