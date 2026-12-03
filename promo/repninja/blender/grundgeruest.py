@@ -184,9 +184,27 @@ if arm and BODY == "meshy":
     # Original-Meshy-Netz mit Meshys Gewichten (Blender-Auto-Gewichte waren schlechter, 2026-12-03)
     bmf = bmesh.new(); bmf.from_mesh(body.data)
     bmesh.ops.remove_doubles(bmf, verts=bmf.verts, dist=H * 0.0005 / max(body.matrix_world.to_scale()))
+    # Halsstumpf nach oben bis in den Kopf verlängern (eine durchgehende Fläche, keine Trennlinie am Hals)
+    top_edges = [e for e in bmf.edges if e.is_boundary and all((BW @ v.co).z > cut_z - H * 0.02 for v in e.verts)]
+    if top_edges:
+        ext = bmesh.ops.extrude_edge_only(bmf, edges=top_edges)
+        nv = [g for g in ext["geom"] if isinstance(g, bmesh.types.BMVert)]
+        up_world = (HEAD_C.z - HEAD_R * 0.5) - cut_z
+        up_local = up_world / max(body.matrix_world.to_scale())
+        cx_ = sum(v.co.x for v in nv) / len(nv); cy_ = sum(v.co.y for v in nv) / len(nv)
+        for v in nv:
+            v.co.z += up_local
+            v.co.x = cx_ + (v.co.x - cx_) * 0.97; v.co.y = cy_ + (v.co.y - cy_) * 0.97
     bmesh.ops.holes_fill(bmf, edges=bmf.edges, sides=0)
     bmesh.ops.recalc_face_normals(bmf, faces=bmf.faces)
     bmf.to_mesh(body.data); bmf.free()
+    # neue Halspunkte gehören zum Hals-Knochen
+    nvg = body.vertex_groups.get("neck") or body.vertex_groups.new(name="neck")
+    for v in body.data.vertices:
+        if (BW @ v.co).z > cut_z + H * 0.005:
+            for g in v.groups:
+                body.vertex_groups[g.group].remove([v.index])
+            nvg.add([v.index], 1.0, "REPLACE")
     cs = body.modifiers.new("Gelenke", "CORRECTIVE_SMOOTH"); cs.factor = 0.9; cs.iterations = 20
     cs.use_only_smooth = False; cs.smooth_type = "LENGTH_WEIGHTED"; cs.rest_source = "BIND"
     bpy.context.view_layer.objects.active = body
@@ -325,10 +343,10 @@ head = bpy.context.active_object; head.name = "Kopf"
 bpy.ops.object.shade_smooth(); head.data.materials.append(M_SKIN)
 # Hals schließt die Lücke zwischen Körper und Kopf
 neck_top = HEAD_C.z - HEAD_R * 0.7
-bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=neck_r * 0.92, depth=neck_top - cut_z + H * 0.08,
-                                    location=(HEAD_C.x, HEAD_C.y, (neck_top + cut_z) / 2 - H * 0.025))
+bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=neck_r * 0.8, depth=neck_top - cut_z + H * 0.12,
+                                    location=(HEAD_C.x, HEAD_C.y, (neck_top + cut_z) / 2 - H * 0.045))
 neck = bpy.context.active_object; neck.name = "Hals"
-if arm and BODY == "skin":
+if arm and BODY in ("skin", "meshy"):
     neck.hide_render = True; neck.hide_viewport = True  # sauberer Körper hat einen eigenen Hals
 bpy.ops.object.shade_smooth(); neck.data.materials.append(M_SKIN)
 
@@ -451,7 +469,7 @@ def ribbon(name, length, width, droop, spread):
 
 
 rib_top = ribbon("Band_oben", HEAD_R * 1.7, HEAD_R * 0.36, 0.55, 0.08)
-rib_bot = ribbon("Band_unten", HEAD_R * 1.4, HEAD_R * 0.30, 0.95, 0.03)
+rib_bot = ribbon("Band_unten", HEAD_R * 1.4, HEAD_R * 0.30, 0.95, -0.12)
 
 # Blitz auf dem oberen Band: kräftige Zickzack-Form wie in Deans Vorlage, auf beiden Seiten des Bandes
 BOLT = [(0.16, 0.50), (-0.20, -0.04), (0.03, -0.04), (-0.14, -0.50), (0.22, 0.08), (0.00, 0.08)]
@@ -546,7 +564,13 @@ def setup_outline(cam_dist, size, width=2.0, thresh=0.012):
     L(rl.outputs["Normal"], fn.inputs["Image"])
     L(fn.outputs["Image"], ln.inputs[0])
     L(ln.outputs["Value"], mn.inputs["Value"])
-    L(gt.outputs["Result"], mx.inputs[0]); L(mn.outputs["Result"], mx.inputs[1])
+    # Richtungswechsel zählt nur, wenn auch ein kleiner Tiefensprung da ist (Glied vor Glied), nicht bei Falten
+    gw = t.nodes.new("ShaderNodeMapRange"); gw.inputs["From Min"].default_value = thresh * 0.08
+    gw.inputs["From Max"].default_value = thresh * 0.2; gw.clamp = True
+    L(flt.outputs["Image"], gw.inputs["Value"])
+    mi = t.nodes.new("ShaderNodeMath"); mi.operation = "MINIMUM"
+    L(mn.outputs["Result"], mi.inputs[0]); L(gw.outputs["Result"], mi.inputs[1])
+    L(gt.outputs["Result"], mx.inputs[0]); L(mi.outputs[0], mx.inputs[1])
     L(mx.outputs[0], dil.inputs["Mask"])
     L(dil.outputs["Mask"], mix.inputs["Factor"])
     L(rl.outputs["Image"], mix.inputs["A"])
@@ -567,7 +591,7 @@ for eng in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT"):
         pass
 scene.render.resolution_x = scene.render.resolution_y = 2000
 scene.view_settings.view_transform = "Standard"
-setup_outline(8, H * 0.7, width=3, thresh=0.06)
+setup_outline(8, H * 0.7, width=3, thresh=0.035)
 zc = (zmin + zmax) / 2
 for name, ang in (("vorn", 0), ("seite", 90), ("hinten", 180), ("schraeg", 35)):
     a = math.radians(ang)
