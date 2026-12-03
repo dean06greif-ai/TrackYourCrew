@@ -44,7 +44,8 @@ def test_zukunft_zu_und_nachholen_doppelt(client, make_user, monkeypatch):
     assert client.post("/api/advent/5/add", json={"part": 0, "amount": 1}, headers=u["headers"]).status_code == 400
     data = client.get("/api/advent", headers=u["headers"]).json()
     d1 = data["days"][0]
-    assert d1["late"] is True and d1["parts"][0]["amount"] == 60 and d1["parts"][0]["exercise_key"] is None
+    # Nachholen: doppelte Menge; passende Übung ist verbunden (Dean 2026-12-03)
+    assert d1["late"] is True and d1["parts"][0]["amount"] == 60 and d1["parts"][0]["exercise_key"] == "ex2"
     r = client.post("/api/advent/1/add", json={"part": 0, "amount": 60}, headers=u["headers"])
     assert r.json()["parts"][0]["value"] == 60
     assert client.post("/api/advent/1/done", headers=u["headers"]).json()["done"] is True
@@ -126,12 +127,11 @@ def test_jedes_jahr_im_dezember_bis_silvester(auth, monkeypatch):
     assert d["active"] is True and d["today"] == 1 and d["year"] == 2029
 
 
-def test_nachholen_zaehlt_fuer_karte(client, make_user, monkeypatch, db):
-    """Dean 2026-12-03: verpasstes Türchen nachgeholt -> Liegestütze zählen auch im normalen Fortschritt;
-    gemerkt in carry, damit sie nicht das heutige Türchen füllen. Läuft mit dem echten Datum (nur bearbeitbare Woche)."""
+def test_nachholen_zaehlt_fuer_karte(client, make_user, monkeypatch):
+    """Dean 2026-12-03: verpasstes Türchen nachgeholt -> Liegestütze zählen auch im normalen Fortschritt (heute).
+    Läuft mit dem echten Datum (nur bearbeitbare Woche)."""
     import pytest
     from datetime import datetime, timezone
-    from conftest import run
     now = datetime.now(timezone.utc).date()
     if now.month != 12 or now.day < 2:
         pytest.skip("nur im Dezember ab dem 2.")
@@ -142,9 +142,28 @@ def test_nachholen_zaehlt_fuer_karte(client, make_user, monkeypatch, db):
     board = client.get("/api/board", headers=u["headers"]).json()
     me = next(x for x in board["users"] if x["user_id"] == u["user_id"])
     assert me["values"]["ex2"] == 60
-    doc = run(db.advent.find_one({"user_id": u["user_id"]}))
-    assert doc["carry"][now.isoformat()]["ex2"] == 60
     client.post("/api/advent/1/set", json={"part": 0, "value": 20}, headers=u["headers"])
     board = client.get("/api/board", headers=u["headers"]).json()
     me = next(x for x in board["users"] if x["user_id"] == u["user_id"])
     assert me["values"]["ex2"] == 20
+
+
+def test_normaler_fortschritt_zaehlt_fuer_offene_tuerchen(client, make_user, monkeypatch):
+    """Dean 2026-12-03: normal eingetragener Fortschritt zählt für offene Türchen, auch für verpasste
+    (alles ab dem Türchen-Datum bis heute). Abgehakte Türchen bleiben, wie sie sind; zukünftige zählen nichts."""
+    import pytest
+    from datetime import datetime, timezone
+    now = datetime.now(timezone.utc).date()
+    if now.month != 12 or now.day < 2:
+        pytest.skip("nur im Dezember ab dem 2.")
+    u = make_user("Advent10", handle="ADV10")
+    _today(monkeypatch, now)
+    week = _week_of(client, u)
+    r = client.put("/api/progress/me", json={"week_number": week, "days": {str(now.weekday()): {"ex2": 40}}},
+                    headers=u["headers"])
+    assert r.status_code == 200, r.text
+    days = client.get("/api/advent", headers=u["headers"]).json()["days"]
+    assert days[0]["late"] and days[0]["parts"][0]["value"] == 40  # Türchen 1 (Liegestütze, verpasst)
+    assert days[now.day]["parts"][0]["value"] == 0 if now.day < 24 else True  # morgen: noch zu
+
+

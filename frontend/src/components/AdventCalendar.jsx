@@ -236,7 +236,6 @@ function DoorDetail({ state, onClose, onChange }) {
       className="relative bg-[#0E0E0E] border-t lg:border-t-0 border-[#CCFF00]/60 px-4 py-2.5" data-testid="advent-detail">
       <div className="flex items-center justify-between gap-3">
         <p className="shrink-0 whitespace-nowrap text-[10px] uppercase tracking-[0.3em] text-[#CCFF00]">{t("advent.door", { n: state.day })}</p>
-        {!state.done && <p className="min-w-0 text-right text-[10px] leading-tight text-ink-3">{state.parts.some((p) => p.exercise_key) ? t("advent.counts") : t("advent.onlyHere")}</p>}
         {onClose && <button type="button" onClick={onClose} aria-label={t("common.close")} className="text-ink-3 hover:text-white -mr-1 p-1"><X size={16} /></button>}
       </div>
       {state.late && !state.done && <p className="text-[11px] text-[#FF8800] leading-snug">{t("advent.late")}</p>}

@@ -158,9 +158,9 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
   (`manualChunks` in vite.config.js: react, motion, icons, vendor) -> Hauptpaket 706 -> 344 KB.
 - **Fitness-Adventskalender (2026-12-01):** nur im Dezember, schwebendes Geschenk rechts unter der Kopfzeile (`components/AdventGift.jsx`, Punkt = heutiges Türchen offen) -> `components/AdventCalendar.jsx`
   (Anordnung/Farben wie in den Advent-Videos, `lib/advent.js`), Backend `backend/advent.py` (`ADVENT_TASKS`, `db.advent`).
-  Türchen von heute und früher gehen auf; Stand = Tageswerte der passenden Übung (gleiches Icon) + Einträge im Türchen;
-  „Eintragen“ schreibt bei passender Übung einen normalen Eintrag (zählt für die Karte), sonst nur im Türchen; Abhaken erst ab Ziel.
-  Verpasst = doppelte Menge, zählt nur Eintrag im Türchen. Eingabe wie beim Fortschritt (− Zahl + Speichern, `POST /advent/{day}/set`, setzt den Stand, auch nach unten). Videos: `promo/advent/make_day.py` (Anleitung docs/ADVENT-CHALLENGE.md).
+  Türchen von heute und früher gehen auf. Kalender und Fortschritt sind verbunden (2026-12-03): ein offenes Türchen zählt alle Tageswerte
+  der passenden Übung (gleiches Icon) ab seinem Datum bis heute + Einträge nur im Türchen; „Eintragen“ im Türchen schreibt bei passender
+  Übung einen normalen Eintrag von heute (auch beim Nachholen), sonst nur im Türchen. Abhaken erst ab Ziel, verpasst = doppelte Menge. Eingabe wie beim Fortschritt (− Zahl + Speichern, `POST /advent/{day}/set`, setzt den Stand, auch nach unten). Videos: `promo/advent/make_day.py` (Anleitung docs/ADVENT-CHALLENGE.md).
 - **Rückgängig (2026-11-29):** Meldung nach Spracheintrag hat „Rückgängig“ (`undoVoiceRef` im Dashboard).
 
 ## Aufbau
