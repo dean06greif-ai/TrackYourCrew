@@ -1,5 +1,57 @@
 # RepNinja: Strichmännchen-Videos in Serie (Plan, 2026-12-03)
 
+## Leitlinie von Dean (2026-12-03, gilt vor allem anderen)
+Alles einfach und aufgeräumt (wenige, schlichte Objekte, nichts überfüllt), aber was gezeigt wird, ist richtig gut:
+hochwertig, physikalisch richtig, korrekte Bewegungen, und schnell wiederholbar. Dafür ein festes Grundgerüst.
+**Umstellung auf 3D (2026-12-03):** Vektor-Puppe und 2D-Ausschnitt-Rig verworfen (Look falsch bzw. Schulter
+unnatürlich). RepNinja wird in Blender als 3D-Figur gebaut (durchgehendes Netz, Toon-Shader mit zwei Stufen, dicker
+schwarzer Rand über umgedrehte Hülle, orthografische Kamera vorne/seitlich = wirkt 2D), Bewegungen später aus Mixamo,
+Stirnband als Stoff. Die Abschnitte unten zur Vektor-Puppe sind damit überholt.
+
+## Meshy-Pro-Monat (ab 2026-12-03): alles holen, was wir danach brauchen
+Dean holt Meshy Pro für einen Monat. Ziel: danach ohne Meshy weitermachen können (Blender + Mixamo bleiben kostenlos).
+1. Endgültiges Modell: Multi-View aus `meshy/1_vorn.png`, `2_seite.png`, `3_hinten.png`, A- oder T-Pose, private
+   Lizenz; GLB + FBX herunterladen, dazu eine reduzierte Fassung (wenige Flächen) für Rig und Render.
+2. Rigging über die Meshy-Schnittstelle (liefert Gehen/Laufen gleich mit).
+3. Bewegungsbibliothek aus dem Meshy-Katalog, alles lokal speichern: stehen/atmen, gehen, joggen, rennen, springen,
+   hocken/Kniebeuge, Liegestütz, Klimmzug/hängen, Situp, Burpee, Plank, heben, fallen, aufstehen, Salto, jubeln,
+   schlafen, sitzen. Fehlendes später aus Mixamo (kostenlos) auf dasselbe Skelett.
+4. Requisiten aus Meshy (schlicht, im selben Toon-Stil): Klimmzugstange, Hantel, Langhantel, Bank, Wecker, Bett,
+   Spitzhacke, Treppe, Shaker, Handtuch.
+5. Alles mit Katalog in `promo/repninja/bibliothek/` (Name, Zweck, Quelle, Lizenz). Credits sparsam: erst ein Test je
+   Art, dann der Rest.
+Danach: Toon-Look (zwei Farbstufen, dicker Rand) und Stirnband-Bänder als Stoff in Blender selbst gebaut.
+
+## Baukasten (Entscheidung 2026-12-03, Dean: "wechseln können, ohne alles neu zu machen")
+Ein Körper, ein Skelett, alles andere steckbar:
+- **Körper:** `bibliothek/figur_ohne/model.glb` (ohne Hände, A-Pose). Stirnband und Augen werden aus dem Meshy-Netz
+  entfernt (Haut übermalt) und als eigene Teile neu gebaut.
+- **Hände:** eigene Teile am Handgelenk-Knochen: keine (Standard) / dezent / Faust / offen. Reserve: Finger-Modell
+  `bibliothek/figur/`, Faust-Modell `bibliothek/figur_v3/` (Vorderansicht der Faust noch falsch, Dean).
+- **Stirnband:** eigenes Teil, an/aus, Farbe frei (neon, schwarz, weiß, rot, blau), Bänder als Stoff (Physik).
+- **Augen/Mimik:** Bilder auf dem Kopf, austauschbar (böse, zu, froh, überrascht, müde, traurig, entschlossen,
+  schmerz); Wechsel am Takt.
+- **Körperfarbe:** frei (creme = RepNinja, weiß/grau = Nebenfiguren, rot/blau leuchtend wie in den Sauna-Videos,
+  dunkle Schattenfigur für "You vs You").
+- **Nebenfiguren** (Motivation, Disziplin, Ego, Talent, Boss, Worker …) = gleicher Körper ohne Stirnband, andere
+  Farbe/Augen, Name als Schild darüber.
+
+## Was 3D wird und was nicht
+- **3D (Kontakt, Perspektive, Bewegung):** Figur; Klimmzugstange, Kurzhantel, Langhantel mit Scheiben, Bank,
+  Handy, Shaker, Wecker, Bett, Spitzhacke, Kiste/Stufe, Münzen/Goldstapel, Saunabank, Laufbahn-Hürde.
+  Schlichte Formen in Blender selbst (Boden, Wand, Lampe, Stange, Kiste); Meshy nur für Dinge mit eigener Form
+  (Hantel, Shaker, Handy, Wecker, Spitzhacke, Bett, Jacke).
+- **Physik in Blender:** Stirnband-Bänder, Handtuch (Stoff), Schweißtropfen (Partikel), Kapuzenjacke (Meshy-Modell
+  + Stoff, später), fallende Münzen.
+- **2D im Schnitt (HyperFrames):** Texte, Namensschilder, Timer/Zähler/Temperatur, Hintergründe (Verlauf, Lichtkegel,
+  Stadt-Silhouette), Effekte (Blitz, Speedlines, Glühen), Untertitel.
+
+## Formate aus der Inspiration (inspiration/, inspiration/neu)
+Spuren übereinander mit 4 Figuren (Motivation/Ego/Disziplin/Obsession rennen, einer fällt), Klimmzug-Trio "wer
+lässt zuerst los", Worker vs Boss mit Goldstapel, Sauna "der Letzte gewinnt" mit Timer/Temperatur und rot/blau
+leuchtenden Figuren, Day 1/30/365. Gebraucht: Laufzyklus seitlich, hängen/loslassen, sitzen, schwitzen, umfallen,
+aufstehen, jubeln, arbeiten (Kurbel/Hacke), Glühen.
+
 Kanal „RepNinja“ (@trackyourcrew.de bleibt): Fitness-Motivation/Disziplin gemischt mit Werbung für TrackYourCrew.
 Figur: Deans Maskottchen, Vorlagen in `promo/figur/` (profilbild-final.png, posen-v2.png, character-sheet-ccff00.png).
 Farben: Figur #F6EEDC, Rand #0B0B0B (dick), Neon #CCFF00, Grau #2A2A2A/#4A4A4A.
