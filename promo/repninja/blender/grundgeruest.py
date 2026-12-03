@@ -508,6 +508,7 @@ if arm:
 def setup_outline(cam_dist, size, width=2.0, thresh=0.012):
     vl = bpy.context.view_layer
     vl.use_pass_mist = True
+    vl.use_pass_normal = True
     ms = scene.world.mist_settings
     ms.start = cam_dist - size; ms.depth = size * 2; ms.falloff = "LINEAR"
     t = bpy.data.node_groups.new("Rand", "CompositorNodeTree")
@@ -532,7 +533,21 @@ def setup_outline(cam_dist, size, width=2.0, thresh=0.012):
     L = t.links.new
     L(rl.outputs["Mist"], flt.inputs["Image"])
     L(flt.outputs["Image"], gt.inputs["Value"])
-    L(gt.outputs["Result"], dil.inputs["Mask"])
+    # zweite Quelle: Sprung in der Flächenrichtung (Glied vor Glied in fast gleicher Tiefe)
+    fn = t.nodes.new("CompositorNodeFilter")
+    try:
+        fn.inputs["Type"].default_value = "Sobel"
+    except Exception:
+        pass
+    ln = t.nodes.new("ShaderNodeVectorMath"); ln.operation = "LENGTH"
+    mn = t.nodes.new("ShaderNodeMapRange"); mn.inputs["From Min"].default_value = 1.2
+    mn.inputs["From Max"].default_value = 2.0; mn.clamp = True
+    mx = t.nodes.new("ShaderNodeMath"); mx.operation = "MAXIMUM"
+    L(rl.outputs["Normal"], fn.inputs["Image"])
+    L(fn.outputs["Image"], ln.inputs[0])
+    L(ln.outputs["Value"], mn.inputs["Value"])
+    L(gt.outputs["Result"], mx.inputs[0]); L(mn.outputs["Result"], mx.inputs[1])
+    L(mx.outputs[0], dil.inputs["Mask"])
     L(dil.outputs["Mask"], mix.inputs["Factor"])
     L(rl.outputs["Image"], mix.inputs["A"])
     L(mix.outputs["Result"], out.inputs[0])
