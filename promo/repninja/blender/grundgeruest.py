@@ -131,13 +131,193 @@ for v in bm.verts:
                 seen.add(o.index); stack.append(o)
     parts.append(comp)
 parts.sort(key=len, reverse=True)
-small = [v for comp in parts if len(comp) < len(bm.verts) * 0.01 for v in comp]
+small = [v for comp in parts if len(comp) < len(bm.verts) * 0.01 and min((BW @ x.co).z for x in comp) > zmin + H * 0.62 for v in comp]  # nur Bandreste am Hals
 bmesh.ops.delete(bm, geom=small, context="VERTS")
 bm.to_mesh(me); bm.free()
 me.materials.clear(); me.materials.append(M_SKIN)
 
 for p in me.polygons:
     p.use_smooth = True
+
+# ---------- Körper: Meshy-Form behalten, Netz gleichmäßig neu (Dean 2026-12-03: Selbstbau wirkte billig) ----------
+BODY = "meshy"  # "remesh" = exakte Meshy-Form mit sauberem Netz, "skin" = eigener Körper aus Röhren
+if arm and BODY == "remesh":
+    wscale = max(body.matrix_world.to_scale())
+    src = body.copy(); src.data = body.data.copy(); scene.collection.objects.link(src)
+    src.modifiers.clear()
+    for m in list(body.modifiers):
+        body.modifiers.remove(m)
+    bpy.context.view_layer.objects.active = body
+    for o in scene.objects:
+        o.select_set(o == body)
+    # Halsloch schließen, sonst wird das Voxel-Netz löchrig
+    bmh = bmesh.new(); bmh.from_mesh(body.data)
+    bmesh.ops.holes_fill(bmh, edges=bmh.edges, sides=0)
+    bmh.to_mesh(body.data); bmh.free()
+    zs = [v.co.z for v in body.data.vertices]; ys = [v.co.y for v in body.data.vertices]
+    Hl = max(max(zs) - min(zs), max(ys) - min(ys))
+    rm = body.modifiers.new("netz", "REMESH"); rm.mode = "VOXEL"
+    rm.voxel_size = Hl * 0.003; rm.use_smooth_shade = True
+    bpy.ops.object.modifier_apply(modifier="netz")
+    # Voxel-Treppen glätten (Form bleibt, nur die Oberfläche wird ruhig)
+    lap = body.modifiers.new("ruhig", "LAPLACIANSMOOTH"); lap.lambda_factor = 1.0; lap.iterations = 6
+    lap.use_volume_preserve = True; lap.use_normalized = True
+    bpy.ops.object.modifier_apply(modifier="ruhig")
+    sm = body.modifiers.new("glatt2", "SMOOTH"); sm.factor = 0.6; sm.iterations = 6
+    bpy.ops.object.modifier_apply(modifier="glatt2")
+    body.vertex_groups.clear()
+    for vg in src.vertex_groups:
+        body.vertex_groups.new(name=vg.name)
+    dt = body.modifiers.new("gewichte", "DATA_TRANSFER"); dt.object = src
+    dt.use_vert_data = True; dt.data_types_verts = {"VGROUP_WEIGHTS"}; dt.vert_mapping = "POLYINTERP_NEAREST"
+    dt.layers_vgroup_select_src = "ALL"; dt.layers_vgroup_select_dst = "NAME"
+    bpy.ops.object.modifier_apply(modifier="gewichte")
+    bpy.data.objects.remove(src)
+    am = body.modifiers.new("Armature", "ARMATURE"); am.object = arm
+    cs = body.modifiers.new("Gelenke", "CORRECTIVE_SMOOTH"); cs.factor = 0.8; cs.iterations = 12
+    cs.use_only_smooth = False; cs.rest_source = "ORCO"
+    me = body.data
+    me.materials.clear(); me.materials.append(M_SKIN)
+    print("[g] Meshy-Form neu vernetzt:", len(me.vertices), "Punkte")
+
+if arm and BODY == "meshy":
+    # Original-Meshy-Netz mit Meshys Gewichten (Blender-Auto-Gewichte waren schlechter, 2026-12-03)
+    bmf = bmesh.new(); bmf.from_mesh(body.data)
+    bmesh.ops.remove_doubles(bmf, verts=bmf.verts, dist=H * 0.0005 / max(body.matrix_world.to_scale()))
+    bmesh.ops.holes_fill(bmf, edges=bmf.edges, sides=0)
+    bmesh.ops.recalc_face_normals(bmf, faces=bmf.faces)
+    bmf.to_mesh(body.data); bmf.free()
+    cs = body.modifiers.new("Gelenke", "CORRECTIVE_SMOOTH"); cs.factor = 0.9; cs.iterations = 20
+    cs.use_only_smooth = False; cs.smooth_type = "LENGTH_WEIGHTED"; cs.rest_source = "BIND"
+    bpy.context.view_layer.objects.active = body
+    for o in scene.objects:
+        o.select_set(o == body)
+    bpy.ops.object.correctivesmooth_bind(modifier="Gelenke")  # Skelett steht hier noch in Ruhelage
+
+# ---------- Körper sauber neu bauen (Dean 2026-12-03: Meshy-Netz faltet an Gelenken) ----------
+# Skelettlinien aus den Knochen (Ruhelage), Dicke je Knochen aus dem Meshy-Körper gemessen, Skin-Modifier ergibt
+# ein durchgehendes, gleichmäßiges Netz; danach automatische Gewichte auf dasselbe Skelett.
+if arm and BODY == "skin":
+    AW = arm.matrix_world
+    bones = {b.name: (AW @ b.head_local, AW @ b.tail_local) for b in arm.data.bones}
+    MP = [BW @ v.co for v in me.vertices]
+
+    def thick(a, b):
+        """Median-Abstand der Meshy-Punkte von der Strecke a-b (nur Punkte im mittleren Teil der Strecke)."""
+        d = b - a; L2 = d.length_squared or 1e-9
+        rs = []
+        for p in MP:
+            t = (p - a).dot(d) / L2
+            if 0.2 < t < 0.8:
+                r = (p - (a + d * t)).length
+                if r < H * 0.12:
+                    rs.append(r)
+        rs.sort()
+        return rs[len(rs) // 2] if rs else H * 0.03
+
+    chain = [("Hips", "Spine02", "Spine01", "Spine", "neck"),
+             ("LeftArm", "LeftForeArm", "LeftHand"), ("RightArm", "RightForeArm", "RightHand"),
+             ("LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase"), ("RightUpLeg", "RightLeg", "RightFoot", "RightToeBase")]
+    verts, edges, radii, idx = [], [], [], {}
+
+    def vid(key, pos, r):
+        if key not in idx:
+            idx[key] = len(verts); verts.append(pos.copy()); radii.append(r)
+        return idx[key]
+
+    # Rumpf: Kette über die Knochenköpfe; Radius aus dem Meshy-Körper
+    rump = [bones[n][0] for n in chain[0]] + [bones["Head"][0]]
+    prev = None
+    for i, pos in enumerate(rump):
+        r = thick(rump[max(0, i - 1)], rump[min(len(rump) - 1, i + 1)])
+        if i == len(rump) - 1:
+            r = neck_r * 0.95
+        if i == len(rump) - 2:
+            r = neck_r * 1.0
+        k = vid(("r", i), pos, r)
+        if prev is not None:
+            edges.append((prev, k))
+        prev = k
+    neck_base = idx[("r", len(rump) - 2)]
+    chest = idx[("r", 3)]
+    # Arme: Schulterpunkt hängt an der Brust, dann Oberarm, Unterarm, rundes Ende
+    for side in ("Left", "Right"):
+        a0, _ = bones[side + "Arm"]; e0, _ = bones[side + "ForeArm"]; h0, ht = bones[side + "Hand"]
+        r_up = thick(a0, e0); r_lo = thick(e0, h0)
+        k0 = vid((side, 0), a0, r_up); edges.append((chest, k0))
+        k1 = vid((side, 1), e0, (r_up + r_lo) / 2); edges.append((k0, k1))
+        k2 = vid((side, 2), h0, r_lo); edges.append((k1, k2))
+        tip = h0 + (h0 - e0).normalized() * r_lo * 0.6
+        k3 = vid((side, 3), tip, r_lo * 0.98); edges.append((k2, k3))
+    # Beine bis zum Fuß; Fuß als kurzer, runder Stummel nach vorn
+    hips = idx[("r", 0)]
+    for side in ("Left", "Right"):
+        u0, _ = bones[side + "UpLeg"]; l0, _ = bones[side + "Leg"]; f0, _ = bones[side + "Foot"]; t0, tt = bones[side + "ToeBase"]
+        r_th = thick(u0, l0); r_sh = thick(l0, f0)
+        k0 = vid((side, "u"), u0, r_th); edges.append((hips, k0))
+        k1 = vid((side, "k"), l0, (r_th + r_sh) / 2); edges.append((k0, k1))
+        k2 = vid((side, "f"), f0, r_sh); edges.append((k1, k2))
+        fwd = (t0 - f0); fwd.z = 0
+        toe = Vector((f0.x, f0.y, f0.z * 0.5 + t0.z * 0.5)) + fwd.normalized() * max(fwd.length, r_sh * 2.2)
+        k3 = vid((side, "t"), toe, r_sh * 1.05); edges.append((k2, k3))
+    clean = bpy.data.meshes.new("KoerperSauber")
+    clean.from_pydata([tuple(v) for v in verts], edges, [])
+    cob = bpy.data.objects.new("KoerperSauber", clean); scene.collection.objects.link(cob)
+    sk = cob.modifiers.new("Skin", "SKIN"); sk.use_smooth_shade = True
+    for i, r in enumerate(radii):
+        cob.data.skin_vertices[0].data[i].radius = (r, r)
+    cob.data.skin_vertices[0].data[hips].use_root = True
+    ss = cob.modifiers.new("Glatt", "SUBSURF"); ss.levels = ss.render_levels = 2
+    bpy.context.view_layer.objects.active = cob
+    for o in scene.objects:
+        o.select_set(o == cob)
+    bpy.ops.object.modifier_apply(modifier="Skin")
+    bpy.ops.object.modifier_apply(modifier="Glatt")
+    bpy.ops.object.shade_smooth()
+    cob.data.materials.append(M_SKIN)
+    # Meshy-Körper ersetzen
+    bpy.data.objects.remove(body)
+    body = cob; body.name = "Koerper"; me = body.data
+    BW = body.matrix_world.copy(); BWI = BW.inverted()
+    # Gewichte selbst setzen: jeder Punkt gehört zum nächsten Knochenstück; nur mit Eltern/Kind weich überblendet
+    # (automatische Gewichte verschmelzen sonst die Beine)
+    segs = {}
+    for bn in arm.data.bones:
+        hd = AW @ bn.head_local
+        kids = [c for c in bn.children if c.name in bones and "end" not in c.name.lower() and "front" not in c.name.lower()]
+        if kids:
+            tl = AW @ kids[0].head_local
+        elif bn.parent:
+            tl = hd + (hd - AW @ bn.parent.head_local).normalized() * H * 0.05
+        else:
+            continue
+        segs[bn.name] = (hd, tl, bn.parent.name if bn.parent else None)
+    skip = {"head_end", "headfront", "Head"}
+    def seg_dist(p, a_, b_):
+        d = b_ - a_; t = max(0.0, min(1.0, (p - a_).dot(d) / (d.length_squared or 1e-9)))
+        return (p - (a_ + d * t)).length, t
+    groups = {n: body.vertex_groups.new(name=n) for n in segs if n not in skip}
+    for v in me.vertices:
+        p = BW @ v.co
+        best = sorted(((seg_dist(p, sa, sb)[0], n) for n, (sa, sb, _) in segs.items() if n not in skip))
+        d0, n0 = best[0]
+        dist0, t0 = seg_dist(p, segs[n0][0], segs[n0][1])
+        # Nachbar zum Überblenden: Elternknochen am Anfang, Kind am Ende des Stücks
+        nb = None
+        if t0 < 0.25 and segs[n0][2] in groups:
+            nb, w = segs[n0][2], (0.25 - t0) / 0.25 * 0.5
+        elif t0 > 0.75:
+            ch = [n for n, sg in segs.items() if sg[2] == n0 and n in groups]
+            if ch:
+                nb, w = ch[0], (t0 - 0.75) / 0.25 * 0.5
+        if nb:
+            groups[n0].add([v.index], 1 - w, "REPLACE"); groups[nb].add([v.index], w, "ADD")
+        else:
+            groups[n0].add([v.index], 1.0, "REPLACE")
+    am = body.modifiers.new("Armature", "ARMATURE"); am.object = arm
+    body.parent = arm
+    body.matrix_parent_inverse = arm.matrix_world.inverted()
+    print("[g] sauberer Körper:", len(me.vertices), "Punkte")
 
 # ---------- Kopf ----------
 bpy.ops.mesh.primitive_uv_sphere_add(segments=96, ring_count=48, radius=HEAD_R, location=HEAD_C)
@@ -148,6 +328,8 @@ neck_top = HEAD_C.z - HEAD_R * 0.7
 bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=neck_r * 0.92, depth=neck_top - cut_z + H * 0.08,
                                     location=(HEAD_C.x, HEAD_C.y, (neck_top + cut_z) / 2 - H * 0.025))
 neck = bpy.context.active_object; neck.name = "Hals"
+if arm and BODY == "skin":
+    neck.hide_render = True; neck.hide_viewport = True  # sauberer Körper hat einen eigenen Hals
 bpy.ops.object.shade_smooth(); neck.data.materials.append(M_SKIN)
 
 
@@ -176,9 +358,9 @@ def eye_shape(kind, side):
 def make_eyes(kind):
     obs = []
     for side in (1, -1):
-        sx = 0.47 * side
+        sx = 0.33 * side
         pts = eye_shape(kind, side)
-        verts = [(HEAD_C.x + (sx + x * 1.25) * HEAD_R, HEAD_C.y - HEAD_R * 1.2, HEAD_C.z + (z * 1.25 - 0.12) * HEAD_R) for x, z in pts]
+        verts = [(HEAD_C.x + (sx + x * 1.35) * HEAD_R, HEAD_C.y - HEAD_R * 1.2, HEAD_C.z + (z * 1.35 - 0.16) * HEAD_R) for x, z in pts]
         mesh = bpy.data.meshes.new(f"Auge_{kind}_{side}")
         mesh.from_pydata(verts, [], [list(range(len(verts)))])
         ob = bpy.data.objects.new(mesh.name, mesh); scene.collection.objects.link(ob)
@@ -199,6 +381,16 @@ def make_eyes(kind):
 
 
 eyes = {k: make_eyes(k) for k in ("boese", "zu", "froh")}
+M_GLANZ = flat("Glanz", (1, 1, 1))
+for side in ():  # Glanzpunkte vorerst aus (saßen in der Schrägansicht neben dem Auge)
+    gx, gz = HEAD_C.x + (0.33 + 0.11) * side * HEAD_R, HEAD_C.z - 0.10 * HEAD_R
+    bpy.ops.mesh.primitive_circle_add(vertices=16, radius=HEAD_R * 0.028, fill_type="NGON",
+                                      location=(gx, HEAD_C.y - HEAD_R * 1.2, gz), rotation=(math.radians(90), 0, 0))
+    gl = bpy.context.active_object; gl.name = f"Glanz_{side}"; gl.data.materials.append(M_GLANZ)
+    sw = gl.modifiers.new("aufKopf", "SHRINKWRAP"); sw.target = head; sw.wrap_method = "PROJECT"
+    sw.use_project_y = True; sw.use_negative_direction = True; sw.use_positive_direction = True; sw.offset = HEAD_R * 0.005
+    gl.parent = head; gl.matrix_parent_inverse = head.matrix_world.inverted()
+    eyes["boese"].append(gl)
 for k, obs in eyes.items():
     for ob in obs:
         ob.hide_render = k != "boese"
@@ -221,9 +413,9 @@ sd = band.modifiers.new("Dicke", "SOLIDIFY"); sd.thickness = HEAD_R * 0.03; sd.o
 bpy.ops.object.shade_smooth(); band.data.materials.append(M_NEON)
 
 # Knoten hinten (leicht rechts, wie auf Deans Rückansicht)
-knot_pos = HEAD_C + Vector((HEAD_R * 0.18, HEAD_R * 1.02, HEAD_R * 0.2))
-bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=HEAD_R * 0.16, location=knot_pos)
-knot = bpy.context.active_object; knot.name = "Knoten"; knot.scale = (1.15, 0.7, 0.9)
+knot_pos = HEAD_C + Vector((HEAD_R * 0.12, HEAD_R * 1.0, HEAD_R * 0.26))
+bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=HEAD_R * 0.13, location=knot_pos)
+knot = bpy.context.active_object; knot.name = "Knoten"; knot.scale = (1.0, 0.55, 1.0)
 bpy.ops.object.shade_smooth(); knot.data.materials.append(M_NEON)
 
 
@@ -244,6 +436,11 @@ def ribbon(name, length, width, droop, spread):
             a = 2 * i
             faces.append((a - 2, a - 1, a + 1, a))
     mesh = bpy.data.meshes.new(name); mesh.from_pydata(verts, [], faces)
+    uv = mesh.uv_layers.new(name="UV")
+    for poly in mesh.polygons:
+        for li in poly.loop_indices:
+            vi = mesh.loops[li].vertex_index
+            uv.data[li].uv = ((vi // 2) / segs, 1.0 if vi % 2 == 0 else 0.0)
     ob = bpy.data.objects.new(name, mesh); scene.collection.objects.link(ob)
     ob.data.materials.append(M_NEON)
     ob.modifiers.new("Dicke", "SOLIDIFY").thickness = HEAD_R * 0.025
@@ -257,10 +454,10 @@ rib_top = ribbon("Band_oben", HEAD_R * 1.7, HEAD_R * 0.36, 0.55, 0.08)
 rib_bot = ribbon("Band_unten", HEAD_R * 1.4, HEAD_R * 0.30, 0.95, 0.03)
 
 # Blitz auf dem oberen Band: kräftige Zickzack-Form wie in Deans Vorlage, auf beiden Seiten des Bandes
-BOLT = [(0.10, 0.50), (-0.18, -0.02), (0.02, -0.02), (-0.10, -0.50), (0.20, 0.06), (0.00, 0.06)]
+BOLT = [(0.16, 0.50), (-0.20, -0.04), (0.03, -0.04), (-0.14, -0.50), (0.22, 0.08), (0.00, 0.08)]
 
 
-def bolt_on(rib, at=0.5, size=None):
+def bolt_on(rib, at=0.78, size=None):
     vs = rib.data.vertices
     segs = len(vs) // 2 - 1
     i = int(segs * at)
@@ -270,19 +467,29 @@ def bolt_on(rib, at=0.5, size=None):
     up = (top - bot).normalized()
     along = (nxt - c).normalized()
     n = along.cross(up).normalized()
-    size = size or (top - bot).length * 1.25
+    size = size or (top - bot).length * 1.1
     obs = []
     for sgn in (1, -1):
         off = n * sgn * (HEAD_R * 0.045)
-        verts = [tuple(c + off + along * (u * 1.7 * size * sgn) + up * (v * size)) for u, v in BOLT]
+        verts = [tuple(c + off + along * (u * 1.5 * size * sgn) + up * (v * size)) for u, v in BOLT]
         m = bpy.data.meshes.new("Blitz"); m.from_pydata(verts, [], [(0, 1, 2), (0, 2, 5), (2, 3, 4), (2, 4, 5)])
         ob = bpy.data.objects.new("Blitz", m); scene.collection.objects.link(ob); ob.data.materials.append(M_INK)
         obs.append(ob)
     return obs
 
 
-bolts = bolt_on(rib_top)
-bolt = bolts[0]
+# Blitz als Bild auf dem Band (klebt an der Oberfläche, wie in der Vorlage)
+M_BAND_BLITZ = toon("NeonBlitz", NEON, NEON_D, 0.42)
+nt = M_BAND_BLITZ.node_tree
+img = nt.nodes.new("ShaderNodeTexImage")
+img.image = bpy.data.images.load(str(Path(__file__).resolve().parent / "blitz_band.png"))
+mixb = nt.nodes.new("ShaderNodeMix"); mixb.data_type = "RGBA"; mixb.inputs["B"].default_value = (*lin(INK), 1)
+emi = next(n for n in nt.nodes if n.type == "EMISSION")
+ramp = next(n for n in nt.nodes if n.type == "VALTORGB")
+nt.links.new(ramp.outputs[0], mixb.inputs["A"]); nt.links.new(img.outputs["Alpha"], mixb.inputs["Factor"])
+nt.links.new(mixb.outputs["Result"], emi.inputs[0])
+rib_top.data.materials[0] = M_BAND_BLITZ
+bolts = []
 stirnband = [band, knot, rib_top, rib_bot] + bolts
 for ob in stirnband[1:]:
     ob.parent = band; ob.matrix_parent_inverse = band.matrix_world.inverted()
@@ -312,15 +519,20 @@ def setup_outline(cam_dist, size, width=2.0, thresh=0.012):
         flt.inputs["Type"].default_value = "Sobel"
     except Exception:
         pass
-    gt = t.nodes.new("ShaderNodeMath"); gt.operation = "GREATER_THAN"; gt.inputs[1].default_value = thresh
+    gt = t.nodes.new("ShaderNodeMapRange"); gt.inputs["From Min"].default_value = thresh * 0.6
+    gt.inputs["From Max"].default_value = thresh * 1.4; gt.clamp = True
     dil = t.nodes.new("CompositorNodeDilateErode"); dil.inputs["Size"].default_value = int(width)
+    try:
+        dil.inputs["Type"].default_value = "Distance"
+    except Exception:
+        pass
     mix = t.nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"
     mix.inputs["B"].default_value = (*lin(INK), 1)
     out = t.nodes.new("NodeGroupOutput")
     L = t.links.new
     L(rl.outputs["Mist"], flt.inputs["Image"])
-    L(flt.outputs["Image"], gt.inputs[0])
-    L(gt.outputs[0], dil.inputs["Mask"])
+    L(flt.outputs["Image"], gt.inputs["Value"])
+    L(gt.outputs["Result"], dil.inputs["Mask"])
     L(dil.outputs["Mask"], mix.inputs["Factor"])
     L(rl.outputs["Image"], mix.inputs["A"])
     L(mix.outputs["Result"], out.inputs[0])
@@ -338,9 +550,9 @@ for eng in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT"):
         scene.render.engine = eng; break
     except TypeError:
         pass
-scene.render.resolution_x = scene.render.resolution_y = 1000
+scene.render.resolution_x = scene.render.resolution_y = 2000
 scene.view_settings.view_transform = "Standard"
-setup_outline(8, H * 0.7, width=2, thresh=0.035)
+setup_outline(8, H * 0.7, width=3, thresh=0.06)
 zc = (zmin + zmax) / 2
 for name, ang in (("vorn", 0), ("seite", 90), ("hinten", 180), ("schraeg", 35)):
     a = math.radians(ang)
@@ -356,7 +568,7 @@ if arm:
         scene.frame_start, scene.frame_end = f0, f1
         scene.render.fps = 30
         cam.location = (8, 0, zc); cam.rotation_euler = (math.radians(90), 0, math.radians(90))
-        scene.render.resolution_x = scene.render.resolution_y = 720
+        scene.render.resolution_x = scene.render.resolution_y = 1600
         scene.render.filepath = str(OUT / "lauf_") 
         scene.render.image_settings.file_format = "PNG"
         bpy.ops.render.render(animation=True)

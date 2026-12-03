@@ -117,3 +117,29 @@ Bewegungen kosten nur Zahlen. Damit fallen fast alle Big-Li-Probleme von selbst 
   Videos ist das gewollt.
 - Ganz neue Körperlagen (z. B. Salto) brauchen jeweils neue Posen; einfache Übungen sind schnell.
 - Video-KI (Kling) höchstens für einzelne Spezial-Szenen, braucht Guthaben, vorher Testclip.
+
+
+## Rivalen (Vorlagen von Dean, 2026-12-03, `promo/figur/`)
+- **FlexRogue** (`repninja_flexrogue.png`): gleiche Statur wie RepNinja -> derselbe saubere Körper + Skelett.
+  Neu: dunkelrotes Stirnband, Narbe auf der Wange (Textur, animierbar z. B. Aufleuchten), eigene Mimik (fieses
+  Grinsen, Lachen, wütend, "…"), zerfetzter roter Umhang mit X auf dem Rücken (Stoff-Physik in Blender).
+- **BlazeBulk** (`rivale_blazebulk.png`): andere Statur (riesige Arme/Fäuste, breite Schultern) -> eigenes Modell
+  über Meshy (Multi-View aus seinem Turnaround). Erst den Körper OHNE Weste bauen (wiederverwendbar für weitere
+  Muskel-Figuren), Weste mit Flammen-Logo als eigenes Teil. Orange Stirnband mit Flamme, Mimik mit offenem Mund.
+- Beide bekommen wie RepNinja steckbare Teile (Stirnband, Augen/Mund, Kleidung, Farbe).
+
+## Gesichter universell (Dean 2026-12-03)
+Eine gemeinsame Gesichts-Bibliothek für ALLE Figuren (RepNinja, Nebenfiguren, Rivalen): Augen und Mund getrennt,
+als Bilder mit festem Ankerpunkt auf dem Kopf (Mitte unter dem Stirnband), gleiche Größe je Kopfradius. So passt jedes
+Gesicht auf jeden Kopf; Figur-Eigenheiten (Narbe, Farbe) liegen in einer eigenen Schicht darüber.
+- Augen: böse, entschlossen, zu, froh (^^), überrascht, zusammengekniffen (><), müde, traurig, fies (schräg), Schmerz.
+- Mund (optional, sonst ohne Mund wie RepNinja): offen schreien, lachen, Zähne zusammenbeißen, Grinsen, "o".
+- Extras als Bildchen über dem Kopf: Ausrufezeichen-Striche, "!!", Funkeln, Ärger-Zeichen, Schweißtropfen, "…".
+- Wechsel im Video per Zeitmarke (z. B. "1,2 s: Augen=entschlossen, Extra=Funkeln"), weiche Blinzel-Übergänge.
+Quelle der Formen: Deans Sheets (`promo/figur/`); als saubere Vektor/PNG-Vorlagen einmal zeichnen lassen.
+
+## Animation "Stirnband aufsetzen" (Dean-Wunsch)
+Intro-/Signatur-Moment: RepNinja hält das Band vor sich, legt es um die Stirn, Hände gehen nach hinten, Knoten wird
+fest gezogen (kurzer Ruck, Bänder schnellen nach hinten), Augen wechseln auf "entschlossen", Blitz leuchtet auf.
+Umsetzung: Arm-Bewegung von Hand im Rig (Keyframes), Stirnband über Formschlüssel (offen -> um den Kopf -> Knoten),
+Bänder mit Stoff-Physik. Wiederverwendbar als Einstieg für Motivationsvideos.

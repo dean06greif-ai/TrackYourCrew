@@ -1,0 +1,17 @@
+C:\Users\dean0\Desktop\Claude\Fit-Tracker\promo\repninja\blender\build_repninja.py:40: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m.use_nodes = True
+C:\Users\dean0\Desktop\Claude\Fit-Tracker\promo\repninja\blender\build_repninja.py:63: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m.use_nodes = True
+C:\Users\dean0\Desktop\Claude\Fit-Tracker\promo\repninja\blender\build_repninja.py:223: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  world.use_nodes = True
+00:09.359  render           | Saved: 'C:\Users\dean0\Desktop\Claude\Fit-Tracker\promo\repninja\blender\out\look_vorn.png'
+00:09.812  render           | Saved: 'C:\Users\dean0\Desktop\Claude\Fit-Tracker\promo\repninja\blender\out\look_seite.png'
+00:10.234  render           | Saved: 'C:\Users\dean0\Desktop\Claude\Fit-Tracker\promo\repninja\blender\out\look_34.png'
+Info: Saved as "repninja.blend"
+
+FBX export starting... 'C:\\Users\\dean0\\Desktop\\Claude\\Fit-Tracker\\promo\\repninja\\blender\\out\\repninja_tpose.fbx'
+export finished in 0.0237 sec.
+[repninja] fertig
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:33:43)
+
+Blender quit
