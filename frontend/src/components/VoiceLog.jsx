@@ -10,12 +10,13 @@ import { toast } from "sonner";
 import { parseVoiceLog, isDone, joinSpeech, capitalizeSpeech } from "../lib/voiceLog";
 import { matchVoiceCommand } from "../lib/stopwatch";
 import { useMicEnabled } from "../lib/mic";
-import { useVoiceChannel, useSilenceTimeout, cleanSpeech, mentionsStopwatch, kickVoice, useVoiceState } from "../lib/voiceHub";
+import { useVoiceChannel, useSilenceTimeout, cleanSpeech, mentionsStopwatch, kickVoice, useVoiceState, afterQuiet, setGlobalVoice } from "../lib/voiceHub";
 import { exerciseLabel } from "../lib/exercises";
 import { formatAmount } from "../lib/amount";
 import ExerciseIcon from "./ExerciseIcon";
-import { spokenDigits, fixHeardNames, resolveAmbiguous, pickTranscript } from "../lib/voiceLog";
+import { spokenDigits, fixHeardNames, resolveAmbiguous, pickTranscript, appendSpeech } from "../lib/voiceLog";
 import { learnAlias } from "../lib/voiceAlias";
+import { learnNumberFix, forgetNumberFix, learnNumberWord } from "../lib/voiceNumbers";
 
 const SpeechRec = typeof window !== "undefined" ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
 const SILENCE_MS = 1400; // Pause, nach der ausgewertet wird (Dean 2026-11-29: war 2,5 s – zu träge)
@@ -56,6 +57,12 @@ export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose,
   const shownRef = useRef(""); // dasselbe für die Anzeige (Satzanfang groß)
   const silenceRef = useRef(0);
   const stoppedRef = useRef(!!initialItems);
+  // Prüfen-Ansicht hört weiter zu (Dean 2026-12-05): weitere Sätze kommen dazu statt verloren zu gehen.
+  // base: schon vorhandene Einträge (vom Dashboard-Mikro), picked: per Nachfrage gewählt, removed/edited: von Hand geändert
+  const [listenMore, setListenMore] = useState(true);
+  const review = useRef({ base: initialItems || [], baseAsk: initialAmbiguous || [], picked: [], answered: new Set(), removed: new Set(), edited: {}, heard: [] });
+  const [editing, setEditing] = useState(""); // Eintrag (key|day|mode), dessen Menge gerade geändert wird
+  const [howMany, setHowMany] = useState({}); // Nachfrage „Wie viele?“: Eingabe je Index
 
   const evaluate = useCallback((text) => parseVoiceLog(text, exercises, todayIdx), [exercises, todayIdx]);
   // Erkennung läuft unabhängig von Board-Aktualisierungen (neue exercises-Liste) weiter
@@ -69,6 +76,8 @@ export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose,
     stoppedRef.current = true;
     window.clearTimeout(silenceRef.current);
     const r = evalRef.current(text ?? finalRef.current);
+    if (text) finalRef.current = text;
+    review.current.heard = r.heard || [];
     setItems(r.items);
     setUnknown(r.unknown);
     setAsk(r.ambiguous || []);
@@ -80,43 +89,97 @@ export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose,
   }, [autoApply, t]);
   useEffect(() => () => window.clearTimeout(silenceRef.current), []);
 
-  const listening = phase === "listening" && !!SpeechRec;
-  const bump = useSilenceTimeout(listening, PANEL_TIMEOUT_MS, () => (onTimeout || onClose)?.());
+  const listening = (phase === "listening" || (phase === "review" && listenMore)) && !!SpeechRec;
+  // in der Prüfen-Ansicht nur das Mikro aus, die Einträge bleiben stehen
+  const bump = useSilenceTimeout(listening, PANEL_TIMEOUT_MS, () => {
+    if (phase === "review") { setListenMore(false); setGlobalVoice(false); } else (onTimeout || onClose)?.();
+  });
+  const sig = (it) => `${it.key}|${it.day}|${it.mode}`;
+  // Prüfen-Ansicht: alles Gehörte neu auswerten (auch Korrekturen wie „nein, 10“) und mit den Handänderungen mischen
+  const reviewUpdate = (text) => {
+    const v = review.current;
+    const r = evalRef.current(text);
+    v.heard = r.heard || [];
+    const fresh = [...v.base, ...r.items].filter((it) => !v.removed.has(sig(it)))
+      .map((it) => (v.edited[sig(it)] != null ? { ...it, amount: v.edited[sig(it)] } : it));
+    setItems([...fresh, ...v.picked.filter((x) => !fresh.some((f) => sig(f) === sig(x)))]);
+    setUnknown(r.unknown);
+    setAsk([...v.baseAsk, ...(r.ambiguous || [])].filter((a) => !v.answered.has(a.phrase)));
+  };
   useEffect(() => { if (!SpeechRec) { setError("unsupported"); setPhase("error"); } }, []);
   useVoiceChannel(listening, lang, (texts, isFinal) => {
-    if (stoppedRef.current) return;
     bump();
     const tr = cleanSpeech(pickTranscript(texts, exercises));
-    // Stoppuhr-Befehle regelt das Dashboard-Mikro bzw. die Stoppuhr selbst
-    if (!tr || mentionsStopwatch(tr) || (matchVoiceCommand(tr) && !/\d/.test(tr) && !isDone(tr))) return;
-    if (isFinal) finalRef.current += ` ${tr}`;
+    const inReview = stoppedRef.current;
+    // Stoppuhr-Befehle regelt das Dashboard-Mikro bzw. die Stoppuhr selbst; „trag ein“ beendet die Aufnahme
+    const cmd = tr && !/\d/.test(tr) && !isDone(tr) ? matchVoiceCommand(tr) : null;
+    if (cmd === "save" && isFinal && !inReview && finalRef.current.trim()) { finish(); return; }
+    if (!tr || mentionsStopwatch(tr) || cmd) return;
+    if (isFinal) shownRef.current = joinSpeech(shownRef.current, tr);
+    if (inReview) {
+      // weitere Sätze in der Prüfen-Ansicht: dazunehmen
+      if (!isFinal) return;
+      finalRef.current = appendSpeech(finalRef.current, tr);
+      setHeard(shownRef.current);
+      reviewUpdate(finalRef.current);
+      return;
+    }
+    if (isFinal) finalRef.current = appendSpeech(finalRef.current, tr);
     const all = `${finalRef.current} ${isFinal ? "" : tr}`.trim();
     // Anzeige: Satzanfang groß (ausgewertet wird `all`)
-    if (isFinal) shownRef.current = joinSpeech(shownRef.current, tr);
     setHeard(isFinal ? shownRef.current : joinSpeech(shownRef.current, tr));
     const r = evalRef.current(all);
     setItems(r.items);
     if (r.done) { finish(all); return; }
     // Stille abwarten: nur wenn schon etwas Brauchbares erkannt wurde
+    // erst bei echter Ruhe auswerten (spricht man weiter oder rechnet der Server noch, wird gewartet)
     window.clearTimeout(silenceRef.current);
-    if (r.items.length || r.refused || r.ambiguous?.length) silenceRef.current = window.setTimeout(() => finish(all), SILENCE_MS);
+    if (r.items.length || r.refused || r.ambiguous?.length) afterQuiet(silenceRef, SILENCE_MS, () => finish(isFinal ? undefined : all));
   }, (code) => {
     // Safari beendet manchmal still: dann einfach auswerten, was schon gehört wurde
-    if (code === "stopped") { finish(); return; }
+    if (code === "stopped") { if (stoppedRef.current) setListenMore(false); else finish(); return; }
+    if (stoppedRef.current) { setListenMore(false); return; } // Prüfen-Ansicht bleibt
     stoppedRef.current = true;
     setError(code);
     setPhase("error");
   });
 
   const byKey = Object.fromEntries(exercises.map((e) => [e.key, e]));
-  const pick = (ai, ex) => {
+  const pick = (ai, ex, amount) => {
     const a = ask[ai];
-    const next = [...items, ...resolveAmbiguous(a, ex)];
-    learnAlias(a.phrase, ex.key);
+    const got = resolveAmbiguous(amount != null ? { ...a, amount } : a, ex);
+    const next = [...items, ...got];
+    if (a.needNumber) learnNumberWord(a.word, amount); // „sex Liegestütze“ -> nach zweimal gilt „sex“ als 6
+    else learnAlias(a.phrase, ex.key);
+    review.current.picked.push(...got);
+    review.current.answered.add(a.phrase);
     const rest = ask.filter((_, i) => i !== ai);
     setItems(next);
     setAsk(rest);
     if (!rest.length && autoApply) applyRef.current(next); // „Erst bestätigen“ aus -> direkt eintragen
+  };
+  const dismiss = (ai) => {
+    review.current.answered.add(ask[ai].phrase);
+    setAsk((l) => l.filter((_, i) => i !== ai));
+  };
+  const removeItem = (idx) => {
+    review.current.removed.add(sig(items[idx]));
+    setItems((l) => l.filter((_, i) => i !== idx));
+  };
+  // Menge von Hand ändern: die App lernt, wie Zahlen bei diesem Nutzer falsch ankommen (lib/voiceNumbers)
+  const editAmount = (s0, raw) => {
+    if (editing !== s0) return;
+    setEditing("");
+    const it = items.find((x) => sig(x) === s0);
+    const v = Math.round(Number(String(raw).replace(",", ".")) * 100) / 100;
+    if (!it || !(v >= 0) || v === it.amount) return;
+    const h = review.current.heard.find((x) => x.key === it.key && x.day === it.day);
+    if (h && !h.conv) {
+      if (h.fixed && v === h.said) forgetNumberFix(h.said);
+      else learnNumberFix(h.said, v);
+    }
+    review.current.edited[sig(it)] = v;
+    setItems((l) => l.map((x) => (sig(x) === s0 ? { ...x, amount: v } : x)));
   };
   const chip = (it, idx, removable) => {
     const ex = byKey[it.key];
@@ -125,10 +188,23 @@ export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose,
       <span key={`${it.key}-${it.day}-${idx}`} className="inline-flex items-center gap-1.5 border border-[#333] bg-[#0A0A0A] pl-2 pr-1 py-1 text-xs" data-testid="voice-item">
         <span className="w-2 h-2 shrink-0" style={{ background: ex.color || "#CCFF00" }} />
         <span className="text-white">{exerciseLabel(ex)}</span>
-        <span className="text-[#CCFF00] font-bold">{ex.type === "activity" ? "✓" : `${it.mode === "add" ? "+" : "="}${formatAmount(it.amount, ex.unit, locale)}`}</span>
+        {removable && ex.type !== "activity" && editing === sig(it) ? (
+          <input type="text" inputMode="decimal" autoFocus defaultValue={String(it.amount).replace(".", locale?.startsWith("en") ? "." : ",")}
+            onBlur={(e) => editAmount(sig(it), e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") editAmount(sig(it), e.currentTarget.value); if (e.key === "Escape") setEditing(""); }}
+            aria-label={t("voice.editAmount")} data-testid="voice-item-input"
+            className="w-14 bg-black border border-[#CCFF00] text-[#CCFF00] font-bold text-xs px-1 py-0 focus:outline-none" />
+        ) : removable && ex.type !== "activity" ? (
+          <button type="button" onClick={() => setEditing(sig(it))} title={t("voice.editAmount")} aria-label={t("voice.editAmount")} data-testid="voice-item-amount"
+            className="text-[#CCFF00] font-bold underline decoration-dotted decoration-[#CCFF00]/50 underline-offset-2">
+            {`${it.mode === "add" ? "+" : "="}${formatAmount(it.amount, ex.unit, locale)}`}
+          </button>
+        ) : (
+          <span className="text-[#CCFF00] font-bold">{ex.type === "activity" ? "✓" : `${it.mode === "add" ? "+" : "="}${formatAmount(it.amount, ex.unit, locale)}`}</span>
+        )}
         {(it.day !== todayIdx || it.mode === "day") && <span className="text-ink-3">· {dayNames[it.day]}</span>}
         {removable && (
-          <button type="button" onClick={() => setItems((l) => l.filter((_, i) => i !== idx))} className="ml-0.5 p-0.5 text-ink-3 hover:text-white" aria-label={t("common.remove")} data-testid="voice-item-remove">
+          <button type="button" onClick={() => removeItem(idx)} className="ml-0.5 p-0.5 text-ink-3 hover:text-white" aria-label={t("common.remove")} data-testid="voice-item-remove">
             <X size={12} weight="bold" />
           </button>
         )}
@@ -158,7 +234,26 @@ export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose,
       {phase === "review" && (
         <>
           {/* Nur wenn wirklich unklar (Dean 2026-11-29): antippen, die App merkt es sich nach zweimal */}
-          {ask.map((a, ai) => (
+          {ask.map((a, ai) => a.needNumber ? (
+            // „zwanzich Liegestütze“: Zahl nicht verstanden -> nachfragen; die App merkt sich das Wort nach zweimal
+            <form key={`${a.phrase}-${ai}`} onSubmit={(e) => { e.preventDefault(); const v = Number(String(howMany[ai] ?? "").replace(",", ".")); if (v > 0 && byKey[a.candidates[0]]) pick(ai, byKey[a.candidates[0]], v); }}
+              className="border border-[#FFD700]/40 bg-[#FFD700]/[0.05] p-2.5" data-testid="voice-ask-number">
+              <p className="text-[11px] text-ink-2 mb-2">
+                {t("voice.howMany", { name: byKey[a.candidates[0]] ? exerciseLabel(byKey[a.candidates[0]]) : "", text: a.label })}
+              </p>
+              <div className="flex items-center gap-1.5">
+                <input type="text" inputMode="decimal" autoFocus value={howMany[ai] ?? ""} onChange={(e) => setHowMany((m) => ({ ...m, [ai]: e.target.value }))}
+                  aria-label={t("voice.editAmount")} data-testid="voice-ask-number-input"
+                  className="w-20 bg-black border border-[#333] focus:border-[#CCFF00] text-white text-xs px-2 py-1.5 focus:outline-none" />
+                <button type="submit" className="border border-[#333] hover:border-[#CCFF00] px-2.5 py-1.5 text-xs text-white" data-testid="voice-ask-number-ok">
+                  <Check size={12} weight="bold" />
+                </button>
+                <button type="button" onClick={() => dismiss(ai)} className="px-2 py-1.5 text-[10px] uppercase tracking-widest text-ink-3 hover:text-white">
+                  {t("voice.skip")}
+                </button>
+              </div>
+            </form>
+          ) : (
             <div key={`${a.phrase}-${ai}`} className="border border-[#FFD700]/40 bg-[#FFD700]/[0.05] p-2.5" data-testid="voice-ask">
               <p className="text-[11px] text-ink-2 mb-2">
                 {t("voice.which", { text: `${formatAmount(a.amount, "", locale)} ${a.label || ""}`.trim() })}
@@ -170,7 +265,7 @@ export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose,
                     <span className="w-2 h-2 shrink-0" style={{ background: byKey[k].color || "#CCFF00" }} />{exerciseLabel(byKey[k])}
                   </button>
                 ))}
-                <button type="button" onClick={() => setAsk((l) => l.filter((_, i) => i !== ai))} className="px-2 py-1.5 text-[10px] uppercase tracking-widest text-ink-3 hover:text-white" data-testid="voice-ask-none">
+                <button type="button" onClick={() => dismiss(ai)} className="px-2 py-1.5 text-[10px] uppercase tracking-widest text-ink-3 hover:text-white" data-testid="voice-ask-none">
                   {t("voice.none")}
                 </button>
               </div>

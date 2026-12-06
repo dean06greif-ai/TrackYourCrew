@@ -1,0 +1,159 @@
+// Spracheingabe 2026-12-05: Selbstkorrektur (4 Sprachen), mehrere Sätze sammeln, Zahlen lernen
+import { describe, test, expect, beforeEach } from "vitest";
+import { parseVoiceLog, appendSpeech, resolveAmbiguous } from "./voiceLog";
+import { learnNumberFix, forgetNumberFix, learnNumberWord, learnedNumbers } from "./voiceNumbers";
+import { stopwatchWins, routeStopwatch, afterQuiet, _setVoiceStateForTest } from "./voiceHub";
+import { findSpokenExercise } from "./voiceLog";
+import { vi } from "vitest";
+
+let store = {};
+globalThis.window = {
+  localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } },
+  setTimeout: (...a) => globalThis.setTimeout(...a), clearTimeout: (t) => globalThis.clearTimeout(t),
+  dispatchEvent: () => true,
+};
+
+const DE = [
+  { key: "lauf", name: "Lauf", unit: "km" },
+  { key: "push", name: "Liegestütze", unit: "" },
+  { key: "pull", name: "Klimmzüge", unit: "" },
+  { key: "plank", name: "Plank", unit: "Sek." },
+];
+const EN = [{ key: "run", name: "Running", unit: "km" }, { key: "pu", name: "Push-ups", unit: "" }, { key: "pl", name: "Pull-ups", unit: "" }];
+const ES = [{ key: "fl", name: "Flexiones", unit: "" }, { key: "do", name: "Dominadas", unit: "" }];
+const FR = [{ key: "po", name: "Pompes", unit: "" }, { key: "tr", name: "Tractions", unit: "" }];
+const NONE = { fixes: {}, words: {} };
+const p = (text, ex = DE, numbers = NONE) => parseVoiceLog(text, ex, 3, {}, numbers);
+const amounts = (r) => Object.fromEntries(r.items.map((it) => [it.key, it.amount]));
+
+describe("Selbstkorrektur im Satz", () => {
+  test.each([
+    ["20 Liegestütze, nein ich meinte 10", DE, { push: 10 }],
+    ["15 Liegestütze … Mist, nein 10", DE, { push: 10 }],
+    ["15 Liegestütze scheiße nein zehn", DE, { push: 10 }],
+    ["ich habe heute zwanzig Liegestütze gemacht, ich meine zehn", DE, { push: 10 }],
+    ["Liegestütze 20, nein 12", DE, { push: 12 }],
+    ["10 km gelaufen, Moment, 5", DE, { lauf: 5 }],
+    ["20 Liegestütze und 15 Klimmzüge, nein 10", DE, { push: 20, pull: 10 }],
+    ["20 Liegestütze und 15 Klimmzüge, nein 10 Liegestütze", DE, { push: 10, pull: 15 }],
+    ["20 Liegestütze, nein 10 Klimmzüge", DE, { pull: 10 }],
+    ["20 push-ups, no I mean 10", EN, { pu: 10 }],
+    ["twenty push ups, actually fifteen", EN, { pu: 15 }],
+    ["5 km running, oops, 6", EN, { run: 6 }],
+    ["30 pull-ups, sorry, 13", EN, { pl: 13 }],
+    ["20 flexiones, no, quiero decir 10", ES, { fl: 10 }],
+    ["veinte dominadas, mierda, mejor dicho doce", ES, { do: 12 }],
+    ["20 pompes, non je veux dire 10", FR, { po: 10 }],
+    ["vingt tractions, merde, plutôt quinze", FR, { tr: 15 }],
+  ])("%s", (text, ex, want) => {
+    expect(amounts(p(text, ex))).toEqual(want);
+  });
+
+  test("ohne neue Zahl bleibt alles, wie es war", () => {
+    expect(amounts(p("20 Liegestütze und keine Klimmzüge"))).toEqual({ push: 20, pull: 0 });
+    expect(amounts(p("no pull-ups today", EN))).toEqual({ pl: 0 });
+  });
+  test("schwaches Wort + andere Übung = neuer Eintrag, „noch“ ist keine Korrektur", () => {
+    expect(amounts(p("20 Liegestütze, Moment, 10 Klimmzüge"))).toEqual({ push: 20, pull: 10 });
+    expect(amounts(p("20 Liegestütze, warte, noch 10 Klimmzüge"))).toEqual({ push: 20, pull: 10 });
+  });
+});
+
+describe("mehrere Sätze sammeln", () => {
+  test("Sätze werden angehängt, nichts geht verloren", () => {
+    let buf = "";
+    for (const s of ["20 Liegestütze", "und 10 Klimmzüge", "dann noch 5 km gelaufen"]) buf = appendSpeech(buf, s);
+    expect(amounts(p(buf))).toEqual({ push: 20, pull: 10, lauf: 5 });
+  });
+  test("Browser liefert den ganzen Text erneut", () => {
+    expect(appendSpeech("20 Liegestütze", "20 Liegestütze und 10 Klimmzüge")).toBe("20 Liegestütze und 10 Klimmzüge");
+    expect(appendSpeech("20 Liegestütze.", "20 liegestütze und 5 km")).toBe("20 liegestütze und 5 km");
+    // bewusst wiederholter Satz zählt doppelt
+    expect(amounts(p(appendSpeech("10 Klimmzüge", "10 Klimmzüge")))).toEqual({ pull: 20 });
+  });
+  test("eine Korrektur reicht nicht in den nächsten Satz hinein", () => {
+    let buf = appendSpeech("", "10 Klimmzüge nein ich meinte 15");
+    buf = appendSpeech(buf, "20 Liegestütze");
+    expect(amounts(p(buf))).toEqual({ pull: 15, push: 20 });
+  });
+  test("Zahl aus dem vorigen Satz gilt nicht für einen neuen Satz ohne Zahl", () => {
+    const r = p(appendSpeech("10 Klimmzüge", "zwanzisch Liegestütze"));
+    expect(amounts(r)).toEqual({ pull: 10 });
+    expect(r.ambiguous[0]).toMatchObject({ needNumber: true, candidates: ["push"] });
+    expect(amounts(p("10 Klimmzüge und Liegestütze"))).toEqual({ pull: 10, push: 10 }); // im selben Satz weiter wie bisher
+  });
+  test("Korrektur im nächsten Satz", () => {
+    expect(amounts(p(appendSpeech("20 Liegestütze", "nein, ich meinte 10")))).toEqual({ push: 10 });
+  });
+  test("„nochmal / weiter / trag ein“ mitten im Eintragen wirft nichts weg", () => {
+    const sw = [DE[3]];
+    const route = routeStopwatch("nochmal", sw, findSpokenExercise);
+    expect(route).toEqual({ cmd: "restart", active: true });
+    expect(stopwatchWins(route, { buffered: true })).toBe(false);
+    expect(stopwatchWins(routeStopwatch("und nochmal 10 Klimmzüge", sw, findSpokenExercise), { logLike: true })).toBe(false);
+    expect(stopwatchWins(route, {})).toBe(true); // allein: weiter Stoppuhr
+    expect(stopwatchWins(routeStopwatch("starte Plank", sw, findSpokenExercise), { buffered: true })).toBe(true);
+  });
+  test("ausgewertet wird erst, wenn nicht mehr gesprochen/erkannt wird", () => {
+    vi.useFakeTimers();
+    const fn = vi.fn();
+    const timer = { current: 0 };
+    _setVoiceStateForTest("working");
+    afterQuiet(timer, 1400, fn);
+    vi.advanceTimersByTime(3000);
+    expect(fn).not.toHaveBeenCalled();
+    _setVoiceStateForTest("listening");
+    vi.advanceTimersByTime(400);
+    expect(fn).toHaveBeenCalledTimes(1);
+    _setVoiceStateForTest("");
+    vi.useRealTimers();
+  });
+});
+
+describe("Zahlen lernen", () => {
+  beforeEach(() => { store = {}; });
+
+  test("Zahl-Verhörer erst nach zweimal gleicher Korrektur", () => {
+    learnNumberFix(50, 15);
+    expect(learnedNumbers().fixes).toEqual({});
+    learnNumberFix(50, 15);
+    expect(learnedNumbers().fixes).toEqual({ 50: 15 });
+    const r = p("50 Liegestütze", DE, learnedNumbers());
+    expect(amounts(r)).toEqual({ push: 15 });
+    expect(r.heard).toEqual([{ key: "push", day: 3, said: 50, fixed: true, conv: false }]);
+  });
+  test("anders korrigiert = neu zählen, zurück aufs Gehörte = vergessen", () => {
+    learnNumberFix(50, 15); learnNumberFix(50, 15);
+    learnNumberFix(50, 16);
+    expect(learnedNumbers().fixes).toEqual({});
+    learnNumberFix(50, 16);
+    expect(learnedNumbers().fixes).toEqual({ 50: 16 });
+    forgetNumberFix(50);
+    expect(learnedNumbers().fixes).toEqual({});
+  });
+  test("gehörte Zahl je Eintrag (mit Einheiten-Umrechnung nicht lernen)", () => {
+    const r = p("20 Liegestütze und 500 m gelaufen");
+    expect(r.heard).toEqual([
+      { key: "push", day: 3, said: 20, fixed: false, conv: false },
+      { key: "lauf", day: 3, said: 500, fixed: false, conv: true },
+    ]);
+  });
+  test("typische Wort-Verhörer vor einer Übung", () => {
+    expect(amounts(p("for push-ups", EN))).toEqual({ pu: 4 });
+    expect(amounts(p("I went to the gym", EN))).toEqual({});
+  });
+  test("unbekanntes Wort vor der Übung -> „Wie viele?“, nach zweimal gelernt", () => {
+    const r = p("zwanzisch Klimmzüge");
+    expect(r.items).toEqual([]);
+    expect(r.ambiguous).toHaveLength(1);
+    expect(r.ambiguous[0]).toMatchObject({ needNumber: true, word: "zwanzisch", candidates: ["pull"] });
+    expect(resolveAmbiguous({ ...r.ambiguous[0], amount: 20 }, DE[2])).toEqual([{ key: "pull", amount: 20, day: 3, mode: "add" }]);
+    learnNumberWord("zwanzisch", 20);
+    learnNumberWord("zwanzisch", 20);
+    expect(learnedNumbers().words).toEqual({ zwanzisch: 20 });
+    expect(amounts(p("zwanzisch Klimmzüge", DE, learnedNumbers()))).toEqual({ pull: 20 });
+  });
+  test("ohne fremdes Wort keine Nachfrage", () => {
+    expect(p("ich habe heute Klimmzüge gemacht").ambiguous).toEqual([]);
+  });
+});

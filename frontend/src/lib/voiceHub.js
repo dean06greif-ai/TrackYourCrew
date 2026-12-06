@@ -73,6 +73,17 @@ function setVoiceState(st) {
   voiceState = st;
   try { window.dispatchEvent(new Event(VOICE_STATE_EVENT)); } catch { /* egal */ }
 }
+// Spricht der Nutzer gerade bzw. rechnet der Server noch (iPhone/Groq)? Dann noch nicht auswerten,
+// sonst geht der nächste Satz verloren (Dean 2026-12-05)
+export const voiceBusy = () => voiceState === "speech" || voiceState === "working";
+// Nach `ms` Ruhe fn() aufrufen, solange gesprochen/erkannt wird weiter warten. timer = useRef / Objekt mit .current
+export function afterQuiet(timer, ms, fn) {
+  window.clearTimeout(timer.current);
+  const tick = () => { if (voiceBusy()) timer.current = window.setTimeout(tick, 300); else fn(); };
+  timer.current = window.setTimeout(tick, ms);
+}
+export const _setVoiceStateForTest = (st) => { voiceState = st; };
+
 export function useVoiceState() {
   const [st, setSt] = useState(voiceState);
   useEffect(() => {
@@ -382,6 +393,15 @@ export function useVoiceConfirm() {
 export const SW_EVENT = "tyc:sw";
 const SW_WORD = /\b(stoppuhr|stopuhr|uhr|timer|stopwatch|clock|cron[oó]metro|temporizador|reloj|chrono|chronom[eè]tre|minuteur|minuterie)\b/i;
 export const mentionsStopwatch = (text) => SW_WORD.test(String(text || ""));
+
+// Gilt ein erkannter Stoppuhr-Befehl wirklich der Stoppuhr? Ein bloßes „nochmal“, „weiter“, „warte“, „trag ein“
+// mitten im Eintragen („20 Liegestütze … und nochmal 10 Klimmzüge“) gehört zum Eintrag und darf das schon
+// Gehörte nicht wegwerfen (Dean 2026-12-05). Mit Stoppuhr-Wort oder Übungsname bleibt es ein Stoppuhr-Befehl.
+export function stopwatchWins(route, { buffered = false, logLike = false } = {}) {
+  if (!route) return false;
+  if (!route.active) return true;
+  return !buffered && !logLike;
+}
 
 // Entscheidet für das Dashboard-Mikro: null (kein Stoppuhr-Befehl) | {cmd, key} | {cmd, ask: true} | {cmd, active: true}
 // swExercises = Übungen mit Stoppuhr (Zeit-Einheit), findEx(text, list) findet eine davon im Satz.

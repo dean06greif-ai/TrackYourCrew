@@ -13,6 +13,7 @@
 import { detectExerciseKind, normalizeName, exerciseLabel } from "./exercises";
 import { parseUnit } from "./ranks";
 import { learnedAliases } from "./voiceAlias";
+import { learnedNumbers } from "./voiceNumbers";
 
 const strip = (s) => (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 
@@ -598,6 +599,123 @@ function splitAmounts(seg, exercises) {
   return found.every((ex, i) => ex && ex !== found[i - 1]) ? parts.map((p) => p.join(" ")) : [seg];
 }
 
+// ── Selbstkorrektur im Satz (Dean 2026-12-05) ──────────────────────────
+// „20 Liegestütze, nein ich meinte 10“, „15 … Mist, nein 10“, „10 km, actually 5“ -> der neue Wert gilt.
+// Starke Wörter (nein, ich meinte, I mean …) dürfen auch die Übung wechseln („20 Liegestütze, nein 10 Klimmzüge“),
+// schwache (Moment, warte, Schimpfwörter …) nur die Zahl: „20 Liegestütze, Moment, 10 Klimmzüge“ sind zwei Einträge.
+// Nennt die Korrektur eine Übung, die vorher schon eine Zahl hatte, wird genau diese korrigiert.
+const STRONG = [
+  "nein ich meinte", "nein ich meine", "ich meinte", "ich meine", "ich mein", "besser gesagt", "oder besser", "ach nein", "nein", "nee", "quatsch", "korrektur", "falsch", "sorry",
+  "no i mean", "no i meant", "i mean", "i meant", "i said", "scratch that", "make that", "make it", "correction", "rather", "nope", "no",
+  "no quiero decir", "quiero decir", "queria decir", "mejor dicho", "mas bien", "o sea", "digo", "perdon", "corrijo",
+  "non je veux dire", "je veux dire", "je voulais dire", "plutot", "pardon", "non",
+].map((p) => p.split(" "));
+const WEAK_MARK = ["moment", "warte", "eigentlich", "wait", "actually", "hold on", "espera", "en realidad", "attends", "en fait", "enfin"].map((p) => p.split(" "));
+const SWEAR = /^(mist|scheisse|scheiss|verdammt|kacke|mann|menno|shit|fuck|damn|dammit|crap|oops|ups|hoppla|mierda|joder|hostia|ostia|merde|putain|zut|mince)$/;
+const MARKS = [...STRONG.map((w) => ({ w, strong: true })), ...WEAK_MARK.map((w) => ({ w, strong: false }))].sort((a, b) => b.w.length - a.w.length);
+const SEP = /^(und|and|y|et|dann|then|plus|ausserdem|\|)$/;
+
+export function applyCorrections(text, exercises = []) {
+  const words = String(text || "").split(/\s+/).filter(Boolean);
+  let toks = [];
+  for (let i = 0; i < words.length;) {
+    const m = MARKS.find((x) => x.w.every((w, k) => words[i + k] === w));
+    if (m) { toks.push({ mark: true, strong: m.strong, orig: words.slice(i, i + m.w.length) }); i += m.w.length; continue; }
+    toks.push(SWEAR.test(words[i]) ? { mark: true, strong: false, orig: [words[i]] } : { t: words[i] });
+    i += 1;
+  }
+  if (!toks.some((x) => x.mark)) return String(text || "");
+  const plain = (x) => x && !x.mark && !SEP.test(x.t) && !NUMBER.test(x.t);
+  const list = (exercises || []).filter((e) => e.type !== "activity");
+  const exIn = (ws) => (ws.length ? findExercise(ws.join(" "), ws, list) : null);
+  // Wörter, die zu der Zahl an Stelle k gehören (dahinter bis zum nächsten Trenner; Name zuerst: davor)
+  const around = (k, stop) => {
+    let e = k + 1;
+    while (e < stop && plain(toks[e])) e += 1;
+    let b = k;
+    while (b > 0 && plain(toks[b - 1])) b -= 1;
+    return { end: e, after: toks.slice(k + 1, e).map((x) => x.t), before: toks.slice(b, k).map((x) => x.t) };
+  };
+  let i = 0;
+  while (i < toks.length) {
+    if (!toks[i].mark) { i += 1; continue; }
+    let j = i;
+    let strong = false;
+    while (j < toks.length && toks[j].mark) { strong = strong || toks[j].strong; j += 1; }
+    const prefix = [];
+    let n = j;
+    while (plain(toks[n])) { prefix.push(toks[n].t); n += 1; }
+    const prev = toks.slice(0, i).map((x, k) => (!x.mark && NUMBER.test(x.t) ? k : -1)).filter((k) => k >= 0);
+    // keine Korrektur: keine neue Zahl, keine alte Zahl, oder „Moment, ich hab noch 10 …“
+    if (!toks[n] || toks[n].mark || !NUMBER.test(toks[n].t) || !prev.length || prefix.length > 2 || ADD.test(prefix.join(" "))) { i = j; continue; }
+    let e = n + 1;
+    const tail = [];
+    while (plain(toks[e])) { tail.push(toks[e].t); e += 1; }
+    const tailEx = exIn(tail);
+    const tailNames = !!tailEx || tail.some((w) => spokenUnit(w));
+    let k = prev[prev.length - 1];
+    if (tailEx) {
+      const same = [...prev].reverse().find((p) => { const a = around(p, i); return exIn(a.after) === tailEx || exIn(a.before) === tailEx; });
+      if (same != null) k = same;
+      else {
+        const lastEx = exIn(around(k, i).after) || exIn(around(k, i).before);
+        if (lastEx && lastEx !== tailEx && !strong) { i = j; continue; } // „…, Moment, 10 Klimmzüge“ = neuer Eintrag
+      }
+    }
+    const { end, after } = around(k, i);
+    const repl = [...prefix, toks[n].t, ...(tailNames ? tail : [...after, ...tail])].map((t) => ({ t }));
+    toks = [...toks.slice(0, k), ...repl, ...toks.slice(end, i), ...toks.slice(e)];
+    i = k + repl.length + Math.max(0, i - end);
+  }
+  return toks.flatMap((x) => (x.mark ? x.orig : [x.t])).join(" ");
+}
+
+// ── Zahlen, die als Wort ankommen (Dean 2026-12-05) ─────────────────────
+// Typische Verhörer, nur direkt vor einer Übung oder Einheit und nur, wenn im Satzteil sonst keine Zahl steht.
+// Dazu die gelernten Wörter (lib/voiceNumbers).
+const HEARD_NUM = {
+  sex: 6, secks: 6, zex: 6, frei: 3, zahne: 10, sehn: 10, elfen: 11, fier: 4, funf: 5, fumf: 5, zwanzich: 20, dreissich: 30, vierzich: 40, funfzich: 50,
+  for: 4, fore: 4, to: 2, too: 2, tu: 2, ate: 8, won: 1, tree: 3, free: 3, fife: 5, sicks: 6, tin: 10, twelf: 12,
+  ces: 6, dose: 12, tress: 3,
+  dis: 10, cette: 7, set: 7, sis: 6, sank: 5, nef: 9, cens: 100,
+};
+function numberWord(toks, exercises, words) {
+  if (toks.some((t) => NUMBER.test(t))) return null;
+  for (let i = 0; i < toks.length - 1; i++) {
+    const v = words?.[toks[i]] ?? HEARD_NUM[toks[i]];
+    if (v == null) continue;
+    const rest = toks.slice(i + 1);
+    if (spokenUnit(rest[0]) || findExercise(rest.join(" "), rest, exercises)) return { i, value: v };
+  }
+  return null;
+}
+// Gelernte Zahl-Verhörer („50“ statt „15“) ersetzen; merkt sich, was ursprünglich gehört wurde
+function applyNumberFixes(text, fixes, heardOf) {
+  if (!fixes || !Object.keys(fixes).length) return text;
+  return text.split(" ").map((t) => {
+    if (!NUMBER.test(t) || fixes[String(Number(t))] == null) return t;
+    const to = String(fixes[String(Number(t))]);
+    heardOf[to] = Number(t);
+    return to;
+  }).join(" ");
+}
+
+// Mehrere Sätze sammeln (Dean 2026-12-05): neues Endergebnis an das bisher Gehörte hängen. Manche Browser
+// (Android) liefern den ganzen bisherigen Text erneut: dann nichts doppelt zählen.
+const normSpeech = (s) => strip(s).replace(/[.,!?;:„“"'|]/g, " ").replace(/\s+/g, " ").trim();
+export function appendSpeech(prev, chunk) {
+  const p = String(prev || "").trim();
+  const c = String(chunk || "").trim();
+  if (!c) return p;
+  if (!p) return c;
+  const np = normSpeech(p);
+  const nc = normSpeech(c);
+  // ganzer Text noch einmal, mit neuem Ende (Android). Ein einzeln wiederholter Satz zählt dagegen
+  // („10 Klimmzüge“ … „10 Klimmzüge“ = zwei Sätze), sonst ginge ein bewusster zweiter Satz verloren
+  if (nc.startsWith(`${np} `)) return c;
+  return `${p} | ${c}`; // „|“ trennt die Sätze: eine Korrektur reicht nicht in den nächsten Satz hinein
+}
+
 // Gelernte Verhörer (lib/voiceAlias) durch den Übungsnamen ersetzen
 function applyAliases(text, exercises, aliases) {
   let out = String(text || "");
@@ -610,10 +728,11 @@ function applyAliases(text, exercises, aliases) {
   return out;
 }
 
-export function parseVoiceLog(spoken, exercises, today = 0, aliases = learnedAliases()) {
+export function parseVoiceLog(spoken, exercises, today = 0, aliases = learnedAliases(), numbers = learnedNumbers()) {
   const text = applyAliases(fixHeardNames(spoken, exercises), exercises, aliases);
   const done = isDone(text);
-  const clean0 = wordsToDigits(stripDone(text));
+  const heardOf = {}; // gelernte Zahl -> ursprünglich gehörte
+  const clean0 = applyNumberFixes(applyCorrections(wordsToDigits(stripDone(text)), exercises), numbers?.fixes, heardOf);
   const globalToks = clean0.split(/\s+/);
   const globalDays = daysIn(globalToks, today);
   const globalDay = globalDays.days.length ? globalDays.days[0] : null;
@@ -625,24 +744,35 @@ export function parseVoiceLog(spoken, exercises, today = 0, aliases = learnedAli
     const list = named ? [named] : exercises;
     return { items: days.flatMap((day) => list.map((e) => ({ key: e.key, amount: 0, day, mode: "day", clear: true }))), unknown: [], done, clear: true };
   }
-  const segments = joinDays(clean0)
+  // si: Satz (durch „|“ getrennt, lib appendSpeech) – Zahlen einer Aufzählung gelten nur im selben Satz
+  const segments = joinDays(clean0).split(/\s*\|\s*/).flatMap((sentence, si) => sentence
     .split(/\s*(?:,|;|\bund\b|\band\b|\bdann\b|\bthen\b|\by\b|\bet\b|\bplus\b|\bausserdem\b)\s*/)
     .map((x) => x.trim())
     .filter(Boolean)
     // segDays: Tag vor der Aufzählung gilt auch für die abgetrennten Teile
     .flatMap((x) => {
       const segDays = daysIn(x.split(/\s+/), today);
-      return splitAmounts(x, exercises).map((seg) => ({ seg, segDays }));
-    });
+      return splitAmounts(x, exercises).map((seg) => ({ seg, segDays, si }));
+    }));
   const items = [];
   const unknown = [];
   const ambiguous = [];
   const amounts = []; // Zahlen der Reihe nach (für Aufzählungen)
   const bare = [];    // Namen ohne eigene Zahl
-  for (const { seg, segDays } of segments) {
+  const heard = [];   // je Eintrag die gehörte Zahl (zum Lernen in der Prüfen-Ansicht)
+  const nonAct = exercises.filter((e) => e.type !== "activity");
+  for (const part of segments) {
+    let { seg } = part;
+    const { segDays, si } = part;
     const ref = explicitRef(seg, exercises);
     if (ref && !ref.ex) { unknown.push(seg); continue; } // „Übung 6“ / „Übung Lila“ gibt es nicht
-    const toks = (ref ? ref.rest : seg).split(/\s+/).filter(Boolean);
+    let toks = (ref ? ref.rest : seg).split(/\s+/).filter(Boolean);
+    // „sex Liegestütze“ = 6 (typische und gelernte Verhörer, nur ohne andere Zahl im Satzteil)
+    const nw = numberWord(toks, nonAct, numbers?.words);
+    if (nw) {
+      toks = toks.map((t, i) => (i === nw.i ? String(nw.value) : t));
+      if (!ref) seg = toks.join(" ");
+    }
     const numIdx = toks.findIndex((t) => /^\d+(\.\d+)?$/.test(t));
     // Aktivität (z. B. „heute war ich im Gym“): keine Zahl nötig, der Tag gilt als erledigt.
     // Passt auch eine Übung: die mit ihrem Namen genannte gewinnt, sonst mit Zahl die Übung
@@ -678,7 +808,12 @@ export function parseVoiceLog(spoken, exercises, today = 0, aliases = learnedAli
       // „10 Klimmzüge, Liegestütze und HSPU“: Name ohne Zahl -> Zahl aus der Aufzählung
       const named2 = exercises.filter((e) => e.type !== "activity" && namedIn(seg, e));
       const one = named2.length ? named2 : [ref?.ex || findExercise(seg, toks, exercises.filter((e) => e.type !== "activity"))].filter(Boolean);
-      if (one.length) bare.push({ at: amounts.length, list: one, own: daysIn(toks, today) });
+      if (one.length) {
+        // ein Wort, das keine Übung ist, steht davor („zwanzich Liegestütze“): ist vermutlich die Zahl -> nachfragen
+        const left = nameWords(toks).filter((w) => !findExercise(w, [w], nonAct) && !VERB_KIND.some((v) => v.re.test(w)));
+        const word = one.length === 1 && left.length === 1 ? left[0] : null;
+        bare.push({ at: amounts.length, list: one, own: daysIn(toks, today), word, days, mode: named.days.length ? "day" : "add", si });
+      }
       continue;
     }
     let amount = none ? 0 : Number(toks[numIdx]);
@@ -709,7 +844,12 @@ export function parseVoiceLog(spoken, exercises, today = 0, aliases = learnedAli
     // weitere im selben Teil genannte Übungen („10 Klimmzüge Liegestütze“) bekommen dieselbe Zahl
     const oneNumber = toks.filter((t) => NUMBER.test(t)).length === 1;
     const also = oneNumber ? exercises.filter((e) => e !== ex && e.type !== "activity" && namedIn(seg, e) && namedIn(seg, ex) && sameKind(e, ex)) : [];
-    amounts.push({ amount, su, days, mode, kindOf: ex });
+    amounts.push({ amount, su, days, mode, kindOf: ex, si });
+    const eu0 = parseUnit(ex.unit) || {};
+    const conv = !!(su && eu0.toBase && su.toBase !== eu0.toBase);
+    for (const day of (mode === "set" ? days.slice(0, 1) : days)) {
+      heard.push({ key: ex.key, day, said: heardOf[String(amount)] ?? amount, fixed: heardOf[String(amount)] != null, conv });
+    }
     for (const entry of [ex, ...also].flatMap((e) => entriesFor(e, { amount, su, days, mode }))) {
       const prev = items.find((it) => it.key === entry.key && it.day === entry.day && it.mode === entry.mode);
       if (!prev) items.push(entry);
@@ -718,8 +858,15 @@ export function parseVoiceLog(spoken, exercises, today = 0, aliases = learnedAli
   }
   // Aufzählung auflösen: Zahl davor, sonst danach – nur bei gleicher Art (Wiederholungen nicht auf km)
   for (const b of bare) {
-    const src = amounts[b.at - 1] || amounts[b.at];
-    if (!src) continue;
+    const src = [amounts[b.at - 1], amounts[b.at]].find((a) => a && a.si === b.si);
+    if (!src) {
+      if (b.word) {
+        const said = String(spoken || "").split(/\s+/).map((o) => o.replace(/^[„“"'.,!?;:]+|[“"'.,!?;:]+$/g, ""));
+        const label = said.find((o) => strip(o) === b.word) || b.word;
+        ambiguous.push({ phrase: b.word, label, word: b.word, needNumber: true, candidates: [b.list[0].key], amount: null, su: null, days: b.days, mode: b.mode });
+      }
+      continue;
+    }
     for (const e of b.list) {
       if (!sameKind(e, src.kindOf)) continue;
       const days = b.own.mentioned && b.own.days.length ? b.own.days : src.days;
@@ -728,5 +875,5 @@ export function parseVoiceLog(spoken, exercises, today = 0, aliases = learnedAli
       }
     }
   }
-  return { items, unknown, ambiguous, done };
+  return { items, unknown, ambiguous, done, heard };
 }

@@ -8,11 +8,11 @@ import { Microphone, MicrophoneSlash } from "@phosphor-icons/react";
 import { useI18n } from "../i18n";
 import { useMicEnabled } from "../lib/mic";
 import { speechLang, isTimeUnit } from "../lib/stopwatch";
-import { parseVoiceLog, findSpokenExercise, pickTranscript, joinSpeech } from "../lib/voiceLog";
+import { parseVoiceLog, findSpokenExercise, pickTranscript, joinSpeech, appendSpeech } from "../lib/voiceLog";
 import { isActivity } from "../lib/activities";
 import { toast } from "sonner";
 import {
-  useVoiceChannel, useSilenceTimeout, useGlobalVoice, setGlobalVoice, cleanSpeech, routeStopwatch, SW_EVENT, kickVoice, prepareVoice } from "../lib/voiceHub";
+  useVoiceChannel, useSilenceTimeout, useGlobalVoice, setGlobalVoice, cleanSpeech, routeStopwatch, SW_EVENT, kickVoice, prepareVoice, stopwatchWins, afterQuiet } from "../lib/voiceHub";
 
 const GLOBAL_TIMEOUT_MS = 10000;
 const QUIET_MS = 900;
@@ -59,9 +59,9 @@ export function useGlobalVoiceRouter({ exercises, todayIdx, formOpen, panelOpen,
   const on = useGlobalVoice();
   const allowed = useMicEnabled();
   useEffect(() => { if (!allowed && on) setGlobalVoice(false); }, [allowed, on]);
-  const st = useRef({ buf: "", quiet: 0, silence: 0, ask: null, askTimer: 0, last: "", said: "", saidTimer: 0 });
+  const st = useRef({ buf: "", quiet: 0, silence: { current: 0 }, ask: null, askTimer: 0, last: "", said: "", saidTimer: 0 });
   const props = useRef({});
-  props.current = { exercises, todayIdx, formOpen, openForm, onItems, onHeard, onAsk };
+  props.current = { exercises, todayIdx, formOpen, panelOpen, openForm, onItems, onHeard, onAsk };
   const off = () => setGlobalVoice(false);
   useEffect(() => { prepareVoice(); }, []); // iPhone: schon wissen, ob der Server erkennt
   const bump = useSilenceTimeout(on && !panelOpen, GLOBAL_TIMEOUT_MS, off);
@@ -69,7 +69,7 @@ export function useGlobalVoiceRouter({ exercises, todayIdx, formOpen, panelOpen,
     if (on) return undefined;
     const v = st.current;
     v.buf = ""; v.ask = null; v.said = "";
-    window.clearTimeout(v.quiet); window.clearTimeout(v.silence); window.clearTimeout(v.askTimer);
+    window.clearTimeout(v.quiet); window.clearTimeout(v.silence.current); window.clearTimeout(v.askTimer);
     return undefined;
   }, [on]);
 
@@ -85,7 +85,11 @@ export function useGlobalVoiceRouter({ exercises, todayIdx, formOpen, panelOpen,
     const v = st.current;
     const text = cleanSpeech(raw);
     if (!text || (text === v.last && !isFinal)) return;
-    if (text === v.last && routeStopwatch(text, swList(), findSpokenExercise)) return; // nach Pause schon erledigt
+    const p = props.current;
+    // sieht nach Eintrag aus (Zahl oder erkannte Übung) bzw. läuft schon ein Eintrag: dann ist „nochmal/weiter/warte“ kein Stoppuhr-Befehl
+    const logLike = /\d/.test(text) || parseVoiceLog(text, p.exercises || [], p.todayIdx).items.length > 0;
+    const swCtx = { buffered: !!v.buf, logLike };
+    if (text === v.last && stopwatchWins(routeStopwatch(text, swList(), findSpokenExercise), swCtx)) return; // nach Pause schon erledigt
     v.last = text;
     window.setTimeout(() => { if (v.last === text) v.last = ""; }, 1500);
     const list = swList();
@@ -100,9 +104,20 @@ export function useGlobalVoiceRouter({ exercises, todayIdx, formOpen, panelOpen,
         return;
       }
     }
-    const route = routeStopwatch(text, list, findSpokenExercise);
-    if (route) {
+    const flush = () => {
+      window.clearTimeout(v.silence.current);
+      const res = parseVoiceLog(v.buf, props.current.exercises || [], props.current.todayIdx);
       v.buf = "";
+      if (res.refused === "week") toast.error(t("voice.weekRefused"), { id: "voice-refused", duration: 4000 });
+      if (res.items.length || res.ambiguous?.length) props.current.onItems?.(res.items, res.ambiguous);
+    };
+    const route = routeStopwatch(text, list, findSpokenExercise);
+    // „… trag ein“ / „stopp“ nach einem Eintrag: Eintrag abschließen statt verwerfen
+    if (route?.active && v.buf && !logLike && (route.cmd === "save" || route.cmd === "stop")) {
+      if (isFinal && !p.panelOpen) flush();
+      return;
+    }
+    if (stopwatchWins(route, swCtx)) {
       if (route.ask) {
         v.ask = route.cmd;
         const q = t("voice.whichExercise");
@@ -113,19 +128,15 @@ export function useGlobalVoiceRouter({ exercises, todayIdx, formOpen, panelOpen,
       } else fire(route.cmd, route.key);
       return;
     }
-    // Einträge nur aus Endergebnissen (sonst zählt ein Satz doppelt); bei offenem Formular trägt dessen Mikro ein
-    if (!isFinal || props.current.formOpen) return;
-    v.buf = `${v.buf} ${text}`.trim();
-    const r = parseVoiceLog(v.buf, props.current.exercises || [], props.current.todayIdx);
-    window.clearTimeout(v.silence);
-    const flush = () => {
-      const res = parseVoiceLog(v.buf, props.current.exercises || [], props.current.todayIdx);
-      v.buf = "";
-      if (res.refused === "week") toast.error(t("voice.weekRefused"), { id: "voice-refused", duration: 4000 });
-      if (res.items.length || res.ambiguous?.length) props.current.onItems?.(res.items, res.ambiguous);
-    };
+    // Einträge nur aus Endergebnissen (sonst zählt ein Satz doppelt). Hört das Formular-Mikro gerade zu, trägt es ein;
+    // sonst (auch bei offenem Formular nach einem Eintrag) dieses Mikro, damit weitere Sätze nicht verloren gehen
+    if (!isFinal || p.panelOpen) return;
+    v.buf = appendSpeech(v.buf, text);
+    const r = parseVoiceLog(v.buf, p.exercises || [], p.todayIdx);
+    window.clearTimeout(v.silence.current);
+    // mehrere Sätze sammeln: erst auswerten, wenn wirklich Ruhe ist (auch der Server fertig)
     if (r.done) flush();
-    else if (r.items.length || r.refused || r.ambiguous?.length) v.silence = window.setTimeout(flush, SILENCE_MS);
+    else if (r.items.length || r.refused || r.ambiguous?.length) afterQuiet(v.silence, SILENCE_MS, flush);
   };
 
   useVoiceChannel(on, lang, (texts, isFinal) => {

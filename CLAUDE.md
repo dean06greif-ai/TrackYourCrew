@@ -71,6 +71,13 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
 - **Sprache Tage:** Tageslisten („Freitag und Sonntag“), „jeden Tag“, Bereiche, „außer …“ (`daysIn`, nur bis heute; Menge je Tag).
 - **Sprache smart (2026-11-29):** Teilwörter („Züge“ -> Klimmzüge, nur wenn eindeutig), „Handstand … Liegestütze“ = HSPU (ohne
   HSPU nichts raten), „Übung 2“/„erste Übung“/„rote Übung“/„Übung Rot“ (4 Sprachen, Nummer = Reihenfolge in den Einstellungen).
+- **Sprache sammeln/korrigieren/Zahlen lernen (2026-12-05):** Sätze werden mit `appendSpeech` gesammelt („|“ trennt Sätze,
+  Aufzählungs-Zahlen und Korrekturen gelten nur im eigenen Satz), ausgewertet erst bei Ruhe (`afterQuiet`/`voiceBusy` in voiceHub,
+  wartet auch auf Groq). Prüfen-Ansicht hört weiter zu und nimmt neue Sätze dazu. Bloßes „nochmal/weiter/warte/trag ein“ wirft
+  beim Eintragen nichts mehr weg (`stopwatchWins`). Selbstkorrektur `applyCorrections` („20 …, nein ich meinte 10“, 4 Sprachen,
+  Schimpfwörter = schwach). Zahlen lernen `lib/voiceNumbers.js` (localStorage `tyc_voice_numbers`): Menge in der Prüfen-Ansicht
+  antippen und ändern -> nach 2× gleich gilt z. B. „50“ als 15; Wort statt Zahl („zwanzisch Liegestütze“) -> Nachfrage „Wie viele?“,
+  nach 2× gelernt; feste Verhörer `HEARD_NUM` (for=4 …) nur direkt vor Übung/Einheit. Tests `voiceCorrect.test.js`.
 - **Sprache löschen/keine:** „keine Liegestütze heute“ = Tag 0; „lösch alles von heute“ = alle Übungen Tag 0, immer über
   die Prüfen-Ansicht (`clear`); ganze Woche per Sprache abgelehnt (`refused: "week"`).
 - **Streak:** aufeinanderfolgende Wochen, in denen alle aktiven Übungen und Aktivitäten geschafft sind.
