@@ -911,6 +911,17 @@ export function parseVoiceLog(spoken, exercises, today = 0, aliases = learnedAli
   return { items, unknown, ambiguous, done, heard, corrected: fixed0.changed };
 }
 
+// Genau eine Zahl, keine Übung, keine Einheit, kein Tag? -> die Zahl, sonst null
+function bareNumber(chunk, exercises) {
+  const toks = wordsToDigits(stripDone(String(chunk || ""))).split(/\s+/).filter((t) => t && t !== "|");
+  const nums = toks.filter((t) => NUMBER.test(t));
+  if (nums.length !== 1 || toks.some((t) => spokenUnit(t)) || daysIn(toks, 0).mentioned) return null;
+  const list = exercises.filter((e) => e.type !== "activity");
+  if (findExercise(toks.join(" "), toks, list) || exercises.some((e) => namedIn(toks.join(" "), e))) return null;
+  if (toks.length > 8) return null; // langer Satz ohne Übung: lieber nichts raten
+  return Number(nums[0]);
+}
+
 // Korrektur eines schon eingetragenen Satzes (Dean 2026-12-06): „bin 10 km gelaufen“ ist schon gespeichert,
 // dann „ne, bin doch nur 3 gelaufen“. Statt 3 dazuzuzählen: Unterschied zum vorher Eingetragenen.
 // -> null (keine Korrektur) oder { items, ambiguous, text, all }: items = was jetzt noch zu tun ist
@@ -920,8 +931,23 @@ export function correctionDiff(prevText, chunk, exercises, today = 0, aliases = 
   if (!String(prevText || "").trim() || !String(chunk || "").trim()) return null;
   const text = appendSpeech(prevText, chunk, true);
   const before = parseVoiceLog(prevText, exercises, today, aliases, numbers);
-  const after = parseVoiceLog(text, exercises, today, aliases, numbers);
-  if (!after.corrected) return null;
+  let after = parseVoiceLog(text, exercises, today, aliases, numbers);
+  if (!after.corrected) {
+    // nackte Zahl gleich nach einem Spracheintrag („3“, „es waren nur 3“, kein Korrekturwort verstanden, Dean 2026-12-06):
+    // ohne Übung und ohne Einheit kann sie nur den letzten Eintrag meinen. Eine Übung: korrigieren; mehrere: nachfragen
+    const bare = bareNumber(chunk, exercises);
+    if (bare == null) return null;
+    const last = before.items.filter((it) => it.amount > 0 && exercises.find((e) => e.key === it.key && e.type !== "activity"));
+    const keys = [...new Set(last.map((it) => it.key))];
+    if (!keys.length) return null;
+    if (keys.length > 1) {
+      const it0 = last[last.length - 1];
+      return { items: [], ambiguous: [{ phrase: `#fix-${bare}`, label: "", candidates: keys, amount: bare, su: null, days: [it0.day], mode: "add",
+        replace: Object.fromEntries(last.map((it) => [it.key, it.amount])) }], text, all: before.items };
+    }
+    after = parseVoiceLog(appendSpeech(prevText, `nein ${bare}`, true), exercises, today, aliases, numbers);
+    if (!after.corrected) return null;
+  }
   // ohne Korrektur wäre es: altes + neues getrennt (Dazuzählen summiert, Tagesstand/Summe: das spätere gilt)
   const plain = {};
   for (const it of [...before.items, ...parseVoiceLog(chunk, exercises, today, aliases, numbers).items]) {

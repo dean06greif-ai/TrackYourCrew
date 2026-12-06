@@ -160,7 +160,7 @@ export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose,
     // Stille abwarten: nur wenn schon etwas Brauchbares erkannt wurde
     // erst bei echter Ruhe auswerten (spricht man weiter oder rechnet der Server noch, wird gewartet)
     window.clearTimeout(silenceRef.current);
-    if (r.items.length || r.refused || r.ambiguous?.length) afterQuiet(silenceRef, SILENCE_MS, () => finish(isFinal ? undefined : all));
+    if (r.items.length || r.refused || r.ambiguous?.length || (recentVoice() && /\d/.test(all))) afterQuiet(silenceRef, SILENCE_MS, () => finish(isFinal ? undefined : all));
   }, (code) => {
     // Safari beendet manchmal still: dann einfach auswerten, was schon gehört wurde
     if (code === "stopped") { if (stoppedRef.current) setListenMore(false); else finish(); return; }
@@ -173,10 +173,13 @@ export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose,
   const byKey = Object.fromEntries(exercises.map((e) => [e.key, e]));
   const pick = (ai, ex, amount) => {
     const a = ask[ai];
-    const got = resolveAmbiguous(amount != null ? { ...a, amount } : a, ex);
+    // nackte Zahl nach einem Eintrag mit mehreren Übungen („3“): die gewählte wird korrigiert, nicht erhöht
+    const got = a.replace
+      ? a.days.map((day) => ({ key: ex.key, day, mode: "add", amount: Math.round((a.amount - (a.replace[ex.key] || 0)) * 100) / 100, fix: true, to: a.amount }))
+      : resolveAmbiguous(amount != null ? { ...a, amount } : a, ex);
     const next = [...items, ...got];
     if (a.needNumber) learnNumberWord(a.word, amount); // „sex Liegestütze“ -> nach zweimal gilt „sex“ als 6
-    else learnAlias(a.phrase, ex.key);
+    else if (!a.replace) learnAlias(a.phrase, ex.key);
     review.current.picked.push(...got);
     review.current.answered.add(a.phrase);
     const rest = ask.filter((_, i) => i !== ai);

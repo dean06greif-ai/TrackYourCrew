@@ -13,7 +13,7 @@ const Rec = () => (typeof window !== "undefined" ? window.SpeechRecognition || w
 // ── Füllwörter ──────────────────────────────────────────────────────────
 // Werden für Anzeige und Auswertung entfernt („Hallo, starte die Stoppuhr jetzt“ -> „starte die Stoppuhr“).
 const FILLERS = new Set([
-  "hallo", "hi", "hey", "he", "äh", "ähm", "ähh", "öhm", "hm", "hmm", "also", "ok", "okay", "okey", "mal", "jetzt",
+  "hallo", "hi", "hey", "he", "äh", "ähm", "ähh", "öhm", "hm", "hmm", "ah", "ahh", "oh", "also", "ok", "okay", "okey", "mal", "jetzt",
   "bitte", "ja", "so", "na", "nun", "eben", "doch", "einfach",
   "hello", "um", "uh", "uhm", "erm", "please", "now", "yeah", "well", "like",
   "hola", "eh", "pues", "bueno", "vale", "ahora", "porfa",

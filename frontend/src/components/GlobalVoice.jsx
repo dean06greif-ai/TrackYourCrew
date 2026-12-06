@@ -147,7 +147,8 @@ export function useGlobalVoiceRouter({ exercises, todayIdx, formOpen, panelOpen,
     window.clearTimeout(v.silence.current);
     // mehrere Sätze sammeln: erst auswerten, wenn wirklich Ruhe ist (auch der Server fertig)
     if (r.done) flush();
-    else if (r.items.length || r.refused || r.ambiguous?.length || (r.corrected && recentVoice())) afterQuiet(v.silence, SILENCE_MS, flush);
+    // gleich nach einem Spracheintrag auch ohne Übung („ah ne, es waren doch nur 3“): kann eine Korrektur sein
+    else if (r.items.length || r.refused || r.ambiguous?.length || (recentVoice() && /\d/.test(v.buf))) afterQuiet(v.silence, SILENCE_MS, flush);
   };
 
   useVoiceChannel(on, lang, (texts, isFinal) => {

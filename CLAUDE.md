@@ -81,6 +81,8 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
   Korrektur nach dem Eintragen (2026-12-06): `rememberVoice`/`recentVoice` (20 s) + `correctionDiff` -> nur der Unterschied
   („ne, nur 3“ nach 10 km = −7, `fix: true`, Rückmeldung „korrigiert auf“). „ne/doch/nur/only …“ schwach, andere Einheit = keine Korrektur.
   Anzeige überall der ganze Text: `heardLine` (voiceHub), offene Chrome-Stücke zusammen (`joinInterim`).
+  Neuer Satz („|“) nur nach 2,5 s Pause (`SENTENCE_GAP_MS`), sonst Stücke desselben Satzes. Nackte Zahl („3“, „es waren 3“)
+  bis 20 s nach einem Spracheintrag = Korrektur der letzten Übung, bei mehreren Übungen Nachfrage (`replace`).
 - **Sprache löschen/keine:** „keine Liegestütze heute“ = Tag 0; „lösch alles von heute“ = alle Übungen Tag 0, immer über
   die Prüfen-Ansicht (`clear`); ganze Woche per Sprache abgelehnt (`refused: "week"`).
 - **Streak:** aufeinanderfolgende Wochen, in denen alle aktiven Übungen und Aktivitäten geschafft sind.

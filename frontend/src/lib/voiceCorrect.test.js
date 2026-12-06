@@ -2,7 +2,7 @@
 import { describe, test, expect, beforeEach } from "vitest";
 import { parseVoiceLog, appendSpeech, resolveAmbiguous, correctionDiff } from "./voiceLog";
 import { learnNumberFix, forgetNumberFix, learnNumberWord, learnedNumbers } from "./voiceNumbers";
-import { stopwatchWins, routeStopwatch, afterQuiet, _setVoiceStateForTest, joinInterim, heardLine } from "./voiceHub";
+import { stopwatchWins, routeStopwatch, afterQuiet, _setVoiceStateForTest, joinInterim, heardLine, cleanSpeech } from "./voiceHub";
 import { findSpokenExercise } from "./voiceLog";
 import { vi } from "vitest";
 
@@ -263,5 +263,34 @@ describe("„3 Sprint“", () => {
   });
   test("ohne eigene Sprint-Übung: Lauf in km wie bisher", () => {
     expect(amounts(p("habe heute 3 Sprint gemacht", [{ key: "lauf", name: "Lauf", unit: "km" }]))).toEqual({ lauf: 3 });
+  });
+});
+
+// Deans Handy-Test 2026-12-06 (4): „ah ne, es waren doch nur 3“ -> nur die 3 kam an
+describe("„ah ne, es waren doch nur 3“ nach dem Eintragen", () => {
+  const RUN = [{ key: "lauf", name: "Lauf", unit: "km" }, { key: "push", name: "Liegestütze", unit: "" }, { key: "gym", name: "Gym", unit: "×", type: "activity" }];
+  const fix3 = [{ key: "lauf", amount: -7, day: 3, mode: "add", fix: true, to: 3 }];
+  const d = (chunk, prev = "bin 10 km gelaufen") => correctionDiff(prev, chunk, RUN, 3, {}, NONE);
+  test.each([
+    cleanSpeech("ah ne es waren doch nur 3"),                                  // ein Stück, Füllwörter raus
+    appendSpeech(cleanSpeech("ah ne, es waren doch nur"), cleanSpeech("3")),  // Chrome: zwei Endergebnisse
+    appendSpeech(cleanSpeech("ah ne, es waren doch nur"), "drei", true),      // Groq: Pause vor der Zahl
+    "3",                                                                       // nur die Zahl kam an
+    "drei",
+    "es waren 3",
+    "it was 3", "eran 3", "c'était 3",
+  ])("„%s“ -> korrigiert auf 3", (chunk) => {
+    expect(d(chunk).items).toEqual(fix3);
+  });
+  test("nackte Zahl bei mehreren Übungen: nachfragen, welche korrigiert wird", () => {
+    const r = d("3", "20 Liegestütze und 10 km gelaufen");
+    expect(r.items).toEqual([]);
+    expect(r.ambiguous[0]).toMatchObject({ candidates: ["push", "lauf"], amount: 3, replace: { push: 20, lauf: 10 } });
+  });
+  test("keine Korrektur: andere Übung, Einheit, Tag, langer Satz oder nach einer Aktivität", () => {
+    expect(d("3 Liegestütze")).toBeNull();
+    expect(d("3 Minuten")).toBeNull();
+    expect(d("gestern 3")).toBeNull();
+    expect(d("3", "heute war ich im Gym")).toBeNull();
   });
 });
