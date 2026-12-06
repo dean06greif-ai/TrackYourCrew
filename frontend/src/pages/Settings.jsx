@@ -1808,13 +1808,14 @@ export default function Settings() {
           );
         })()}
 
-        {/* Speichern-Leiste: klebt unten, sobald es ungespeicherte Änderungen gibt */}
-        <div className={`flex flex-wrap items-center gap-3 mb-12 ${isDirty ? "sticky bottom-4 z-20 bg-[#0A0A0A]/90 backdrop-blur border border-[#CCFF00]/40 p-3 -mx-3" : ""}`}>
+        {/* Speichern-Leiste: klebt unten, sobald es ungespeicherte Änderungen gibt. Kein backdrop-blur, kein Hover am Handy
+            und gleiche Größe in beiden Zuständen: iPhone-Safari ließ sonst nach dem Löschen einer Übung Reste stehen (Dean 2026-12-06) */}
+        <div className={`flex flex-wrap items-center gap-3 mb-12 ${isDirty ? "sticky bottom-4 z-20 bg-[#0A0A0A]/95 border border-[#CCFF00]/40 p-3 -mx-3" : "border border-transparent p-3 -mx-3"}`}>
           <button
             onClick={() => doSave()}
             disabled={saving || !isDirty}
             data-testid="save-goals-button"
-            className="w-full md:w-auto justify-center bg-[#CCFF00] hover:bg-[#D4FF33] text-black font-bold uppercase tracking-widest py-3 px-6 flex items-center gap-2 transition-all hover:-translate-y-0.5 glow-lime disabled:opacity-40 disabled:hover:translate-y-0"
+            className="w-full md:w-auto justify-center bg-[#CCFF00] [@media(hover:hover)]:hover:bg-[#D4FF33] text-black font-bold uppercase tracking-widest py-3 px-6 flex items-center gap-2 transition-[transform,background-color] [@media(hover:hover)]:hover:-translate-y-0.5 glow-lime disabled:opacity-40 disabled:hover:translate-y-0"
           >
             <FloppyDisk size={16} weight="bold" /> {saving ? t("common.saving") : isDirty ? t("settings.saveChanges") : t("settings.allSaved")}
           </button>
