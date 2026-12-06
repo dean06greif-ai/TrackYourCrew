@@ -772,6 +772,7 @@ const t = {
   "voice.button": "Ajouter à la voix",
   "voice.discard": "Annuler",
   "voice.fb.add": "{day} : +{v} {name}",
+  "voice.fb.doneOnce": "{day} : {name} ✓ ({n} entendu, mais une activité compte 1 fois par jour. Pour compter, crée {name} comme exercice.)",
   "voice.fb.fix": "{day} : {name} corrigé à {v}",
   "voice.fb.day": "{day} : {v} {name} (avant {from})",
   "voice.fb.done": "{day} : {name} ✓",

@@ -8,7 +8,7 @@ import { Microphone, MicrophoneSlash } from "@phosphor-icons/react";
 import { useI18n } from "../i18n";
 import { useMicEnabled } from "../lib/mic";
 import { speechLang, isTimeUnit } from "../lib/stopwatch";
-import { parseVoiceLog, findSpokenExercise, pickTranscript, joinSpeech, appendSpeech, correctionDiff } from "../lib/voiceLog";
+import { parseVoiceLog, findSpokenExercise, pickTranscript, joinSpeech, appendSpeech, correctionDiff, SENTENCE_GAP_MS } from "../lib/voiceLog";
 import { isActivity } from "../lib/activities";
 import { toast } from "sonner";
 import {
@@ -140,7 +140,9 @@ export function useGlobalVoiceRouter({ exercises, todayIdx, formOpen, panelOpen,
     // Einträge nur aus Endergebnissen (sonst zählt ein Satz doppelt). Hört das Formular-Mikro gerade zu, trägt es ein;
     // sonst (auch bei offenem Formular nach einem Eintrag) dieses Mikro, damit weitere Sätze nicht verloren gehen
     if (!isFinal || p.panelOpen) return;
-    v.buf = appendSpeech(v.buf, text);
+    const now = Date.now();
+    v.buf = appendSpeech(v.buf, text, now - (v.lastFinal || 0) > SENTENCE_GAP_MS);
+    v.lastFinal = now;
     const r = parseVoiceLog(v.buf, p.exercises || [], p.todayIdx);
     window.clearTimeout(v.silence.current);
     // mehrere Sätze sammeln: erst auswerten, wenn wirklich Ruhe ist (auch der Server fertig)

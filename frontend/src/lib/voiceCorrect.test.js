@@ -69,15 +69,15 @@ describe("mehrere Sätze sammeln", () => {
     expect(appendSpeech("20 Liegestütze", "20 Liegestütze und 10 Klimmzüge")).toBe("20 Liegestütze und 10 Klimmzüge");
     expect(appendSpeech("20 Liegestütze.", "20 liegestütze und 5 km")).toBe("20 liegestütze und 5 km");
     // bewusst wiederholter Satz zählt doppelt
-    expect(amounts(p(appendSpeech("10 Klimmzüge", "10 Klimmzüge")))).toEqual({ pull: 20 });
+    expect(amounts(p(appendSpeech("10 Klimmzüge", "10 Klimmzüge", true)))).toEqual({ pull: 20 });
   });
   test("eine Korrektur reicht nicht in den nächsten Satz hinein", () => {
     let buf = appendSpeech("", "10 Klimmzüge nein ich meinte 15");
-    buf = appendSpeech(buf, "20 Liegestütze");
+    buf = appendSpeech(buf, "20 Liegestütze", true);
     expect(amounts(p(buf))).toEqual({ pull: 15, push: 20 });
   });
   test("Zahl aus dem vorigen Satz gilt nicht für einen neuen Satz ohne Zahl", () => {
-    const r = p(appendSpeech("10 Klimmzüge", "zwanzisch Liegestütze"));
+    const r = p(appendSpeech("10 Klimmzüge", "zwanzisch Liegestütze", true));
     expect(amounts(r)).toEqual({ pull: 10 });
     expect(r.ambiguous[0]).toMatchObject({ needNumber: true, candidates: ["push"] });
     expect(amounts(p("10 Klimmzüge und Liegestütze"))).toEqual({ pull: 10, push: 10 }); // im selben Satz weiter wie bisher
@@ -223,5 +223,45 @@ describe("Anzeige: ganzer erkannter Text", () => {
     expect(line.push("ne bin nur 3 gelaufen", true)).toBe("10 km gelaufen ne bin nur 3 gelaufen");
     line.reset();
     expect(line.push("hallo", false)).toBe("hallo");
+  });
+});
+
+// Deans Handy-Test 2026-12-06 (2): eingetragen, Mikro an, Korrektur kam in mehreren Stücken an
+describe("Korrektursatz in mehreren Stücken nach dem Eintragen", () => {
+  const RUN = [{ key: "lauf", name: "Lauf", unit: "km" }, { key: "push", name: "Liegestütze", unit: "" }];
+  const pieces = (list, gapAfter = []) => list.reduce((b, c, i) => appendSpeech(b, c, gapAfter.includes(i - 1)), "");
+  test.each([
+    [["ne,", "bin doch nur 3 gelaufen"]],              // Chrome: zwei Endergebnisse ohne Pause
+    [["nein", "3 km"]],
+    [["nein ich meinte", "nur", "3"]],
+    [["ne bin doch", "nur 3 gelaufen"]],
+  ])("Stücke %j -> korrigiert auf 3", (list) => {
+    const d = correctionDiff("bin 10 km gelaufen", pieces(list), RUN, 3, {}, NONE);
+    expect(d.items).toEqual([{ key: "lauf", amount: -7, day: 3, mode: "add", fix: true, to: 3 }]);
+  });
+  test("Groq: Pause mitten in der Korrektur („nein … | 3 km“)", () => {
+    const d = correctionDiff("bin 10 km gelaufen", pieces(["nein", "3 km"], [0]), RUN, 3, {}, NONE);
+    expect(d.items).toEqual([{ key: "lauf", amount: -7, day: 3, mode: "add", fix: true, to: 3 }]);
+  });
+  test("Stücke ohne Pause sind ein Satz, mit Pause zwei", () => {
+    expect(appendSpeech("ne", "bin nur 3 gelaufen")).toBe("ne bin nur 3 gelaufen");
+    expect(appendSpeech("ne", "bin nur 3 gelaufen", true)).toBe("ne | bin nur 3 gelaufen");
+  });
+});
+
+// Deans Handy-Test 2026-12-06 (3): „habe heute 3 Sprint gemacht“ -> nur 1
+describe("„3 Sprint“", () => {
+  test("eigene Übung „Sprints“ (Mehrzahl) gewinnt vor der Art Laufen", () => {
+    const L = [{ key: "lauf", name: "Lauf", unit: "km" }, { key: "sp", name: "Sprints", unit: "" }];
+    expect(amounts(p("habe heute 3 Sprint gemacht", L))).toEqual({ sp: 3 });
+    expect(amounts(p("habe heute 3 Sprints gemacht", [{ key: "lauf", name: "Lauf", unit: "km" }, { key: "sp", name: "Sprint", unit: "" }]))).toEqual({ sp: 3 });
+  });
+  test("Aktivität „Sprint“: Tag erledigt, die gesagte Zahl geht mit (für die Rückmeldung)", () => {
+    const A = [{ key: "sp", name: "Sprint", unit: "×", type: "activity" }];
+    expect(p("habe heute 3 Sprint gemacht", A).items).toEqual([{ key: "sp", amount: 1, day: 3, mode: "add", said: 3 }]);
+    expect(p("heute Sprint gemacht", A).items).toEqual([{ key: "sp", amount: 1, day: 3, mode: "add" }]);
+  });
+  test("ohne eigene Sprint-Übung: Lauf in km wie bisher", () => {
+    expect(amounts(p("habe heute 3 Sprint gemacht", [{ key: "lauf", name: "Lauf", unit: "km" }]))).toEqual({ lauf: 3 });
   });
 });

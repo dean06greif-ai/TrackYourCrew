@@ -14,7 +14,7 @@ import { useVoiceChannel, useSilenceTimeout, cleanSpeech, mentionsStopwatch, kic
 import { exerciseLabel } from "../lib/exercises";
 import { formatAmount } from "../lib/amount";
 import ExerciseIcon from "./ExerciseIcon";
-import { spokenDigits, fixHeardNames, resolveAmbiguous, pickTranscript, appendSpeech, correctionDiff } from "../lib/voiceLog";
+import { spokenDigits, fixHeardNames, resolveAmbiguous, pickTranscript, appendSpeech, correctionDiff, SENTENCE_GAP_MS } from "../lib/voiceLog";
 import { learnAlias } from "../lib/voiceAlias";
 import { learnNumberFix, forgetNumberFix, learnNumberWord } from "../lib/voiceNumbers";
 
@@ -55,7 +55,10 @@ export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose,
   const [error, setError] = useState("");
   const finalRef = useRef(initialText || ""); // ausgewertet wird immer alles Gesagte (auch Korrekturen über Sätze hinweg)
   const shownRef = useRef(initialText || ""); // dasselbe für die Anzeige (Satzanfang groß)
-  const rememberRef = useRef(null); // Korrektur eines schon eingetragenen Satzes: { text, all } zum Merken
+  const rememberRef = useRef(null);
+  // neuer Satz nach echter Pause (sonst nur ein weiteres Stück desselben Satzes)
+  const lastFinalRef = useRef(0);
+  const gap = () => { const now = Date.now(); const g = now - lastFinalRef.current > SENTENCE_GAP_MS; lastFinalRef.current = now; return g; }; // Korrektur eines schon eingetragenen Satzes: { text, all } zum Merken
   const silenceRef = useRef(0);
   const stoppedRef = useRef(!!initialItems);
   // Prüfen-Ansicht hört weiter zu (Dean 2026-12-05): weitere Sätze kommen dazu statt verloren zu gehen.
@@ -68,7 +71,7 @@ export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose,
   // Eintragen + merken, was gesagt wurde (ein gleich danach gesagtes „ne, nur 3“ korrigiert dann statt zu addieren)
   const applyNow = (list) => {
     const m = rememberRef.current;
-    if (m) rememberVoice(appendSpeech(m.text, finalRef.current), m.all);
+    if (m) rememberVoice(appendSpeech(m.text, finalRef.current, true), m.all);
     else if (finalRef.current.trim()) rememberVoice(finalRef.current, list);
     applyRef.current(list);
   };
@@ -142,12 +145,12 @@ export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose,
     if (inReview) {
       // weitere Sätze in der Prüfen-Ansicht: dazunehmen (Anzeige läuft auch beim Zwischenergebnis mit)
       if (!isFinal) { setHeard(joinSpeech(shownRef.current, tr)); return; }
-      finalRef.current = appendSpeech(finalRef.current, tr);
+      finalRef.current = appendSpeech(finalRef.current, tr, gap());
       setHeard(shownRef.current);
       reviewUpdate(finalRef.current);
       return;
     }
-    if (isFinal) finalRef.current = appendSpeech(finalRef.current, tr);
+    if (isFinal) finalRef.current = appendSpeech(finalRef.current, tr, gap());
     const all = `${finalRef.current} ${isFinal ? "" : tr}`.trim();
     // Anzeige: Satzanfang groß (ausgewertet wird `all`)
     setHeard(isFinal ? shownRef.current : joinSpeech(shownRef.current, tr));
@@ -334,7 +337,7 @@ export function VoiceSaved({ rows, exercises, todayIdx, dayNames, t, locale }) {
         if (!ex) return null;
         const name = exerciseLabel(ex);
         const v = formatAmount(r.amount, ex.unit, locale);
-        const vars = { day: dayLabel(r.day), name, v, from: formatAmount(r.from || 0, ex.unit, locale) };
+        const vars = { day: dayLabel(r.day), name, v, from: formatAmount(r.from || 0, ex.unit, locale), n: r.said || "" };
         const same = r.kind === "same" || r.kind === "doneSame";
         return (
           <li key={i} className={`flex items-center gap-1.5 text-xs ${same ? "opacity-60" : ""}`} data-testid={`voice-saved-${r.kind}`}>

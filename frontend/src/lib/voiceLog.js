@@ -468,9 +468,12 @@ function findExercise(segment, toks, exercises) {
     return hs.find((e) => !e.variant) || hs[0] || null;
   }
   // 1) eigener Name (z. B. „Kniebeugen“, „Plank“)
+  // Einzahl/Mehrzahl zählt mit („3 Sprint“ = Übung „Sprints“, Dean 2026-12-06: ging sonst als Art „Laufen“ an den Lauf)
+  const stem = (w) => w.replace(/(en|e|n|s)$/, "");
+  const said = (toks || []).map((t) => normalizeName(t)).filter((t) => t.length >= 4).map(stem);
   const byName = exercises.filter((e) => {
     const n = normalizeName(e.name);
-    return n.length >= 3 && ns.includes(n);
+    return n.length >= 3 && (ns.includes(n) || (n.length >= 4 && said.includes(stem(n))));
   });
   if (byName.length === 1) return byName[0];
   // 2) Übungsart aus dem Satz (Namen) oder einem Verb
@@ -656,7 +659,7 @@ function correct(text, exercises = []) {
     while (j < toks.length && toks[j].mark) { strong = strong || toks[j].strong; j += 1; }
     const prefix = [];
     let n = j;
-    while (plain(toks[n])) { prefix.push(toks[n].t); n += 1; }
+    while (plain(toks[n]) || toks[n]?.t === "|") { if (toks[n].t !== "|") prefix.push(toks[n].t); n += 1; } // „nein … | 3 km“
     const prev = toks.slice(0, i).map((x, k) => (!x.mark && NUMBER.test(x.t) ? k : -1)).filter((k) => k >= 0);
     // keine Korrektur: keine neue Zahl, keine alte Zahl, oder „Moment, ich hab noch 10 …“
     if (!toks[n] || toks[n].mark || !NUMBER.test(toks[n].t) || !prev.length || prefix.length > 2 || ADD.test(prefix.join(" "))) { i = j; continue; }
@@ -726,7 +729,11 @@ function applyNumberFixes(text, fixes, heardOf) {
 // Mehrere Sätze sammeln (Dean 2026-12-05): neues Endergebnis an das bisher Gehörte hängen. Manche Browser
 // (Android) liefern den ganzen bisherigen Text erneut: dann nichts doppelt zählen.
 const normSpeech = (s) => strip(s).replace(/[.,!?;:„“"'|]/g, " ").replace(/\s+/g, " ").trim();
-export function appendSpeech(prev, chunk) {
+// newSentence: nach einer echten Pause (SENTENCE_GAP_MS) oder nach einem schon eingetragenen Satz. Sonst sind es nur
+// Stücke desselben Satzes (Chrome/Groq liefern einen Satz oft in mehreren Endergebnissen, Dean 2026-12-06:
+// „ne, bin doch nur 3 gelaufen“ kam als „ne“ + „bin doch nur 3 gelaufen“ und die Korrektur ging verloren)
+export const SENTENCE_GAP_MS = 2500;
+export function appendSpeech(prev, chunk, newSentence = false) {
   const p = String(prev || "").trim();
   const c = String(chunk || "").trim();
   if (!c) return p;
@@ -736,7 +743,7 @@ export function appendSpeech(prev, chunk) {
   // ganzer Text noch einmal, mit neuem Ende (Android). Ein einzeln wiederholter Satz zählt dagegen
   // („10 Klimmzüge“ … „10 Klimmzüge“ = zwei Sätze), sonst ginge ein bewusster zweiter Satz verloren
   if (nc.startsWith(`${np} `)) return c;
-  return `${p} | ${c}`; // „|“ trennt die Sätze: eine Korrektur reicht nicht in den nächsten Satz hinein
+  return newSentence ? `${p} | ${c}` : `${p} ${c}`; // „|“ trennt Sätze: Aufzählungs-Zahlen gelten nicht darüber hinaus
 }
 
 // Gelernte Verhörer (lib/voiceAlias) durch den Übungsnamen ersetzen
@@ -821,8 +828,10 @@ export function parseVoiceLog(spoken, exercises, today = 0, aliases = learnedAli
     if (actEx) {
       // Aufzählung ohne „und“ („Push Pull Leg“): alle genannten Aktivitäten
       const all = [actEx, ...exercises.filter((e) => e.type === "activity" && e !== actEx && namedIn(seg, e))];
+      // Zahl gesagt („3 Sprints“), aber Aktivität = 1× pro Tag: Tag erledigt, die Zahl nicht stillschweigend schlucken
+      const said = numIdx >= 0 && Number(toks[numIdx]) > 1 && !spokenUnit(toks[numIdx + 1] || "") ? Number(toks[numIdx]) : null; // „2 Stunden Gym“ ist keine Anzahl
       for (const a of all) for (const day of days) {
-        if (!items.some((it) => it.key === a.key && it.day === day)) items.push({ key: a.key, amount: 1, day, mode: "add" });
+        if (!items.some((it) => it.key === a.key && it.day === day)) items.push({ key: a.key, amount: 1, day, mode: "add", ...(said ? { said } : {}) });
       }
       continue;
     }
@@ -909,7 +918,7 @@ export function parseVoiceLog(spoken, exercises, today = 0, aliases = learnedAli
 const sigOf = (it) => `${it.key}|${it.day}|${it.mode}`;
 export function correctionDiff(prevText, chunk, exercises, today = 0, aliases = learnedAliases(), numbers = learnedNumbers()) {
   if (!String(prevText || "").trim() || !String(chunk || "").trim()) return null;
-  const text = appendSpeech(prevText, chunk);
+  const text = appendSpeech(prevText, chunk, true);
   const before = parseVoiceLog(prevText, exercises, today, aliases, numbers);
   const after = parseVoiceLog(text, exercises, today, aliases, numbers);
   if (!after.corrected) return null;

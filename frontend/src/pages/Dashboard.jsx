@@ -1395,7 +1395,8 @@ export default function Dashboard() {
     for (const it of items) {
       if (actKeys.has(it.key)) {
         const v = it.amount === 0 ? 0 : 1; // „lösch heute“ / „heute nicht im Gym“ = Haken weg
-        rows.push({ key: it.key, day: it.day, kind: v === 0 ? "day" : Number(newDays?.[it.day]?.[it.key]) > 0 ? "doneSame" : "done", amount: v, from: Number(newDays?.[it.day]?.[it.key]) || 0 });
+        const wasDone = Number(newDays?.[it.day]?.[it.key]) > 0;
+        rows.push({ key: it.key, day: it.day, kind: v === 0 ? "day" : it.said ? "doneOnce" : wasDone ? "doneSame" : "done", amount: v, from: Number(newDays?.[it.day]?.[it.key]) || 0, said: it.said });
         // Aktivität: der Tag gilt als erledigt (nie mehr als 1 pro Tag)
         newDays[it.day] = { ...(newDays[it.day] || {}), [it.key]: v };
         newForm[it.key] = doneDays(newDays, it.key).length;
