@@ -14,7 +14,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from PIL import Image
+import numpy as np
+from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parent
 BLENDER = r"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"
@@ -35,6 +36,51 @@ def build_figure():
     moves += sorted((ROOT / "bibliothek" / "bewegungen").glob("*.glb"))
     blender("--factory-startup", "-P", ROOT / "blender" / "grundgeruest.py", "--", RIG / "running_glb.glb",
             BLEND.parent, *moves)
+
+
+INK = (11, 11, 11)
+ZWICKEL = 0.0002   # eingeschlossene Lücken bis zu diesem Anteil der Bildfläche werden schwarz gefüllt
+KRUEMEL = 0.00004  # einzelne Tintenpünktchen bis zu diesem Anteil der Bildfläche fallen weg
+
+
+def fill_gaps(im):
+    """Kleine, ringsum eingeschlossene Lücken in der Figur (Zwickel zwischen Fuß und Bein) wie in einer Zeichnung
+    schwarz füllen, statt dass dort eine kleine Schlaufe mit hellem Fleck aufblitzt (Dean 2026-12-06). Nur Stellen,
+    die keine Verbindung nach außen haben; offene Ecken und große Lücken (Arm am Körper) bleiben, wie sie sind."""
+    from scipy import ndimage
+    a = np.array(im.getchannel("A"))
+    lab, n = ndimage.label(np.pad(a < 128, 1))  # durchsichtige Flächen; Rand frei, damit "außen" eine Fläche ist
+    if n < 2:
+        return im
+    size = np.bincount(lab.ravel())
+    small = (size <= ZWICKEL * a.size); small[0] = False; small[lab[0, 0]] = False
+    fill = small[lab][1:-1, 1:-1]
+    if not fill.any():
+        return im
+    mask = Image.fromarray((fill * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))
+    under = Image.new("RGBA", im.size, (*INK, 0)); under.putalpha(mask)
+    return Image.alpha_composite(under, im)
+
+
+def drop_specks(im):
+    """Einzelne Tintenpünktchen auf der Haut (Rest einer Linie, die gerade erst entsteht) entfernen. Nur winzige,
+    freistehende Punkte; Augen, Blitz auf dem Stirnband und jede echte Linie sind viel größer (Codex 2026-12-06)."""
+    from scipy import ndimage
+    px = np.array(im)
+    dark = (px[..., :3].astype(int).sum(-1) < 200) & (px[..., 3] > 128)
+    lab, n = ndimage.label(dark)
+    if not n:
+        return im
+    size = np.bincount(lab.ravel()); size[0] = 0
+    small = size <= KRUEMEL * dark.size; small[0] = False
+    weg = small[lab]
+    if not weg.any():
+        return im
+    # Fleck mit der hellsten Farbe aus der Nachbarschaft (Haut) übermalen
+    hell = np.array(im.convert("RGB").filter(ImageFilter.MaxFilter(9)))
+    weg = ndimage.binary_dilation(weg, iterations=2) & (px[..., 3] > 128)
+    px[..., :3][weg] = hell[weg]
+    return Image.fromarray(px)
 
 
 def sheet(frames, dest, cols=6, cell=360, bg=(40, 40, 40)):
@@ -68,7 +114,7 @@ def main():
     W, H = spec.get("groesse", [1080, 1080])
     frames = []
     for p in sorted(raw.glob("f_*.png")):
-        Image.open(p).resize((W, H), Image.LANCZOS).save(small / p.name)
+        drop_specks(fill_gaps(Image.open(p).convert("RGBA"))).resize((W, H), Image.LANCZOS).save(small / p.name)
         frames.append(small / p.name)
     shutil.rmtree(raw)
     sheet(frames, out / "bogen.png", cols=min(6, len(frames)))

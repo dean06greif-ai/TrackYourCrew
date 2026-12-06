@@ -28,6 +28,7 @@ wirklich vor dem anderen liegt (Tiefensprung). Gelenke und Falten (Kniekehle, H�
 Außenrand zählt nicht mit (sonst wachsen Stummel nach innen, z. B. am Hals). Angefangene Linien laufen durch (zwei
 Schwellen), kurze Reste fallen weg, Linien werden geglättet.
 Linienform (2026-12-06): Innenlinien 30 % schmaler als der Rand (`INNEN_BREITE`), Stärke wächst mit der Überdeckung (Fuß schiebt sich vor: Linie wächst aus einer Spitze statt aufzublitzen), zum Außenrand hin spitz statt Keil (`RAND_SPITZ`), Splitter in einem schmalen Randstreifen fallen weg (`SAUM`, z. B. Haken an der Schulter), Lücken werden nur rund um Innenlinien geschlossen (sonst schwarze Keile in Achsel-Ecken).
+Nach dem Rendern (`mach_clip.py`, braucht `scipy`): kleine, ringsum eingeschlossene Lücken (Zwickel zwischen Fuß und Bein) werden schwarz gefüllt statt als Schlaufe zu blitzen; einzelne Tintenpünktchen auf der Haut fallen weg. Verworfen: dasselbe im Compositor (füllt auch offene Ecken zu Keilen bzw. zerlegt Linien in Punkte).
 Prüfen mit Codex: `python promo/repninja/pruef_codex.py clips/out/<name>` baut Übersicht + Nahaufnahmen und lässt Codex (aus der Codex-App, nur lesen) gegen eine feste Checkliste prüfen, ~20 s, Antwort in `codex.txt`. Codex meldet auch Geschmacksfragen streng; jede Meldung selbst in der Nahaufnahme gegenprüfen.
 **Posen-Korrekturen** (`blender/clip.py`, gelten für jede Bewegung, Dean 2026-12-06): Die Bewegung wird erst ausgerechnet,
 dann korrigiert, dann gerendert. `arme_ab` (Standard 22°): hängende Arme halten Abstand zum Rumpf wie in der Vorlage,
