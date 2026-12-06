@@ -179,4 +179,3 @@ Intro-/Signatur-Moment: RepNinja hält das Band vor sich, legt es um die Stirn, 
 fest gezogen (kurzer Ruck, Bänder schnellen nach hinten), Augen wechseln auf "entschlossen", Blitz leuchtet auf.
 Umsetzung: Arm-Bewegung von Hand im Rig (Keyframes), Stirnband über Formschlüssel (offen -> um den Kopf -> Knoten),
 Bänder mit Stoff-Physik. Wiederverwendbar als Einstieg für Motivationsvideos.
-- Dezente Fäuste (2026-12-06): `grundgeruest.py` formt das Armende direkt aus der Haut (keine Naht), nicht dicker als vorher, nur ein angedeuteter Daumen innen vorn. Aus mit `RN_FAUST=0`; alte Figur ohne Faust: `bibliothek/repninja_ohne_faust.blend`.

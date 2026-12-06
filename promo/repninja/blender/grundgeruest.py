@@ -201,46 +201,6 @@ if arm and BODY == "meshy":
     bmesh.ops.holes_fill(bmf, edges=bmf.edges, sides=0)
     bmesh.ops.recalc_face_normals(bmf, faces=bmf.faces)
     bmf.to_mesh(body.data); bmf.free()
-    # Dezente Fäuste (Dean 2026-12-06, Vorlage promo/figur/faeuste_referenz.png): das Armende wird etwas breiter und
-    # runder, innen vorn wölbt sich ein kleiner Daumen. Direkt aus der Haut geformt, keine Naht -> keine Extra-Linie.
-    FAUST = float(os.environ.get("RN_FAUST", 1.0))
-    if FAUST:
-        BWI_ = BW.inverted(); AWf = arm.matrix_world
-        ctr = (AWf @ arm.data.bones["LeftArm"].head_local + AWf @ arm.data.bones["RightArm"].head_local) / 2
-        for side in ("Left", "Right"):
-            e0 = AWf @ arm.data.bones[side + "ForeArm"].head_local
-            w0 = AWf @ arm.data.bones[side + "Hand"].head_local
-            ax = (w0 - e0).normalized()
-            vs = [(v, BW @ v.co) for v in body.data.vertices]
-            near = []
-            for v, p in vs:
-                d = p - w0; t = d.dot(ax); rad = (d - ax * t).length
-                if -H * 0.15 < t < H * 0.15 and rad < H * 0.075:
-                    near.append((v, p, t, rad))
-            tip = max(t for _, _, t, _ in near)
-            ring = sorted(rad for _, _, t, rad in near if abs(t + H * 0.03) < H * 0.006)
-            r = ring[len(ring) // 2]
-            # Daumen: zur Körpermitte und leicht nach vorn (Blick -Y), kurz vor dem Ende
-            inn = ctr - w0; inn = (inn - ax * inn.dot(ax)).normalized()
-            fwd = Vector((0, -1, 0)); fwd = (fwd - ax * fwd.dot(ax)).normalized()
-            th_dir = (inn * 0.75 + fwd * 0.66).normalized()
-            th_t = tip - r * 1.5
-            start, full = tip - r * 3.2, tip - r * 1.6
-            for v, p, t, rad in near:
-                if t < start:
-                    continue
-                s_ = min(1.0, (t - start) / (full - start)); s_ = s_ * s_ * (3 - 2 * s_)
-                d = p - w0; radial = d - ax * t
-                k = 1.0  # nicht dicker als das Armende (Dean 2026-12-06)
-                nt_ = t
-                rv = radial * k
-                if rad > 1e-6:
-                    c = radial.normalized().dot(th_dir)
-                    cc = max(0.0, c) ** 2 * s_
-                    g = math.exp(-((t - th_t) / (r * 0.6)) ** 2) * 0.16 - math.exp(-((t - (th_t + r * 0.85)) / (r * 0.35)) ** 2) * 0.05
-                    rv = rv + radial.normalized() * r * FAUST * g * cc
-                v.co = BWI_ @ (w0 + ax * nt_ + rv)
-            print("[g] Faust", side, "Punkte", sum(1 for x in near if x[2] >= start), "r", round(r, 4))
     # neue Halspunkte gehören zum Hals-Knochen
     nvg = body.vertex_groups.get("neck") or body.vertex_groups.new(name="neck")
     for v in body.data.vertices:
