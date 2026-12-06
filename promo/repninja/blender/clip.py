@@ -11,7 +11,7 @@ Felder (alle außer "bewegung" freiwillig):
   fps         Bilder pro Sekunde (Standard 30); tempo = Faktor auf die Bewegung
   bilder      Anzahl Bilder; fehlt es, genau ein Durchlauf der Bewegung (für Schleifen)
   zoom        Bildhöhe in Körperhöhen (1.15 = Figur füllt fast das Bild), mitte = [x, y] Versatz in Körperhöhen
-  augen       "boese" | "zu" | "froh" oder Liste [[bild, art], …] für Wechsel (z. B. Blinzeln)
+  augen       Name eines Bildes aus gesichter/ ("boese", "zu", "froh", "rund", "muede") oder Liste [[bild, art], …] für Wechsel (z. B. Blinzeln)
   stirnband   true/false
   hals        "verbunden" (Standard, Dean 2026-12-06: keine Linie zwischen Kopf und Hals) | "getrennt"
 """
@@ -25,8 +25,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import stil  # noqa: E402
 
 args = sys.argv[sys.argv.index("--") + 1:]
-spec = json.loads(Path(args[0]).read_text(encoding="utf-8"))
-OUT = Path(args[1]); OUT.mkdir(parents=True, exist_ok=True)
+spec = json.loads(Path(args[0]).resolve().read_text(encoding="utf-8"))
+OUT = Path(args[1]).resolve(); OUT.mkdir(parents=True, exist_ok=True)
 only = [int(x) for x in args[args.index("--nur") + 1].split(",")] if "--nur" in args else None
 
 scene = bpy.context.scene
@@ -71,9 +71,10 @@ eye_keys = sorted(eyes) if isinstance(eyes, list) else [[0, eyes]]
 
 def set_eyes(i):
     kind = [k for f, k in eye_keys if f <= i][-1]
-    for ob in bpy.data.objects:
-        if ob.name.startswith("Auge_"):
-            ob.hide_render = not ob.name.startswith(f"Auge_{kind}_")
+    img = bpy.data.images.get("gesicht_" + kind)
+    if not img:
+        sys.exit(f"[clip] Gesicht {kind!r} fehlt. Vorhanden: {[im.name[8:] for im in bpy.data.images if im.name.startswith('gesicht_')]}")
+    bpy.data.materials["Kopf"].node_tree.nodes["Gesicht"].image = img
 
 
 # Kamera und Umrisse

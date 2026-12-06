@@ -20,8 +20,13 @@ Drei Ebenen, jede wird nur angefasst, wenn sich dort etwas ändert:
 3. **Video** (jedes Mal): Schnitt in HyperFrames aus den fertigen Clips + Text, Hintergrund, Zähler, Ton. Mehrere
    Figuren, Spuren, Farben und Wiederholungen entstehen dort, nicht in Blender.
 Prüfen: immer zuerst `bogen.png` ansehen (ein Bild statt vieler Einzelbilder), Einzelbilder nur bei Verdacht.
-**Umrisse** (`blender/stil.py`): Außenrand + feste Teile (Stirnband, Knoten, Bänder) immer; zwischen Körperteilen nur,
-wo ein Glied wirklich vor einem anderen liegt (Tiefensprung an einer Teil-Grenze). Keine Linien mehr aus Falten.
+**Umrisse** (`blender/stil.py`, gilt für jede Bewegung und jeden Blickwinkel): Außenrand + feste Teile (Stirnband,
+Knoten, Bänder) immer. Auf der Haut dort, wo im Bild zwei Stellen nebeneinander liegen, die in der Ruhepose weit
+auseinander sind (jeder Hautpunkt trägt seinen Ruhe-Ort mit): Ferse am Po, Bein vor Bein, Arm vor Rumpf, Fuß vor dem
+Schienbein. Gelenke und Falten bekommen keine Linie. Beine sind im Ruhe-Ort gegrätscht, damit die Linie bis zum Schritt
+reicht. Angefangene Linien laufen durch (zwei Schwellen), kurze Reste fallen weg.
+**Gesichter** (`gesichter.py`, Ordner `gesichter/`): Bilder, die von vorn auf dem Kopf liegen (böse, zu, froh, rund,
+müde); jede weitere PNG dort wird ein wählbares Gesicht (`"augen": "<name>"`), Wechsel pro Bild möglich.
 **Hals** (Dean 2026-12-06): keine Linie zwischen Kopf und Hals (`"hals": "verbunden"` ist Standard).
 Offen: Bänder als Stoff (hängen noch starr, von hinten nur Kante sichtbar), Faust-Hände, Bewegungsbibliothek.
 

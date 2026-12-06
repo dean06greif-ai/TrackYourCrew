@@ -6,7 +6,7 @@ Baut nur die Figur und speichert <ausgabeordner>/repninja.blend. Gerendert wird 
 
 - Kopf samt eingebackenem Stirnband (4 starre Bänder) wird vom Meshy-Körper abgetrennt und durch eine saubere
   Kugel ersetzt (Größe/Lage aus dem Meshy-Kopf gemessen).
-- Augen: flache Formen direkt auf der Kopfoberfläche (Shrinkwrap), austauschbar (Objekt "Augen_<art>").
+- Gesicht: Bild von vorn auf der Kugel (Material "Kopf", Bilder aus gesichter/, austauschbar).
 - Stirnband: Ring + Knoten hinten + zwei Bänder (eigenes Teil "Stirnband", an/aus, Farbe frei). Die Bänder sind
   unterteilte Streifen, bereit für Stoff-Physik; im Stand hängen sie locker nach hinten unten.
 - Toon: zwei Farbstufen; Umrisse kommen aus dem Compositor (stil.py).
@@ -352,67 +352,30 @@ if arm and BODY in ("skin", "meshy"):
 bpy.ops.object.shade_smooth(); neck.data.materials.append(M_SKIN)
 
 
-# ---------- Augen (flach auf dem Kopf) ----------
-def eye_shape(kind, side):
-    """Augenform als Punktliste in der Ebene (x nach außen, z hoch), Einheit = Kopfradius."""
-    if kind == "boese":
-        # wie in Deans Vorlage: obere Kante gerade und nach innen abfallend, unten runder Bogen
-        inner, outer = (-0.16, -0.03), (0.24, 0.13)
-        arc = []
-        for i in range(1, 16):
-            t = i / 16
-            x = outer[0] + (inner[0] - outer[0]) * t
-            z = outer[1] + (inner[1] - outer[1]) * t - 0.20 * math.sin(math.pi * t) ** 0.8
-            arc.append((x, z))
-        pts = [inner, outer] + arc
-    elif kind == "zu":
-        pts = [(-0.26 + 0.52 * t, -0.04 * math.sin(math.pi * t)) for t in [i / 12 for i in range(13)]]
-        pts = pts + [(x, y - 0.04) for x, y in reversed(pts)]
-    else:  # froh
-        pts = [(-0.26 + 0.52 * t, 0.10 * math.sin(math.pi * t)) for t in [i / 12 for i in range(13)]]
-        pts = pts + [(x, y - 0.05) for x, y in reversed(pts)]
-    return [(x * side, z) for x, z in pts]
-
-
-def make_eyes(kind):
-    obs = []
-    for side in (1, -1):
-        sx = 0.33 * side
-        pts = eye_shape(kind, side)
-        verts = [(HEAD_C.x + (sx + x * 1.35) * HEAD_R, HEAD_C.y - HEAD_R * 1.2, HEAD_C.z + (z * 1.35 - 0.16) * HEAD_R) for x, z in pts]
-        mesh = bpy.data.meshes.new(f"Auge_{kind}_{side}")
-        mesh.from_pydata(verts, [], [list(range(len(verts)))])
-        ob = bpy.data.objects.new(mesh.name, mesh); scene.collection.objects.link(ob)
-        ob.data.materials.append(M_INK)
-        # Fläche unterteilen und auf die Kugel legen
-        bpy.context.view_layer.objects.active = ob
-        for o in scene.objects:
-            o.select_set(o == ob)
-        bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
-        bpy.ops.mesh.poke(); bpy.ops.mesh.subdivide(number_cuts=3)
-        bpy.ops.object.mode_set(mode="OBJECT")
-        sw = ob.modifiers.new("aufKopf", "SHRINKWRAP"); sw.target = head
-        sw.wrap_method = "PROJECT"; sw.use_project_y = True; sw.use_negative_direction = True
-        sw.use_positive_direction = True; sw.offset = HEAD_R * 0.004
-        ob.parent = head; ob.matrix_parent_inverse = head.matrix_world.inverted()
-        obs.append(ob)
-    return obs
-
-
-eyes = {k: make_eyes(k) for k in ("boese", "zu", "froh")}
-M_GLANZ = flat("Glanz", (1, 1, 1))
-for side in ():  # Glanzpunkte vorerst aus (saßen in der Schrägansicht neben dem Auge)
-    gx, gz = HEAD_C.x + (0.33 + 0.11) * side * HEAD_R, HEAD_C.z - 0.10 * HEAD_R
-    bpy.ops.mesh.primitive_circle_add(vertices=16, radius=HEAD_R * 0.028, fill_type="NGON",
-                                      location=(gx, HEAD_C.y - HEAD_R * 1.2, gz), rotation=(math.radians(90), 0, 0))
-    gl = bpy.context.active_object; gl.name = f"Glanz_{side}"; gl.data.materials.append(M_GLANZ)
-    sw = gl.modifiers.new("aufKopf", "SHRINKWRAP"); sw.target = head; sw.wrap_method = "PROJECT"
-    sw.use_project_y = True; sw.use_negative_direction = True; sw.use_positive_direction = True; sw.offset = HEAD_R * 0.005
-    gl.parent = head; gl.matrix_parent_inverse = head.matrix_world.inverted()
-    eyes["boese"].append(gl)
-for k, obs in eyes.items():
-    for ob in obs:
-        ob.hide_render = k != "boese"
+# ---------- Gesicht: Bild von vorn auf die Kugel (austauschbar, siehe gesichter.py) ----------
+M_KOPF = toon("Kopf", SKIN, SKIN_D, 0.42)
+nt = M_KOPF.node_tree
+tc = nt.nodes.new("ShaderNodeTexCoord"); sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+nt.links.new(tc.outputs["Object"], sep.inputs[0])
+com = nt.nodes.new("ShaderNodeCombineXYZ")
+for ax, dst in (("X", "X"), ("Z", "Y")):
+    m = nt.nodes.new("ShaderNodeMath"); m.operation = "MULTIPLY_ADD"
+    m.inputs[1].default_value = 0.5 / HEAD_R; m.inputs[2].default_value = 0.5
+    nt.links.new(sep.outputs[ax], m.inputs[0]); nt.links.new(m.outputs[0], com.inputs[dst])
+gi = nt.nodes.new("ShaderNodeTexImage"); gi.name = "Gesicht"; gi.extension = "CLIP"
+nt.links.new(com.outputs[0], gi.inputs["Vector"])
+for png in sorted((Path(__file__).resolve().parent.parent / "gesichter").glob("*.png")):
+    im = bpy.data.images.load(str(png)); im.name = "gesicht_" + png.stem; im.pack(); im.use_fake_user = True
+gi.image = bpy.data.images["gesicht_boese"]
+vorn = nt.nodes.new("ShaderNodeMath"); vorn.operation = "LESS_THAN"; vorn.inputs[1].default_value = 0.0
+nt.links.new(sep.outputs["Y"], vorn.inputs[0])
+mask = nt.nodes.new("ShaderNodeMath"); mask.operation = "MULTIPLY"
+nt.links.new(gi.outputs["Alpha"], mask.inputs[0]); nt.links.new(vorn.outputs[0], mask.inputs[1])
+mixg = nt.nodes.new("ShaderNodeMix"); mixg.data_type = "RGBA"; mixg.inputs["B"].default_value = (*lin(INK), 1)
+emi_k = next(n for n in nt.nodes if n.type == "EMISSION"); ramp_k = next(n for n in nt.nodes if n.type == "VALTORGB")
+nt.links.new(ramp_k.outputs[0], mixg.inputs["A"]); nt.links.new(mask.outputs[0], mixg.inputs["Factor"])
+nt.links.new(mixg.outputs["Result"], emi_k.inputs[0])
+head.data.materials[0] = M_KOPF
 
 # ---------- Stirnband ----------
 band_z = HEAD_C.z + HEAD_R * 0.28
@@ -527,55 +490,53 @@ if arm:
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import stil  # noqa: E402
 
-TEIL = {"rumpf": (1, 0, 0), "oarm_l": (0, 1, 0), "uarm_l": (0, 0, 1), "oarm_r": (1, 1, 0), "uarm_r": (0, 1, 1),
-        "obein_l": (1, 0, 1), "ubein_l": (1, 1, 1), "obein_r": (0, 0.5, 1), "ubein_r": (1, 0.5, 0)}
-
-
-def part_of(bone):
-    side = "l" if bone.startswith("Left") else "r" if bone.startswith("Right") else ""
-    if side and ("ForeArm" in bone or "Hand" in bone):
-        return "uarm_" + side
-    if side and bone.endswith("Arm"):
-        return "oarm_" + side
-    if side and "UpLeg" in bone:
-        return "obein_" + side
-    if side and ("Leg" in bone or "Foot" in bone or "Toe" in bone):
-        return "ubein_" + side
-    return "rumpf"
-
-
 def set_attr(ob, name, color):
-    a = ob.data.color_attributes.get(name) or ob.data.color_attributes.new(name, "FLOAT_COLOR", "CORNER")
+    a = ob.data.color_attributes.get(name) or ob.data.color_attributes.new(name, "FLOAT_COLOR", "POINT")
     a.data.foreach_set("color", [c for _ in a.data for c in (*color, 1.0)])
 
 
+def set_rest(ob, legs=None):
+    """"ruhe" = Ort jedes Punktes in der Ruhepose (auf Körperhöhe normiert). Bewegt sich mit der Haut mit.
+    legs = (Seite je Punkt: +1/-1 für Bein-Punkte, sonst 0; Schritthöhe z): die Beine werden unterhalb des Schritts
+    auseinandergeklappt (wie eine Grätsche), damit linkes und rechtes Bein auch direkt unter dem Schritt als weit
+    entfernt gelten (sonst reißt die Linie zwischen den Beinen dort ab)."""
+    a = ob.data.color_attributes.new("ruhe", "FLOAT_COLOR", "POINT")
+    mw = ob.matrix_world
+    cols = []
+    for v in ob.data.vertices:
+        p = mw @ v.co
+        x = p.x
+        if legs and legs[0][v.index] and p.z < legs[1]:
+            x += legs[0][v.index] * 0.7 * (legs[1] - p.z)
+        cols += [x / H + 0.5, p.y / H + 0.5, (p.z - zmin) / H, 1.0]
+    a.data.foreach_set("color", cols)
+
+
+# Bein-Punkte und ihre Seite aus den Knochen; Schritt = tiefster Punkt der Haut, der nicht zu einem Bein gehört
+legs = None
 if arm:
     names = {g.index: g.name for g in body.vertex_groups}
-    vpart = []
+    AWm = arm.matrix_world
+    side_x = {s_: (AWm @ arm.data.bones[s_ + "UpLeg"].head_local).x for s_ in ("Left", "Right")}
+    mid = (side_x["Left"] + side_x["Right"]) / 2
+    side = []
     for v in body.data.vertices:
         g = max(v.groups, key=lambda x: x.weight, default=None)
-        vpart.append(part_of(names[g.group]) if g else "rumpf")
-    a = body.data.color_attributes.new("teil", "FLOAT_COLOR", "CORNER")
-    cols = []
-    for poly in body.data.polygons:
-        ps = [vpart[i] for i in poly.vertices]
-        c = TEIL[max(set(ps), key=ps.count)]
-        cols += [x for _ in poly.loop_indices for x in (*c, 1.0)]
-    a.data.foreach_set("color", cols)
-    print("[g] Teile:", {k: vpart.count(k) for k in TEIL})
-else:
-    set_attr(body, "teil", TEIL["rumpf"])
-set_attr(body, "fest", (0, 0, 0))
-FEST = {head: (1, 0, 0), band: (0, 1, 0), knot: (0, 0, 1), rib_top: (1, 1, 0), rib_bot: (0, 1, 1)}
-for ob, c in FEST.items():
-    set_attr(ob, "fest", c); set_attr(ob, "teil", (0.5, 0.5, 0.5))
+        n = names[g.group] if g else ""
+        is_leg = any(k in n for k in ("UpLeg", "Leg", "Foot", "Toe"))
+        side.append((1 if side_x[n[:4] if n.startswith("Left") else "Right"] > mid else -1) if is_leg else 0)
+    WP = [body.matrix_world @ v.co for v in body.data.vertices]
+    z_schritt = min(p.z for p, sd in zip(WP, side) if sd == 0 and abs(p.x - mid) < H * 0.03)
+    legs = (side, z_schritt)
+    print(f"[g] Schritt z={z_schritt:.3f} ({(z_schritt - zmin) / H:.2f} der Höhe), Bein-Punkte {sum(1 for x in side if x)}")
+set_rest(body, legs); set_rest(head)   # Kopf und Hals liegen in Ruhe aneinander -> dort keine Linie
+set_attr(body, "fest", (0, 0, 0)); set_attr(head, "fest", (0, 0, 0))
 head["fest_kopf"] = (1.0, 0.0, 0.0)
-for obs in eyes.values():
-    for ob in obs:  # Augen zählen zum Kopf (keine eigene Linie drumherum)
-        set_attr(ob, "fest", (1, 0, 0)); set_attr(ob, "teil", (0.5, 0.5, 0.5)); ob["fest_kopf"] = (1.0, 0.0, 0.0)
+for ob, c in {band: (0, 1, 0), knot: (0, 0, 1), rib_top: (1, 1, 0), rib_bot: (0, 1, 1)}.items():
+    set_attr(ob, "fest", c); set_attr(ob, "ruhe", (0, 0, 0))
 for m in bpy.data.materials:
     if m.node_tree:
-        for nm in ("teil", "fest"):
+        for nm in ("ruhe", "fest"):
             at = m.node_tree.nodes.new("ShaderNodeAttribute"); at.attribute_name = nm
             ao = m.node_tree.nodes.new("ShaderNodeOutputAOV"); ao.aov_name = nm
             m.node_tree.links.new(at.outputs["Color"], ao.inputs["Color"])

@@ -1,18 +1,21 @@
 """Gemeinsamer Look für alle RepNinja-Renders: Umrisse im Compositor, Kamera-Blickwinkel.
 
-Umrisse (Dean 2026-12-06: keine Zufallslinien mehr am Hals und in der Bewegung). Vier Quellen, alle hart (an/aus):
+Umrisse (Dean 2026-12-06: keine Zufallslinien, aber immer eine Linie, wo sich Körperteile überdecken oder berühren).
+Drei Quellen, alle hart (an/aus), unabhängig von Bewegung und Blickwinkel:
   1. Außenrand: Kante der Deckkraft (Alpha).
-  2. Feste Teile ("fest"-Farbe je Objekt: Kopf, Stirnband, Knoten, Bänder): immer eine Linie zum Nachbarn.
-  3. Körperteil-Grenzen ("teil"-Farbe: Rumpf, Ober-/Unterarm, Ober-/Unterschenkel): Linie nur, wenn dort auch die
-     Tiefe springt, also ein Glied wirklich vor einem anderen liegt. An Gelenken (Tiefe läuft durch) keine Linie.
-  4. Großer Tiefensprung innerhalb eines Teils (z. B. Band faltet sich über sich selbst).
-Falten im Netz erzeugen keine Linien mehr, weil die Flächenrichtung gar nicht mehr gefragt wird.
+  2. Feste Teile ("fest"-Farbe je Objekt: Stirnband, Knoten, Bänder): immer eine Linie zum Nachbarn.
+  3. Haut ("ruhe" = Ort jedes Hautpunktes in der Ruhepose, wandert mit der Haut mit): Linie dort, wo im Bild zwei
+     Stellen nebeneinander liegen, die in der Ruhepose mindestens RUHE_SPRUNG Körperhöhen auseinander sind. Das trifft
+     jede Überdeckung und Berührung (Ferse am Po, Bein vor Bein, Arm vor Rumpf, Fuß vor dem Schienbein), aber nie
+     ein Gelenk oder eine Falte, denn dort liegen Nachbarn nebeneinander. Die Tiefe wird nicht mehr gefragt.
 """
 import math
 
 import bpy
 
 INK = (0.0030, 0.0030, 0.0030)  # #0B0B0B linear
+DICHTE = 0.16       # Anteil Linie im Umkreis, darunter gilt ein Stück als Rest und fällt weg
+RUHE_SPRUNG = 0.025  # ab diesem Abstand in der Ruhepose (in Körperhöhen) gibt es eine Linie
 
 BLICK = {"vorn": 0, "seite": 90, "hinten": 180, "schraeg": 35, "seite_links": -90, "schraeg_hinten": 145}
 
@@ -27,12 +30,9 @@ def _menu(node, name, value):
 def setup_outline(scene, size, cam_dist=8.0, width=None, hals_getrennt=False):
     """size = Körperhöhe H. width = halbe Linienbreite in Pixeln (Standard: 0,17 % der kürzeren Bildkante)."""
     vl = scene.view_layers[0]
-    vl.use_pass_mist = True
-    for nm in ("teil", "fest"):
+    for nm in ("ruhe", "fest"):
         if nm not in [a.name for a in vl.aovs]:
             a = vl.aovs.add(); a.name = nm; a.type = "COLOR"
-    ms = scene.world.mist_settings
-    ms.start = cam_dist - size; ms.depth = size * 2; ms.falloff = "LINEAR"
     res = min(scene.render.resolution_x, scene.render.resolution_y) * scene.render.resolution_percentage / 100
     width = width if width is not None else max(1, round(res * 0.0017))
 
@@ -73,19 +73,23 @@ def setup_outline(scene, size, cam_dist=8.0, width=None, hals_getrennt=False):
 
     aussen = edge(rl.outputs["Alpha"], 0.5, 0.6)
     fest = edge(rl.outputs["fest"], 0.5, 0.6, vec=True)
-    teil = grow(edge(rl.outputs["teil"], 0.5, 0.6, vec=True), 2)
-    tief_klein = edge(rl.outputs["Mist"], 0.0007, 0.0008, kind="Laplace")
-    tief_gross = edge(rl.outputs["Mist"], 0.010, 0.011, kind="Laplace")
-    innen = op("MAXIMUM", op("MINIMUM", teil, tief_klein), tief_gross)
-    # Lücken schließen (Linie durchgehend statt gestrichelt), dann einzelne Pünktchen entfernen:
-    # weichzeichnen und nur behalten, wo im Umkreis genug Linie liegt
-    innen = grow(grow(innen, 3), -3)
-    bl = N("CompositorNodeBlur"); bl.inputs["Size"].default_value = (7, 7)
+    # Sprung im Ruhe-Ort: zwei Stellen, die in der Ruhepose weit auseinander liegen, treffen im Bild aufeinander.
+    # Zwei Schwellen: eine Linie beginnt nur bei einem klaren Sprung (stark), läuft dann aber weiter, solange noch
+    # ein kleiner Sprung da ist (schwach). So wird nichts gestrichelt und es bleiben keine einzelnen Reste.
+    k = res / 1800  # alle Pixelmaße gelten für 1800 px und wachsen mit der Auflösung
+    px = lambda v: max(1, round(v * k))
+    stark = edge(rl.outputs["ruhe"], RUHE_SPRUNG * 0.3, RUHE_SPRUNG * 0.3 * 1.1, kind="Laplace", vec=True)
+    schwach = edge(rl.outputs["ruhe"], RUHE_SPRUNG * 0.12, RUHE_SPRUNG * 0.12 * 1.1, kind="Laplace", vec=True)
+    schwach = grow(grow(schwach, px(2)), -px(2))
+    innen = op("MINIMUM", schwach, grow(stark, px(14)))
+    innen = op("MINIMUM", schwach, grow(innen, px(14)))
+    # kurze Reste entfernen: weichzeichnen und nur behalten, wo im Umkreis genug Linie liegt
+    bl = N("CompositorNodeBlur"); bl.inputs["Size"].default_value = (px(10), px(10))
     L(innen, bl.inputs["Image"])
     dicht = N("ShaderNodeMapRange"); dicht.clamp = True
-    dicht.inputs["From Min"].default_value = 0.20; dicht.inputs["From Max"].default_value = 0.22
+    dicht.inputs["From Min"].default_value = DICHTE; dicht.inputs["From Max"].default_value = DICHTE * 1.1
     L(bl.outputs["Image"], dicht.inputs["Value"])
-    innen = op("MINIMUM", grow(innen, 1), dicht.outputs["Result"])
+    innen = op("MINIMUM", innen, grow(dicht.outputs["Result"], px(6)))
     linie = op("MAXIMUM", op("MAXIMUM", aussen, fest), innen)
     linie = grow(linie, width)
 
