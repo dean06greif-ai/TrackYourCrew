@@ -83,6 +83,68 @@ def drop_specks(im):
     return Image.fromarray(px)
 
 
+def load_ruhe(path, size):
+    """Ruhe-Ort-Bild (EXR aus clip.py) auf Clip-Größe bringen; None, wenn es fehlt."""
+    if not path.exists():
+        return None
+    import OpenEXR
+    with OpenEXR.File(str(path)) as f:
+        a = next(iter(f.channels().values())).pixels[..., :3].astype(np.float32)
+    k = a.shape[0] // size[1]
+    return a[::k, ::k][: size[1], : size[0]]
+
+
+POP_ABSTAND = 0.012  # so nah (Ruhe-Ort-Einheiten, ~0,04 Körperhöhen) muss das Gegenstück im Nachbarbild liegen
+POP_ANTEIL = 0.2     # so viel des Linienstücks braucht ein Gegenstück, sonst gilt es als Aufblitzen
+
+
+def drop_pops(paths, ruhe, show=None):
+    """Linienstücke, die nur in einem einzigen Bild vorkommen, entfernen (Dean 2026-12-06: "Aufblitzen").
+    Verglichen wird über den Ruhe-Ort, also die Stelle am Körper: dieselbe Linie wird im Nachbarbild auch dann
+    gefunden, wenn sie sich mit Arm oder Bein schnell bewegt. Gilt als Schleife (letztes Bild grenzt an das erste)."""
+    from scipy import ndimage
+    from scipy.spatial import cKDTree
+    n = len(paths)
+    if n < 3 or any(r is None for r in ruhe):
+        return 0
+    ims = [np.array(Image.open(p)) for p in paths]
+    lines = []
+    for a in ims:
+        body = ndimage.binary_erosion(a[..., 3] > 128, iterations=4)
+        lines.append((a[..., :3].astype(int).sum(-1) < 250) & body)
+    trees = []
+    for m, r in zip(lines, ruhe):  # Ruhe-Orte rund um alle Linien (beide Seiten der Linie zählen)
+        band = ndimage.binary_dilation(m, iterations=3)
+        pts = r[band]
+        trees.append(cKDTree(pts[:: max(1, len(pts) // 20000)]) if len(pts) else None)
+    removed = 0
+    for i in range(n):
+        lab, k = ndimage.label(lines[i], structure=np.ones((3, 3)))
+        weg = np.zeros(lines[i].shape, bool)
+        for c in range(1, k + 1):
+            comp = lab == c
+            pts = ruhe[i][comp]
+            if len(pts) < 8:
+                continue
+            pts = pts[:: max(1, len(pts) // 300)]
+            ok = []
+            for j in ((i - 1) % n, (i + 1) % n):
+                tr = trees[j]
+                ok.append(tr is not None and (tr.query(pts, distance_upper_bound=POP_ABSTAND)[0] < POP_ABSTAND).mean() >= POP_ANTEIL)
+            if not any(ok):
+                weg |= comp
+        if weg.any():
+            removed += 1
+            a = ims[i]
+            hell = np.array(Image.fromarray(a).convert("RGB").filter(ImageFilter.MaxFilter(9)))
+            w = ndimage.binary_dilation(weg, iterations=2) & (a[..., 3] > 128)
+            if show is not None:
+                dbg = a.copy(); dbg[w] = [255, 0, 0, 255]; Image.fromarray(dbg).save(show / paths[i].name)
+            a[..., :3][w] = hell[w]
+            Image.fromarray(a).save(paths[i])
+    return removed
+
+
 def sheet(frames, dest, cols=6, cell=360, bg=(40, 40, 40)):
     pick = frames if len(frames) <= cols * 2 else [frames[round(i * (len(frames) - 1) / (cols * 2 - 1))] for i in range(cols * 2)]
     rows = (len(pick) + cols - 1) // cols
@@ -113,9 +175,16 @@ def main():
     blender("--factory-startup", BLEND, "-P", ROOT / "blender" / "clip.py", "--", spec_path, raw, *extra)
     W, H = spec.get("groesse", [1080, 1080])
     frames = []
+    ruhe = []
     for p in sorted(raw.glob("f_*.png")):
         drop_specks(fill_gaps(Image.open(p).convert("RGBA"))).resize((W, H), Image.LANCZOS).save(small / p.name)
         frames.append(small / p.name)
+        ruhe.append(load_ruhe(raw / f"r_{p.stem[2:]}_ruhe.exr", (W, H)))
+    if "--probe" not in sys.argv:
+        show = None
+        if "--pops-zeigen" in sys.argv:
+            show = out / "pops"; shutil.rmtree(show, ignore_errors=True); show.mkdir()
+        print(f"Aufblitzen entfernt in {drop_pops(frames, ruhe, show)} Bildern")
     shutil.rmtree(raw)
     sheet(frames, out / "bogen.png", cols=min(6, len(frames)))
     if "--probe" not in sys.argv and len(frames) > 1:

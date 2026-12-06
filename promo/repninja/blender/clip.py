@@ -135,6 +135,18 @@ for i in todo:
     poses.append((i, arm.matrix_basis.copy(), basis))
 arm.animation_data_clear()  # ab hier gilt nur noch die ausgerechnete Pose
 
+# Ruhe-Ort jedes Pixels mitschreiben (ruhe_####.exr): damit erkennt mach_clip.py dieselbe Linie im Nachbarbild auch
+# bei schneller Bewegung und entfernt Linienstücke, die nur in einem einzigen Bild aufblitzen (Dean 2026-12-06)
+ruhe_out = None
+if spec.get("ruhe_ausgabe", True):
+    t = scene.compositing_node_group
+    rl = next(nd for nd in t.nodes if nd.bl_idname == "CompositorNodeRLayers")
+    ruhe_out = t.nodes.new("CompositorNodeOutputFile")
+    ruhe_out.directory = str(OUT)
+    ruhe_out.format.media_type = "IMAGE"; ruhe_out.format.file_format = "OPEN_EXR"; ruhe_out.format.color_depth = "16"
+    ruhe_out.file_output_items.new("RGBA", "ruhe")
+    t.links.new(rl.outputs["ruhe"], ruhe_out.inputs["ruhe"])
+
 body = bpy.data.objects["Koerper"]
 schicht = bpy.data.node_groups["Schichten"].nodes if "Schichten" in bpy.data.node_groups else None
 if os.environ.get("RN_DEBUG"):  # Diagnose: eigenes Skript vor dem Rendern ausführen (z. B. Körperhälften einfärben)
@@ -154,6 +166,8 @@ for i, mb, basis in poses:
         schicht["Versatz_p"].vector = lokal * max(0.0, nah)
         schicht["Versatz_m"].vector = lokal * max(0.0, -nah)
     set_eyes(i)
+    if ruhe_out:
+        ruhe_out.file_name = f"r_{i:04d}_"
     scene.render.filepath = str(OUT / f"f_{i:04d}.png")
     bpy.ops.render.render(write_still=True)
 print(f"[clip] {n} Bilder, Bewegung {name}, Schritt {step:.3f}")
