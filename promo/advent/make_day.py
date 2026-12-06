@@ -559,8 +559,8 @@ def outro_scene(day: int) -> str:
     <div id="out-q" class="o-center">Who's in?<br/><b>Track it</b><br/>with your crew</div>
     <div id="out-dots" class="o-center">{dots}</div>
     <div id="out-count" class="o-center">{day} / 24</div>
-    <div id="out-brand" class="o-center"><div id="out-bolt">{BOLT}</div><div id="out-name">TRACKYOURCREW</div></div>
-    <div id="out-url" class="o-center">trackyourcrew.de</div>
+    <div id="out-brand" class="o-center"><div id="out-bolt">{BOLT}</div><div id="out-name">WEEKUP</div></div>
+    <div id="out-url" class="o-center">weekup.fit</div>
     <div id="out-tag" class="o-center">{"Merry Christmas, crew!" if day == 24 else f"See you tomorrow for door {day + 1}!"}</div>
     <div id="out-free" class="o-center">Free · no ads</div>
   </div>

@@ -13,7 +13,8 @@ services:
     startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
     healthCheckPath: /api/health
     domains:
-      - api.trackyourcrew.de
+      - api.weekup.fit
+      - api.trackyourcrew.de   # alte Adresse, bleibt für die Weiterleitung
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.11    # getestet mit 3.11 und 3.15
@@ -26,11 +27,11 @@ services:
       - key: GOOGLE_CLIENT_SECRET
         sync: false
       - key: FRONTEND_URL
-        value: https://trackyourcrew.de
+        value: https://weekup.fit
       - key: BACKEND_PUBLIC_URL
-        value: https://api.trackyourcrew.de
+        value: https://api.weekup.fit
       - key: CORS_ORIGINS
-        value: https://trackyourcrew.de,https://www.trackyourcrew.de
+        value: https://weekup.fit,https://www.weekup.fit,https://trackyourcrew.de,https://www.trackyourcrew.de
       - key: TELEGRAM_BOT_TOKEN
         sync: false
       - key: TELEGRAM_CHAT_ID
@@ -60,6 +61,9 @@ services:
     buildCommand: npm ci && npm run build
     staticPublishPath: build
     domains:
+      - weekup.fit
+      - www.weekup.fit
+      # alte Adressen: leiten auf weekup.fit weiter (Skript oben in index.html)
       - trackyourcrew.de
       - www.trackyourcrew.de
     routes:
@@ -85,8 +89,8 @@ services:
       - key: NODE_VERSION
         value: 20.18.1
       - key: REACT_APP_BACKEND_URL
-        value: https://api.trackyourcrew.de
+        value: https://api.weekup.fit
       # Direkter Google-Login (öffentliche Client-ID, gleiche wie GOOGLE_CLIENT_ID im Backend).
-      # In der Google Console zusätzlich als Weiterleitungs-URI: https://trackyourcrew.de/auth/callback
+      # In der Google Console zusätzlich als Weiterleitungs-URI: https://weekup.fit/auth/callback
       - key: REACT_APP_GOOGLE_CLIENT_ID
         sync: false

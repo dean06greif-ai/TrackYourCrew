@@ -1,4 +1,6 @@
-# TrackYourCrew – Arbeitsgrundlage
+# WeekUp (früher TrackYourCrew) – Arbeitsgrundlage
+
+> Seit 2026-12-06 heißt die Website **WeekUp**, Adresse **weekup.fit** (API api.weekup.fit). trackyourcrew.de leitet nur noch weiter, nirgends mehr nennen. Details: `docs/DEPLOYMENT.md` oben. Interne Namen (Render-Dienste, Repo, localStorage-Schlüssel `tyc_…`) bleiben.
 
 Diese Datei zuerst lesen. Sie ersetzt das erneute Erkunden des Projekts.
 Stand: 2026-11-24 (Ende Sitzung 1). Bei größeren Änderungen hier nachziehen.

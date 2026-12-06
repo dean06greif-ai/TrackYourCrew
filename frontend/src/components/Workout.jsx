@@ -381,7 +381,7 @@ export default function Workout({ open, onClose, exercises = [], onLog }) {
       ms.metadata = new window.MediaMetadata({
         title: `${phaseTitle} · ${t("wo.round", { n: curRound, of: rounds })}`,
         artist: `${exerciseLabel(ex)} · ${formatAmount(total, ex.unit, locale)}`,
-        album: "TrackYourCrew Workout",
+        album: "WeekUp Workout",
         artwork: [{ src: "/icon-512.png", sizes: "512x512", type: "image/png" }],
       });
       ms.playbackState = pausedAt ? "paused" : "playing";

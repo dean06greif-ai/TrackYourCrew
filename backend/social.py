@@ -356,7 +356,7 @@ async def create_challenge(payload: ChallengeCreate, user: User = Depends(get_cu
     # Push an Eingeladene, die Erinnerungen eingeschaltet haben (auch wenn die App zu ist)
     async for t in db.users.find({"user_id": {"$in": targets}, "reminder.enabled": True}, {"_id": 0, "user_id": 1, "language": 1}):
         body = i18n_messages.translate("{name} fordert dich heraus! Du hast 24 Stunden.", t.get("language") or "en").format(name=user.name)
-        await _send_push(t["user_id"], {"title": "TrackYourCrew", "body": body, "url": "/dashboard", "tag": f"challenge-{c['id']}"})
+        await _send_push(t["user_id"], {"title": "WeekUp", "body": body, "url": "/dashboard", "tag": f"challenge-{c['id']}"})
     return await _challenge_out(c, user.user_id)
 
 

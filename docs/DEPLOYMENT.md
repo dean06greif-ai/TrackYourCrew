@@ -1,4 +1,12 @@
-# Deployment: Render + trackyourcrew.de
+# Deployment: Render + weekup.fit
+
+> **Umzug 2026-12-06:** Die Website heißt jetzt **WeekUp** und läuft unter **https://weekup.fit**
+> (Backend **https://api.weekup.fit**). Domain bei Porkbun (DNS: A @ -> 216.24.57.1,
+> CNAME www -> trackyourcrew-web.onrender.com, CNAME api -> trackyourcrew-api.onrender.com).
+> trackyourcrew.de (INWX) bleibt bei Render eingetragen und leitet per Skript in `frontend/index.html`
+> auf weekup.fit weiter (mit ungesendeten Offline-Einträgen erst nach dem Senden, `lib/offline.js`).
+> Render-Dienste heißen weiter `trackyourcrew-web` / `trackyourcrew-api`. Alte Version: Git-Tag `vor-weekup-umzug`.
+> Die Schritte unten beschreiben die Ersteinrichtung mit trackyourcrew.de.
 
 Ziel: Website unter **https://trackyourcrew.de**, Backend unter **https://api.trackyourcrew.de**,
 beides bei Render, aus einem GitHub-Repo. Die Konfiguration steht in `render.yaml` (Blueprint).

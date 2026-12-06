@@ -1591,7 +1591,7 @@ export default function Dashboard() {
         <div className="max-w-7xl mx-auto px-6 py-5 flex items-center justify-between gap-3" data-testid="dashboard-header">
           <div className="flex items-center gap-3">
             <Lightning size={26} weight="fill" className="text-[#CCFF00]" />
-            <span className="font-anton text-2xl tracking-widest">TRACKER</span>
+            <span className="font-anton text-2xl tracking-widest">WEEKUP</span>
             <span className="hidden md:inline-flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-[#00FF66] ml-4 border border-[#1A2A1A] px-2 py-1">
               <Pulse size={10} weight="fill" /> LIVE
             </span>
@@ -2436,7 +2436,7 @@ export default function Dashboard() {
       )}
 
       <footer className="border-t border-[#1A1A1A] py-8 px-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[10px] uppercase tracking-[0.3em] text-ink-3">
-        <span className="whitespace-nowrap">TRACKER · STAY CONSISTENT</span>
+        <span className="whitespace-nowrap">WEEKUP · STAY CONSISTENT</span>
         <button
           type="button"
           onClick={() => setShowFeedback(true)}

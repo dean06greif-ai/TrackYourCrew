@@ -3,8 +3,8 @@
 // - Seitenaufrufe: erst Netz (immer neueste Version), ohne Netz die gespeicherte Seite
 // - /assets/* (Dateinamen mit Hash, ändern sich nie): aus dem Speicher, sonst Netz
 // - übrige eigene Dateien (Icons, Coach-Aufnahmen …): aus dem Speicher, im Hintergrund auffrischen
-// - Server-Daten (api.trackyourcrew.de) fasst er nicht an; die speichert die App selbst (lib/offline.js)
-const CACHE = "tyc-app-v2";
+// - Server-Daten (api.weekup.fit) fasst er nicht an; die speichert die App selbst (lib/offline.js)
+const CACHE = "tyc-app-v3";
 const SHELL = "/index.html";
 
 self.addEventListener("install", (event) => {
@@ -70,7 +70,7 @@ self.addEventListener("push", (event) => {
   } catch (e) {
     data = { body: event.data ? event.data.text() : "" };
   }
-  const title = data.title || "TrackYourCrew";
+  const title = data.title || "WeekUp";
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || "",

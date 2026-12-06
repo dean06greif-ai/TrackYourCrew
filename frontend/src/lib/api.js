@@ -1,7 +1,11 @@
 import axios from "axios";
 import { getLang } from "../i18n";
 
-const BACKEND_URL = import.meta.env.REACT_APP_BACKEND_URL;
+// Umzug auf weekup.fit (2026-12): Wer noch auf der alten Adresse ist (nur mit ungesendeten
+// Offline-Einträgen, sonst leitet index.html sofort weiter), spricht mit dem alten Server-Namen,
+// damit das Login-Cookie dort gilt. Nach dem Senden geht es auf weekup.fit weiter.
+const OLD_HOST = typeof window !== "undefined" && /(^|\.)trackyourcrew\.de$/.test(window.location.hostname);
+export const BACKEND_URL = OLD_HOST ? "https://api.trackyourcrew.de" : import.meta.env.REACT_APP_BACKEND_URL;
 export const API = `${BACKEND_URL}/api`;
 
 // Profilbild-Quelle: der Server schickt für hochgeladene Bilder einen Link

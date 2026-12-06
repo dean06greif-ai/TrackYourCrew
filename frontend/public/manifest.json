@@ -1,6 +1,6 @@
 {
-  "name": "TrackYourCrew",
-  "short_name": "TrackYourCrew",
+  "name": "WeekUp",
+  "short_name": "WeekUp",
   "description": "Fitness-Tracker mit Freunden: Wochenziele, Streaks, Ränge und Live-Board für deine Crew.",
   "start_url": "/",
   "display": "standalone",

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
-import { api, tokenStore } from "../lib/api";
+import { api, tokenStore, BACKEND_URL } from "../lib/api";
 import { saveSnapshot, loadSnapshot, isNetworkError, clearOffline } from "../lib/offline";
 import { useI18n, getLang, hasStoredLanguage } from "../i18n";
 import { readOAuthCallback, exchangeCode } from "../lib/googleAuth";
@@ -51,7 +51,7 @@ async function pingHealth(signal) {
   const onAbort = () => reqCtrl.abort();
   signal?.addEventListener("abort", onAbort);
   try {
-    const r = await fetch(`${import.meta.env.REACT_APP_BACKEND_URL}/api/health`, {
+    const r = await fetch(`${BACKEND_URL}/api/health`, {
       method: "GET",
       cache: "no-store",
       credentials: "omit",
@@ -380,7 +380,7 @@ export function AuthProvider({ children }) {
               className="text-[#CCFF00] animate-pulse"
             />
             <span className="font-anton text-2xl tracking-widest">
-              TRACKER
+              WEEKUP
             </span>
           </div>
 

@@ -76,7 +76,7 @@ function updateMediaSession() {
   const { track } = trackAt(pl, state.time);
   if (!track) return;
   try {
-    navigator.mediaSession.metadata = new window.MediaMetadata({ title: track.title, artist: track.artist, album: "TrackYourCrew", artwork: [{ src: "/icon-512.png", sizes: "512x512", type: "image/png" }] });
+    navigator.mediaSession.metadata = new window.MediaMetadata({ title: track.title, artist: track.artist, album: "WeekUp", artwork: [{ src: "/icon-512.png", sizes: "512x512", type: "image/png" }] });
     navigator.mediaSession.playbackState = state.playing ? "playing" : "paused";
   } catch { /* egal */ }
 }

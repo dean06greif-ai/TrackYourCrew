@@ -80,6 +80,12 @@ export function writeOutbox(list) {
     else window.localStorage.removeItem(OUTBOX);
   } catch { /* egal */ }
   try { window.dispatchEvent(new Event(OUTBOX_EVENT)); } catch { /* egal */ }
+  // Umzug 2026-12: auf der alten Adresse nach dem letzten gesendeten Eintrag weiter zu weekup.fit
+  try {
+    if (!list.length && /(^|\.)trackyourcrew\.de$/.test(window.location.hostname)) {
+      window.location.replace("https://weekup.fit" + window.location.pathname + window.location.search);
+    }
+  } catch { /* egal */ }
 }
 // Beim Abmelden: nichts vom Konto auf dem Gerät lassen
 export function clearOffline() {

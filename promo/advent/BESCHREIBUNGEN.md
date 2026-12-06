@@ -6,7 +6,7 @@ Format mit Dean festgelegt (2026-12-01):
 - Kein „Split them up if you need to“ in den Texten (steht nur klein im Video).
 - Musik: TikTok aus der Bibliothek; YouTube nur aus der Audio-Mediathek in YouTube Studio (Shorts-Sounds sind nicht für Werbung).
 - YouTube: Zielgruppe „Nein, nicht speziell für Kinder“, sonst sind die Kommentare aus. Vorschaubild: Bild mit „Door X of 24“.
-- TikTok: als ersten Kommentar „Track it free → trackyourcrew.de“ anpinnen. Posten jeden Tag um 0:00 Uhr.
+- TikTok: als ersten Kommentar „Track it free → weekup.fit“ anpinnen. Posten jeden Tag um 0:00 Uhr.
 
 ## Türchen 1 (Di, 1.12.)
 
@@ -14,7 +14,7 @@ Format mit Dean festgelegt (2026-12-01):
 ```
 Fitness Advent Calendar: Door 1 🎅🎄
 30 push-ups today. Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #pushups #adventcalendar #christmas
 ```
@@ -27,7 +27,7 @@ Fitness Advent Calendar: Door 1 🎅 30 push-ups today!
 ```
 Door 1 of 24 🎄 30 push-ups today.
 Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #pushups #adventcalendar #christmas #christmasworkout
 ```
@@ -38,7 +38,7 @@ Track it with your crew → trackyourcrew.de
 ```
 Fitness Advent Calendar: Door 2 🎅🎄
 10 pull-ups today. Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #pullups #adventcalendar #christmas
 ```
@@ -51,7 +51,7 @@ Fitness Advent Calendar: Door 2 🎅 10 pull-ups today!
 ```
 Door 2 of 24 🎄 10 pull-ups today.
 Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #pullups #adventcalendar #christmas #christmasworkout
 ```
@@ -62,7 +62,7 @@ Track it with your crew → trackyourcrew.de
 ```
 Fitness Advent Calendar: Door 3 🎅🎄
 50 squats today. Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #squats #adventcalendar #christmas
 ```
@@ -75,7 +75,7 @@ Fitness Advent Calendar: Door 3 🎅 50 squats today!
 ```
 Door 3 of 24 🎄 50 squats today.
 Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #squats #adventcalendar #christmas #christmasworkout
 ```
@@ -86,7 +86,7 @@ Track it with your crew → trackyourcrew.de
 ```
 Fitness Advent Calendar: Door 4 🎅🎄
 40 sit-ups today. Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #situps #adventcalendar #christmas
 ```
@@ -99,7 +99,7 @@ Fitness Advent Calendar: Door 4 🎅 40 sit-ups today!
 ```
 Door 4 of 24 🎄 40 sit-ups today.
 Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #situps #adventcalendar #christmas #christmasworkout
 ```
@@ -110,7 +110,7 @@ Track it with your crew → trackyourcrew.de
 ```
 Fitness Advent Calendar: Door 5 🎅🎄
 5 km today. Run, jog or walk. Just finish it. Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #running #adventcalendar #christmas
 ```
@@ -123,7 +123,7 @@ Fitness Advent Calendar: Door 5 🎅 5 km run today!
 ```
 Door 5 of 24 🎄 5 km today. Run, jog or walk. Just finish it.
 Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #running #adventcalendar #christmas #christmasworkout
 ```
@@ -134,7 +134,7 @@ Track it with your crew → trackyourcrew.de
 ```
 Fitness Advent Calendar: Door 6 🎅🎄
 Happy St. Nicholas Day! Hit the gym today. Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #gym #adventcalendar #christmas
 ```
@@ -147,7 +147,7 @@ Fitness Advent Calendar: Door 6 🎅 Gym day on St. Nicholas!
 ```
 Door 6 of 24 🎄 Happy St. Nicholas Day! Hit the gym today.
 Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #gym #adventcalendar #christmas #christmasworkout
 ```
@@ -158,7 +158,7 @@ Track it with your crew → trackyourcrew.de
 ```
 Fitness Advent Calendar: Door 7 🎅🎄
 20 burpees today. Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #burpees #adventcalendar #christmas
 ```
@@ -171,7 +171,7 @@ Fitness Advent Calendar: Door 7 🎅 20 burpees today!
 ```
 Door 7 of 24 🎄 20 burpees today.
 Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #burpees #adventcalendar #christmas #christmasworkout
 ```
@@ -182,7 +182,7 @@ Track it with your crew → trackyourcrew.de
 ```
 Fitness Advent Calendar: Door 8 🎅🎄
 40 lunges today. Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #lunges #adventcalendar #christmas
 ```
@@ -195,7 +195,7 @@ Fitness Advent Calendar: Door 8 🎅 40 lunges today!
 ```
 Door 8 of 24 🎄 40 lunges today.
 Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #lunges #adventcalendar #christmas #christmasworkout
 ```
@@ -206,7 +206,7 @@ Track it with your crew → trackyourcrew.de
 ```
 Fitness Advent Calendar: Door 9 🎅🎄
 2:30 min plank today. Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #plank #adventcalendar #christmas
 ```
@@ -219,7 +219,7 @@ Fitness Advent Calendar: Door 9 🎅 2:30 min plank today!
 ```
 Door 9 of 24 🎄 2:30 min plank today.
 Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #plank #adventcalendar #christmas #christmasworkout
 ```
@@ -230,7 +230,7 @@ Track it with your crew → trackyourcrew.de
 ```
 Fitness Advent Calendar: Door 10 🎅🎄
 50 push-ups today. Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #pushups #adventcalendar #christmas
 ```
@@ -243,7 +243,7 @@ Fitness Advent Calendar: Door 10 🎅 50 push-ups today!
 ```
 Door 10 of 24 🎄 50 push-ups today.
 Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #pushups #adventcalendar #christmas #christmasworkout
 ```
@@ -254,7 +254,7 @@ Track it with your crew → trackyourcrew.de
 ```
 Fitness Advent Calendar: Door 11 🎅🎄
 1:30 min plank today. Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #plank #adventcalendar #christmas
 ```
@@ -267,7 +267,7 @@ Fitness Advent Calendar: Door 11 🎅 1:30 min plank today!
 ```
 Door 11 of 24 🎄 1:30 min plank today.
 Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #plank #adventcalendar #christmas #christmasworkout
 ```
@@ -278,7 +278,7 @@ Track it with your crew → trackyourcrew.de
 ```
 Fitness Advent Calendar: Door 12 🎅🎄
 20 km bike ride today. Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #cycling #adventcalendar #christmas
 ```
@@ -291,7 +291,7 @@ Fitness Advent Calendar: Door 12 🎅 20 km bike ride today!
 ```
 Door 12 of 24 🎄 20 km bike ride today.
 Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #cycling #adventcalendar #christmas #christmasworkout
 ```
@@ -302,7 +302,7 @@ Track it with your crew → trackyourcrew.de
 ```
 Fitness Advent Calendar: Door 13 🎅🎄
 Swim 500 m today. Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #swimming #adventcalendar #christmas
 ```
@@ -315,7 +315,7 @@ Fitness Advent Calendar: Door 13 🎅 Swim 500 m today!
 ```
 Door 13 of 24 🎄 Swim 500 m today.
 Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #swimming #adventcalendar #christmas #christmasworkout
 ```
@@ -326,7 +326,7 @@ Track it with your crew → trackyourcrew.de
 ```
 Fitness Advent Calendar: Door 14 🎅🎄
 75 squats today. Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #squats #adventcalendar #christmas
 ```
@@ -339,7 +339,7 @@ Fitness Advent Calendar: Door 14 🎅 75 squats today!
 ```
 Door 14 of 24 🎄 75 squats today.
 Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #squats #adventcalendar #christmas #christmasworkout
 ```
@@ -350,7 +350,7 @@ Track it with your crew → trackyourcrew.de
 ```
 Fitness Advent Calendar: Door 15 🎅🎄
 300 jumps today. No rope? Do pogo jumps. Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #jumprope #adventcalendar #christmas
 ```
@@ -363,7 +363,7 @@ Fitness Advent Calendar: Door 15 🎅 300 jumps today!
 ```
 Door 15 of 24 🎄 300 jumps today. No rope? Do pogo jumps.
 Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #jumprope #adventcalendar #christmas #christmasworkout
 ```
@@ -374,7 +374,7 @@ Track it with your crew → trackyourcrew.de
 ```
 Fitness Advent Calendar: Door 16 🎅🎄
 60 sit-ups today. Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #situps #adventcalendar #christmas
 ```
@@ -387,7 +387,7 @@ Fitness Advent Calendar: Door 16 🎅 60 sit-ups today!
 ```
 Door 16 of 24 🎄 60 sit-ups today.
 Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #situps #adventcalendar #christmas #christmasworkout
 ```
@@ -398,7 +398,7 @@ Track it with your crew → trackyourcrew.de
 ```
 Fitness Advent Calendar: Door 17 🎅🎄
 100 push-ups today. Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #pushups #adventcalendar #christmas
 ```
@@ -411,7 +411,7 @@ Fitness Advent Calendar: Door 17 🎅 100 push-ups today!
 ```
 Door 17 of 24 🎄 100 push-ups today.
 Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #pushups #adventcalendar #christmas #christmasworkout
 ```
@@ -422,7 +422,7 @@ Track it with your crew → trackyourcrew.de
 ```
 Fitness Advent Calendar: Door 18 🎅🎄
 100 sit-ups today. Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #situps #adventcalendar #christmas
 ```
@@ -435,7 +435,7 @@ Fitness Advent Calendar: Door 18 🎅 100 sit-ups today!
 ```
 Door 18 of 24 🎄 100 sit-ups today.
 Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #situps #adventcalendar #christmas #christmasworkout
 ```
@@ -446,7 +446,7 @@ Track it with your crew → trackyourcrew.de
 ```
 Fitness Advent Calendar: Door 19 🎅🎄
 10 km run today. Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #running #adventcalendar #christmas
 ```
@@ -459,7 +459,7 @@ Fitness Advent Calendar: Door 19 🎅 10 km run today!
 ```
 Door 19 of 24 🎄 10 km run today.
 Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #running #adventcalendar #christmas #christmasworkout
 ```
@@ -470,7 +470,7 @@ Track it with your crew → trackyourcrew.de
 ```
 Fitness Advent Calendar: Door 20 🎅🎄
 Push day at the gym today. Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #pushday #adventcalendar #christmas
 ```
@@ -483,7 +483,7 @@ Fitness Advent Calendar: Door 20 🎅 Push day at the gym!
 ```
 Door 20 of 24 🎄 Push day at the gym today.
 Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #pushday #adventcalendar #christmas #christmasworkout
 ```
@@ -494,7 +494,7 @@ Track it with your crew → trackyourcrew.de
 ```
 Fitness Advent Calendar: Door 21 🎅🎄
 30 burpees today. Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #burpees #adventcalendar #christmas
 ```
@@ -507,7 +507,7 @@ Fitness Advent Calendar: Door 21 🎅 30 burpees today!
 ```
 Door 21 of 24 🎄 30 burpees today.
 Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #burpees #adventcalendar #christmas #christmasworkout
 ```
@@ -518,7 +518,7 @@ Track it with your crew → trackyourcrew.de
 ```
 Fitness Advent Calendar: Door 22 🎅🎄
 4 min plank today. Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #plank #adventcalendar #christmas
 ```
@@ -531,7 +531,7 @@ Fitness Advent Calendar: Door 22 🎅 4 min plank today!
 ```
 Door 22 of 24 🎄 4 min plank today.
 Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #plank #adventcalendar #christmas #christmasworkout
 ```
@@ -542,7 +542,7 @@ Track it with your crew → trackyourcrew.de
 ```
 Fitness Advent Calendar: Door 23 🎅🎄
 100 squats today. Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #squats #adventcalendar #christmas
 ```
@@ -555,7 +555,7 @@ Fitness Advent Calendar: Door 23 🎅 100 squats today!
 ```
 Door 23 of 24 🎄 100 squats today.
 Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #squats #adventcalendar #christmas #christmasworkout
 ```
@@ -566,7 +566,7 @@ Track it with your crew → trackyourcrew.de
 ```
 Fitness Advent Calendar: Door 24 🎅🎄
 The finale: 100 push-ups, 100 sit-ups and a 10 km run. Merry Christmas! 🎄 Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #workoutchallenge #adventcalendar #christmas
 ```
@@ -579,7 +579,7 @@ Fitness Advent Calendar: Door 24 🎅 The finale! Merry Christmas!
 ```
 Door 24 of 24 🎄 The finale: 100 push-ups, 100 sit-ups and a 10 km run. Merry Christmas! 🎄
 Who's in? Comment "done" when you did it 💪
-Track it with your crew → trackyourcrew.de
+Track it with your crew → weekup.fit
 
 #adventchallenge #fitnesschallenge #workoutchallenge #adventcalendar #christmas #christmasworkout
 ```

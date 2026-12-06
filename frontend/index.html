@@ -2,6 +2,18 @@
 <html lang="en">
     <head>
         <meta charset="utf-8" />
+        <script>
+            // Umzug 2026-12: alte Adresse trackyourcrew.de -> weekup.fit (Pfad bleibt gleich).
+            // Ausnahme: noch nicht gesendete Offline-Einträge (tyc_outbox) -> erst hier senden lassen,
+            // beim nächsten Aufruf geht es dann weiter. Einladungslinks /join/CODE bleiben gültig.
+            (function () { try {
+                var h = location.hostname;
+                if (h !== "trackyourcrew.de" && h !== "www.trackyourcrew.de") return;
+                var box = null; try { box = localStorage.getItem("tyc_outbox"); } catch (e) {}
+                if (box && box !== "[]") return;
+                location.replace("https://weekup.fit" + location.pathname + location.search + location.hash);
+            } catch (e) {} })();
+        </script>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#0A0A0A" />
         <meta name="description" content="Kostenloser Fitness-Tracker für dich und deine Freunde: Wochenziele, die mitwachsen, Streaks, Ränge und Live-Board für deine Crew. Liegestütze, Laufen, Klimmzüge, Gym – auch per Sprache eintragen." />
@@ -20,12 +32,12 @@
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-        <meta name="apple-mobile-web-app-title" content="TrackYourCrew" />
-        <title>TrackYourCrew – Fitness-Tracker mit Freunden</title>
-        <link rel="canonical" href="https://trackyourcrew.de/" />
+        <meta name="apple-mobile-web-app-title" content="WeekUp" />
+        <title>WeekUp – Fitness-Tracker mit Freunden</title>
+        <link rel="canonical" href="https://weekup.fit/" />
         <script>
             // Kanonische Adresse je Seite (/impressum soll nicht als Startseite gelten)
-            (function () { try { var l = document.querySelector('link[rel="canonical"]'); if (l && location.pathname !== "/") l.href = "https://trackyourcrew.de" + location.pathname; } catch (e) {} })();
+            (function () { try { var l = document.querySelector('link[rel="canonical"]'); if (l && location.pathname !== "/") l.href = "https://weekup.fit" + location.pathname; } catch (e) {} })();
         </script>
         <!-- Für Google: Name der Website + App-Beschreibung (strukturierte Daten) -->
         <script type="application/ld+json">
@@ -34,25 +46,25 @@
           "@graph": [
             {
               "@type": "WebSite",
-              "@id": "https://trackyourcrew.de/#website",
-              "name": "TrackYourCrew",
-              "alternateName": ["Track Your Crew", "TYC"],
-              "url": "https://trackyourcrew.de/",
+              "@id": "https://weekup.fit/#website",
+              "name": "WeekUp",
+              "alternateName": ["Week Up", "WeekUp"],
+              "url": "https://weekup.fit/",
               "inLanguage": ["de", "en", "es", "fr"],
-              "publisher": { "@id": "https://trackyourcrew.de/#organization" }
+              "publisher": { "@id": "https://weekup.fit/#organization" }
             },
             {
               "@type": "Organization",
-              "@id": "https://trackyourcrew.de/#organization",
-              "name": "TrackYourCrew",
-              "url": "https://trackyourcrew.de/",
-              "logo": "https://trackyourcrew.de/icon-512.png"
+              "@id": "https://weekup.fit/#organization",
+              "name": "WeekUp",
+              "url": "https://weekup.fit/",
+              "logo": "https://weekup.fit/icon-512.png"
             },
             {
               "@type": "WebApplication",
-              "name": "TrackYourCrew",
-              "url": "https://trackyourcrew.de/",
-              "image": "https://trackyourcrew.de/og-image.jpg",
+              "name": "WeekUp",
+              "url": "https://weekup.fit/",
+              "image": "https://weekup.fit/og-image.jpg",
               "description": "Fitness-Tracker für dich und deine Freunde: Wochenziele, die jede Woche ein Stück steigen, Streaks, Ränge von F bis S+, Live-Board, Herausforderungen und Intervall-Timer.",
               "applicationCategory": "HealthApplication",
               "operatingSystem": "Web, iOS, Android",
@@ -68,19 +80,19 @@
         <!-- Vorschau beim Teilen (WhatsApp, Telegram, iMessage …). Bild-URL muss absolut sein:
              zeigt auf die Ziel-Domain (render.yaml). -->
         <meta property="og:type" content="website" />
-        <meta property="og:site_name" content="TrackYourCrew" />
-        <meta property="og:url" content="https://trackyourcrew.de/" />
+        <meta property="og:site_name" content="WeekUp" />
+        <meta property="og:url" content="https://weekup.fit/" />
         <meta property="og:locale" content="de_DE" />
         <meta property="og:locale:alternate" content="en_US" />
-        <meta property="og:title" content="TrackYourCrew – trainier mit deiner Crew" />
+        <meta property="og:title" content="WeekUp – trainier mit deiner Crew" />
         <meta property="og:description" content="Jede Woche ein bisschen mehr. Deine Crew sieht live, wer liefert. Streaks, Ränge, Duelle – kostenlos, mit einem Tipp dabei." />
-        <meta property="og:image:alt" content="TrackYourCrew – Fitness-Tracker mit Freunden" />
-        <meta property="og:image" content="https://trackyourcrew.de/og-image.jpg" />
+        <meta property="og:image:alt" content="WeekUp – Fitness-Tracker mit Freunden" />
+        <meta property="og:image" content="https://weekup.fit/og-image.jpg" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:image" content="https://trackyourcrew.de/og-image.jpg" />
-        <meta name="twitter:title" content="TrackYourCrew – trainier mit deiner Crew" />
+        <meta name="twitter:image" content="https://weekup.fit/og-image.jpg" />
+        <meta name="twitter:title" content="WeekUp – trainier mit deiner Crew" />
         <meta name="twitter:description" content="Wochenziele, Streaks, Ränge und Live-Board für dich und deine Freunde. Kostenlos." />
         <script>
             // Sprache so früh wie möglich setzen (gespeicherte Wahl, sonst Browser-Sprache),
@@ -112,7 +124,7 @@
         </script>
     </head>
     <body>
-        <noscript><h1>TrackYourCrew – Fitness-Tracker mit Freunden</h1><p>Wochenziele, die mitwachsen, Streaks, Ränge und ein Live-Board für deine Crew. Bitte JavaScript aktivieren.</p></noscript>
+        <noscript><h1>WeekUp – Fitness-Tracker mit Freunden</h1><p>Wochenziele, die mitwachsen, Streaks, Ränge und ein Live-Board für deine Crew. Bitte JavaScript aktivieren.</p></noscript>
         <div id="root"></div>
         <script type="module" src="/src/index.jsx"></script>
     </body>

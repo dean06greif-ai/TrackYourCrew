@@ -5,4 +5,4 @@ Disallow: /settings
 Disallow: /join/
 Disallow: /api/
 
-Sitemap: https://trackyourcrew.de/sitemap.xml
+Sitemap: https://weekup.fit/sitemap.xml

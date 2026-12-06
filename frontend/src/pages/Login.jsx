@@ -258,7 +258,7 @@ export default function Login() {
         <div className="absolute inset-0 bg-gradient-to-r from-black/40 via-black/30 to-[#0A0A0A]" />
         <div className="absolute top-8 left-8 flex items-center gap-3">
           <Lightning size={28} weight="fill" className="text-[#CCFF00]" />
-          <span className="font-anton text-2xl tracking-widest">TRACKER</span>
+          <span className="font-anton text-2xl tracking-widest">WEEKUP</span>
         </div>
         <div className="absolute bottom-12 left-8 right-8 max-w-md">
           <p className="text-xs tracking-[0.3em] uppercase text-[#CCFF00] mb-4">
@@ -294,7 +294,7 @@ export default function Login() {
         <div className="w-full max-w-sm">
           <div className="lg:hidden flex items-center gap-3 mb-12">
             <Lightning size={28} weight="fill" className="text-[#CCFF00]" />
-            <span className="font-anton text-2xl tracking-widest">TRACKER</span>
+            <span className="font-anton text-2xl tracking-widest">WEEKUP</span>
           </div>
 
           <p className="text-xs tracking-[0.3em] uppercase text-ink-2 mb-3">
@@ -356,7 +356,7 @@ export default function Login() {
                 className="text-[#CCFF00] animate-pulse"
               />
               <span className="font-anton text-2xl tracking-widest">
-                TRACKER
+                WEEKUP
               </span>
             </div>
 

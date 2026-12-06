@@ -109,7 +109,7 @@ async def run_reminders(now: Optional[datetime] = None) -> int:
         if not rest:
             continue  # alles geschafft (oder Pause) -> keine Nachricht
         body = i18n_messages.translate("Dir fehlen diese Woche noch: {rest}", lang).format(rest=rest)
-        if await _send_push(u["user_id"], {"title": "TrackYourCrew", "body": body, "url": "/dashboard", "tag": "reminder"}):
+        if await _send_push(u["user_id"], {"title": "WeekUp", "body": body, "url": "/dashboard", "tag": "reminder"}):
             sent += 1
     return sent
 
@@ -218,7 +218,7 @@ async def remove_push_subscription(payload: dict, user: User = Depends(get_curre
 async def test_push(user: User = Depends(get_current_user)):
     lang = i18n_messages.normalize((await db.users.find_one({"user_id": user.user_id}, {"_id": 0, "language": 1}) or {}).get("language")) or "en"
     n = await _send_push(user.user_id, {
-        "title": "TrackYourCrew",
+        "title": "WeekUp",
         "body": i18n_messages.translate("So sehen deine Erinnerungen aus.", lang),
         "url": "/dashboard", "tag": "test"})
     return {"sent": n}
