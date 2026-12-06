@@ -12,6 +12,7 @@ Baut nur die Figur und speichert <ausgabeordner>/repninja.blend. Gerendert wird 
 - Toon: zwei Farbstufen; Umrisse kommen aus dem Compositor (stil.py).
 """
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -141,6 +142,7 @@ for p in me.polygons:
     p.use_smooth = True
 
 # ---------- Körper: Meshy-Form behalten, Netz gleichmäßig neu (Dean 2026-12-03: Selbstbau wirkte billig) ----------
+WEICH = int(os.environ.get("RN_WEICH", 24))  # Durchgänge zum Weichzeichnen der Gelenk-Gewichte (0 = Meshys Gewichte unverändert)
 BODY = "meshy"  # "remesh" = exakte Meshy-Form mit sauberem Netz, "skin" = eigener Körper aus Röhren
 if arm and BODY == "remesh":
     wscale = max(body.matrix_world.to_scale())
@@ -206,7 +208,30 @@ if arm and BODY == "meshy":
             for g in v.groups:
                 body.vertex_groups[g.group].remove([v.index])
             nvg.add([v.index], 1.0, "REPLACE")
-    cs = body.modifiers.new("Gelenke", "CORRECTIVE_SMOOTH"); cs.factor = 0.9; cs.iterations = 20
+    # Gewichte weich verteilen (Dean 2026-12-06: Knick/Welle an Hüfte und Knie): jedes Gelenk biegt über eine
+    # längere Strecke, die Glieder verhalten sich wie ein Gummischlauch statt zu knicken. Gilt für jede Bewegung.
+    nb = [[] for _ in body.data.vertices]
+    for e in body.data.edges:
+        a_, b_ = e.vertices; nb[a_].append(b_); nb[b_].append(a_)
+    wts = [{g.group: g.weight for g in v.groups} for v in body.data.vertices]
+    for _ in range(WEICH):
+        nxt = []
+        for i, w in enumerate(wts):
+            acc = dict(w)
+            for j in nb[i]:
+                for g, x in wts[j].items():
+                    acc[g] = acc.get(g, 0.0) + x / len(nb[i])
+            tot = sum(acc.values()) or 1.0
+            nxt.append({g: x / tot for g, x in acc.items() if x / tot > 0.002})
+        wts = nxt
+    for i, w in enumerate(wts):
+        tot = sum(w.values()) or 1.0
+        for g, x in w.items():
+            body.vertex_groups[g].add([i], x / tot, "REPLACE")
+    for m in body.modifiers:
+        if m.type == "ARMATURE":
+            m.use_deform_preserve_volume = WEICH > 0  # Gelenke fallen beim Beugen nicht zusammen
+    cs = body.modifiers.new("Gelenke", "CORRECTIVE_SMOOTH"); cs.factor = 0.9; cs.iterations = int(os.environ.get("RN_GLATT", 20))
     cs.use_only_smooth = False; cs.smooth_type = "LENGTH_WEIGHTED"; cs.rest_source = "BIND"
     bpy.context.view_layer.objects.active = body
     for o in scene.objects:
@@ -529,7 +554,37 @@ if arm:
     z_schritt = min(p.z for p, sd in zip(WP, side) if sd == 0 and abs(p.x - mid) < H * 0.03)
     legs = (side, z_schritt)
     print(f"[g] Schritt z={z_schritt:.3f} ({(z_schritt - zmin) / H:.2f} der Höhe), Bein-Punkte {sum(1 for x in side if x)}")
-set_rest(body, legs); set_rest(head)   # Kopf und Hals liegen in Ruhe aneinander -> dort keine Linie
+set_rest(body, legs)
+# Schichten (Dean 2026-12-06: zackige Linien, wo sich die Beine kreuzen): die dicken Beine stecken beim Laufen
+# und im Becken ineinander. Jeder Punkt unterhalb der Taille trägt "bein" (+1/-1 je Körperseite, zur Mitte und zur
+# Taille hin weich auf 0); clip.py schiebt die beiden Hälften damit entlang der Blickrichtung auseinander (Kamera ist orthografisch, das Bild ändert sich nicht, nur wer vorn liegt).
+if legs:
+    ba = body.data.attributes.new("bein", "FLOAT", "POINT")
+    sm = lambda u: (lambda v: v * v * (3 - 2 * v))(min(1.0, max(0.0, u)))
+    vals = []
+    for p, sd in zip(WP, side):
+        quer_ = max(-1.0, min(1.0, (p.x - mid) / (H * 0.02)))          # Hüfte: weich von links nach rechts
+        if sd:
+            quer_ += (sd - quer_) * sm((z_schritt - p.z) / (H * 0.04))  # Bein: ganz zur eigenen Seite
+        vals.append(quer_ * sm((z_schritt + H * 0.10 - p.z) / (H * 0.10)))  # ab der Taille weich auf 0
+    ba.data.foreach_set("value", vals)
+    ng = bpy.data.node_groups.new("Schichten", "GeometryNodeTree")
+    ng.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
+    ng.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+    gi, go = ng.nodes.new("NodeGroupInput"), ng.nodes.new("NodeGroupOutput")
+    sp = ng.nodes.new("GeometryNodeSetPosition")
+    na = ng.nodes.new("GeometryNodeInputNamedAttribute"); na.data_type = "FLOAT"; na.inputs["Name"].default_value = "bein"
+    vec = ng.nodes.new("FunctionNodeInputVector"); vec.name = "Versatz"; vec.vector = (0, 0, 0)
+    mul = ng.nodes.new("ShaderNodeVectorMath"); mul.operation = "SCALE"
+    ng.links.new(vec.outputs[0], mul.inputs[0])
+    ng.links.new(next(o for o in na.outputs if o.enabled and o.type == "VALUE"), mul.inputs["Scale"])
+    ng.links.new(gi.outputs[0], sp.inputs["Geometry"]); ng.links.new(mul.outputs[0], sp.inputs["Offset"])
+    ng.links.new(sp.outputs[0], go.inputs[0])
+    gm = body.modifiers.new("Schichten", "NODES"); gm.node_group = ng
+    scene["bein_plus"] = "Left" if side_x["Left"] > mid else "Right"
+# Kopf: überall derselbe Ruhe-Ort (oberes Halsende). Der Hals liegt direkt daneben -> nie eine Linie zwischen Kopf und
+# Hals, auch keine Stummel am Übergang; Schulter, Arm oder Hand vor/hinter dem Kopf sind weit weg -> Linie.
+set_attr(head, "ruhe", (HEAD_C.x / H + 0.5, HEAD_C.y / H + 0.5, (HEAD_C.z - HEAD_R - zmin) / H))
 set_attr(body, "fest", (0, 0, 0)); set_attr(head, "fest", (0, 0, 0))
 head["fest_kopf"] = (1.0, 0.0, 0.0)
 for ob, c in {band: (0, 1, 0), knot: (0, 0, 1), rib_top: (1, 1, 0), rib_bot: (0, 1, 1)}.items():

@@ -21,14 +21,23 @@ Drei Ebenen, jede wird nur angefasst, wenn sich dort etwas ändert:
    Figuren, Spuren, Farben und Wiederholungen entstehen dort, nicht in Blender.
 Prüfen: immer zuerst `bogen.png` ansehen (ein Bild statt vieler Einzelbilder), Einzelbilder nur bei Verdacht.
 **Umrisse** (`blender/stil.py`, gilt für jede Bewegung und jeden Blickwinkel): Außenrand + feste Teile (Stirnband,
-Knoten, Bänder) immer. Auf der Haut dort, wo im Bild zwei Stellen nebeneinander liegen, die in der Ruhepose weit
-auseinander sind (jeder Hautpunkt trägt seinen Ruhe-Ort mit): Ferse am Po, Bein vor Bein, Arm vor Rumpf, Fuß vor dem
-Schienbein. Gelenke und Falten bekommen keine Linie. Beine sind im Ruhe-Ort gegrätscht, damit die Linie bis zum Schritt
-reicht. Angefangene Linien laufen durch (zwei Schwellen), kurze Reste fallen weg.
+Knoten, Bänder) immer. Auf der Haut dort, wo im Bild zwei Stellen nebeneinander liegen, die in der Ruhepose auseinander
+sind (jeder Hautpunkt trägt seinen Ruhe-Ort mit). Sehr weit auseinander (`RUHE_WEIT`, z. B. Ferse am Po, Hand am Bein):
+immer, auch bei bloßer Berührung. Näher (`RUHE_SPRUNG`, z. B. Oberarm vor Rumpf, Bein vor Bein): nur, wenn ein Teil
+wirklich vor dem anderen liegt (Tiefensprung). Gelenke und Falten (Kniekehle, Hüfte) bekommen keine Linie. Der Saum am
+Außenrand zählt nicht mit (sonst wachsen Stummel nach innen, z. B. am Hals). Angefangene Linien laufen durch (zwei
+Schwellen), kurze Reste fallen weg, Linien werden geglättet.
+**Posen-Korrekturen** (`blender/clip.py`, gelten für jede Bewegung, Dean 2026-12-06): Die Bewegung wird erst ausgerechnet,
+dann korrigiert, dann gerendert. `arme_ab` (Standard 22°): hängende Arme halten Abstand zum Rumpf wie in der Vorlage,
+sonst versinken sie bei Meshy-Bewegungen im Körper („Beule“ an der Brust). `schichten` (Standard 0.04): die
+kamera-nahe Körperhälfte unterhalb der Taille rückt in Blickrichtung nach vorn, die andere nach hinten (das Bild bleibt
+gleich, nur wer vorn liegt wird eindeutig).
 **Gesichter** (`gesichter.py`, Ordner `gesichter/`): Bilder, die von vorn auf dem Kopf liegen (böse, zu, froh, rund,
 müde); jede weitere PNG dort wird ein wählbares Gesicht (`"augen": "<name>"`), Wechsel pro Bild möglich.
 **Hals** (Dean 2026-12-06): keine Linie zwischen Kopf und Hals (`"hals": "verbunden"` ist Standard).
 Offen: Bänder als Stoff (hängen noch starr, von hinten nur Kante sichtbar), Faust-Hände, Bewegungsbibliothek.
+Bekannte Schwäche: An der Hüfte ist Meshys Netz beim Laufen wellig, die Linie Bein vor Bein folgt dort dieser Welle
+(im Clip klein, in der Nahaufnahme sichtbar). Sauber lösbar nur über ein glatteres Netz an der Hüfte.
 
 ## Meshy-Pro-Monat (ab 2026-12-03): alles holen, was wir danach brauchen
 Dean holt Meshy Pro für einen Monat. Ziel: danach ohne Meshy weitermachen können (Blender + Mixamo bleiben kostenlos).

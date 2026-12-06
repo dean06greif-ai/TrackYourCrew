@@ -13,6 +13,8 @@ Felder (alle außer "bewegung" freiwillig):
   zoom        Bildhöhe in Körperhöhen (1.15 = Figur füllt fast das Bild), mitte = [x, y] Versatz in Körperhöhen
   augen       Name eines Bildes aus gesichter/ ("boese", "zu", "froh", "rund", "muede") oder Liste [[bild, art], …] für Wechsel (z. B. Blinzeln)
   stirnband   true/false
+  arme_ab     Mindestwinkel der hängenden Arme zum Rumpf in Grad (Standard 22, 0 = aus)
+  schichten   Abstand, um den das vordere Bein vor das hintere rückt, in Körperhöhen (Standard 0.04, 0 = aus)
   hals        "verbunden" (Standard, Dean 2026-12-06: keine Linie zwischen Kopf und Hals) | "getrennt"
 """
 import json
@@ -87,11 +89,63 @@ center = (mx * H * math.cos(a), mx * H * math.sin(a), zmin + H / 2 + my * H)
 stil.place_camera(scene, ang, center, H * zoom * (W / Hpx if W > Hpx else 1), neigung=spec.get("neigung", 0))
 stil.setup_outline(scene, H, hals_getrennt=spec.get("hals", "verbunden") == "getrennt")
 
-for i in range(n):
-    if only and i not in only:
-        continue
+# ---------- Posen erst ausrechnen und korrigieren, dann rendern ----------
+from mathutils import Matrix, Vector  # noqa: E402
+
+ARME_AB = math.radians(spec.get("arme_ab", 22))   # hängende Arme halten mindestens diesen Winkel Abstand zum Rumpf
+SCHICHT = spec.get("schichten", 0.04) * H         # so weit rücken die Beine in Blickrichtung auseinander
+PB = arm.pose.bones
+
+
+def spread_arms():
+    """Hängende Arme nicht im Rumpf versinken lassen (Vorlage: Arme stehen sichtbar ab). Gilt für jede Bewegung;
+    je weiter ein Arm gehoben ist, desto weniger greift es. Liefert {Knochen: neue matrix_basis}."""
+    if not ARME_AB or "LeftArm" not in PB:
+        return {}
+    up = (PB["neck"].head - PB["Hips"].head).normalized()
+    lat = PB["LeftArm"].head - PB["RightArm"].head
+    lat = (lat - up * lat.dot(up)).normalized()
+    out = {}
+    for name, s in (("LeftArm", 1), ("RightArm", -1)):
+        pb = PB[name]
+        d = (pb.tail - pb.head).normalized()
+        o = lat * s
+        haengt = min(1.0, max(0.0, (d.dot(-up) - 0.2) / 0.5))
+        x = ARME_AB - math.asin(max(-1.0, min(1.0, d.dot(o))))
+        e = math.radians(4)
+        delta = haengt * 0.5 * (x + math.sqrt(x * x + e * e))
+        axis = d.cross(o)
+        if delta < 1e-4 or axis.length < 1e-6:
+            continue
+        rot = Matrix.Translation(pb.head) @ Matrix.Rotation(delta, 4, axis.normalized()) @ Matrix.Translation(-pb.head)
+        out[name] = arm.convert_space(pose_bone=pb, matrix=rot @ pb.matrix, from_space="POSE", to_space="LOCAL")
+    return out
+
+
+todo = [i for i in range(n) if not only or i in only]
+poses = []
+for i in todo:
     t = f0 + (i * step) % max(f1 - f0, 1e-9) if act else 0
     scene.frame_set(int(t), subframe=t - int(t))
+    basis = {pb.name: pb.matrix_basis.copy() for pb in PB}
+    basis.update(spread_arms())
+    poses.append((i, arm.matrix_basis.copy(), basis))
+arm.animation_data_clear()  # ab hier gilt nur noch die ausgerechnete Pose
+
+body = bpy.data.objects["Koerper"]
+versatz = bpy.data.node_groups["Schichten"].nodes["Versatz"] if "Schichten" in bpy.data.node_groups else None
+for i, mb, basis in poses:
+    arm.matrix_basis = mb
+    for pb in PB:
+        pb.matrix_basis = basis[pb.name]
+    bpy.context.view_layer.update()
+    if versatz:
+        # Bein auf der Kamera-Seite nach vorn, das andere nach hinten (von vorn/hinten gesehen: kein Versatz)
+        zur_kamera = scene.camera.matrix_world.to_3x3() @ Vector((0, 0, 1))
+        plus, minus = ("Left", "Right") if scene.get("bein_plus", "Left") == "Left" else ("Right", "Left")
+        quer = (arm.matrix_world.to_3x3() @ (PB[plus + "UpLeg"].head - PB[minus + "UpLeg"].head)).normalized()
+        v = zur_kamera * (quer.dot(zur_kamera) * SCHICHT)
+        versatz.vector = body.matrix_world.to_3x3().inverted() @ v
     set_eyes(i)
     scene.render.filepath = str(OUT / f"f_{i:04d}.png")
     bpy.ops.render.render(write_still=True)
