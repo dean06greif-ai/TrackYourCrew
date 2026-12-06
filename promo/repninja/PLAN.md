@@ -8,6 +8,23 @@ unnatürlich). RepNinja wird in Blender als 3D-Figur gebaut (durchgehendes Netz,
 schwarzer Rand über umgedrehte Hülle, orthografische Kamera vorne/seitlich = wirkt 2D), Bewegungen später aus Mixamo,
 Stirnband als Stoff. Die Abschnitte unten zur Vektor-Puppe sind damit überholt.
 
+## Ablauf für Clips (Stand 2026-12-06): so wird jedes Video gebaut
+Drei Ebenen, jede wird nur angefasst, wenn sich dort etwas ändert:
+1. **Figur** (selten): `python promo/repninja/mach_clip.py --figur` baut aus dem Meshy-Rig (`bibliothek/rig2/`) die
+   fertige `bibliothek/repninja.blend` (Körper, Kopf, Augen, Stirnband, Körperteil-Farben für die Umrisse, alle
+   Bewegungen). Neue Bewegung = Skelett-GLB nach `bibliothek/bewegungen/<name>_….glb` legen und neu bauen.
+2. **Bewegungs-Clip** (pro Bewegung + Blickwinkel einmal): kleine Beschreibung `clips/<name>.json` (Bewegung, Blick,
+   Größe, Augen, Stirnband; Felder in `blender/clip.py`), dann `python promo/repninja/mach_clip.py clips/<name>.json`.
+   Ergebnis in `clips/out/<name>/`: durchsichtiges `.webm` (Schleife), Vorschau-`.mp4`, `bogen.png` und PNG-Folge.
+   `--probe` rendert nur 6 Bilder + Bogen. Rund 1 Minute je Clip, kein neuer Blender-Code.
+3. **Video** (jedes Mal): Schnitt in HyperFrames aus den fertigen Clips + Text, Hintergrund, Zähler, Ton. Mehrere
+   Figuren, Spuren, Farben und Wiederholungen entstehen dort, nicht in Blender.
+Prüfen: immer zuerst `bogen.png` ansehen (ein Bild statt vieler Einzelbilder), Einzelbilder nur bei Verdacht.
+**Umrisse** (`blender/stil.py`): Außenrand + feste Teile (Stirnband, Knoten, Bänder) immer; zwischen Körperteilen nur,
+wo ein Glied wirklich vor einem anderen liegt (Tiefensprung an einer Teil-Grenze). Keine Linien mehr aus Falten.
+**Hals** (Dean 2026-12-06): keine Linie zwischen Kopf und Hals (`"hals": "verbunden"` ist Standard).
+Offen: Bänder als Stoff (hängen noch starr, von hinten nur Kante sichtbar), Faust-Hände, Bewegungsbibliothek.
+
 ## Meshy-Pro-Monat (ab 2026-12-03): alles holen, was wir danach brauchen
 Dean holt Meshy Pro für einen Monat. Ziel: danach ohne Meshy weitermachen können (Blender + Mixamo bleiben kostenlos).
 1. Endgültiges Modell: Multi-View aus `meshy/1_vorn.png`, `2_seite.png`, `3_hinten.png`, A- oder T-Pose, private

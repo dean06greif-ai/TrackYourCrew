@@ -1,14 +1,15 @@
 """RepNinja-Grundgerüst (Dean 2026-12-03): Meshy-Körper + eigene steckbare Teile, Toon-Look.
 
-  blender -b --factory-startup -P grundgeruest.py -- <figur_ohne/model.glb> <ausgabeordner>
+  blender -b --factory-startup -P grundgeruest.py -- <geriggtes.glb> <ausgabeordner> [weitere Skelett-GLBs mit Bewegungen]
+
+Baut nur die Figur und speichert <ausgabeordner>/repninja.blend. Gerendert wird mit clip.py (siehe mach_clip.py).
 
 - Kopf samt eingebackenem Stirnband (4 starre Bänder) wird vom Meshy-Körper abgetrennt und durch eine saubere
   Kugel ersetzt (Größe/Lage aus dem Meshy-Kopf gemessen).
 - Augen: flache Formen direkt auf der Kopfoberfläche (Shrinkwrap), austauschbar (Objekt "Augen_<art>").
 - Stirnband: Ring + Knoten hinten + zwei Bänder (eigenes Teil "Stirnband", an/aus, Farbe frei). Die Bänder sind
   unterteilte Streifen, bereit für Stoff-Physik; im Stand hängen sie locker nach hinten unten.
-- Toon: zwei Farbstufen, dicker schwarzer Rand (umgedrehte Hülle).
-Speichert repninja_basis.blend und Prüfbilder.
+- Toon: zwei Farbstufen; Umrisse kommen aus dem Compositor (stil.py).
 """
 import math
 import sys
@@ -506,6 +507,7 @@ emi = next(n for n in nt.nodes if n.type == "EMISSION")
 ramp = next(n for n in nt.nodes if n.type == "VALTORGB")
 nt.links.new(ramp.outputs[0], mixb.inputs["A"]); nt.links.new(img.outputs["Alpha"], mixb.inputs["Factor"])
 nt.links.new(mixb.outputs["Result"], emi.inputs[0])
+img.image.pack()  # Bild steckt in der .blend, damit sie verschoben werden kann
 rib_top.data.materials[0] = M_BAND_BLITZ
 bolts = []
 stirnband = [band, knot, rib_top, rib_bot] + bolts
@@ -521,96 +523,95 @@ if arm:
         ob.parent = arm; ob.parent_type = "BONE"; ob.parent_bone = bone
         ob.matrix_world = mw
 
-# ---------- Ränder: im Compositor aus Tiefensprüngen (Nebel-Pass) ----------
-# Linien nur dort, wo die Tiefe springt: Außenrand und Glieder vor dem Körper. Falten im Netz erzeugen keine Linien.
-def setup_outline(cam_dist, size, width=2.0, thresh=0.012):
-    vl = bpy.context.view_layer
-    vl.use_pass_mist = True
-    vl.use_pass_normal = True
-    ms = scene.world.mist_settings
-    ms.start = cam_dist - size; ms.depth = size * 2; ms.falloff = "LINEAR"
-    t = bpy.data.node_groups.new("Rand", "CompositorNodeTree")
-    t.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
-    scene.compositing_node_group = t
-    rl = t.nodes.new("CompositorNodeRLayers")
-    flt = t.nodes.new("CompositorNodeFilter")
-    try:
-        flt.inputs["Type"].default_value = "Sobel"
-    except Exception:
-        pass
-    gt = t.nodes.new("ShaderNodeMapRange"); gt.inputs["From Min"].default_value = thresh * 0.6
-    gt.inputs["From Max"].default_value = thresh * 1.4; gt.clamp = True
-    dil = t.nodes.new("CompositorNodeDilateErode"); dil.inputs["Size"].default_value = int(width)
-    try:
-        dil.inputs["Type"].default_value = "Distance"
-    except Exception:
-        pass
-    mix = t.nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"
-    mix.inputs["B"].default_value = (*lin(INK), 1)
-    out = t.nodes.new("NodeGroupOutput")
-    L = t.links.new
-    L(rl.outputs["Mist"], flt.inputs["Image"])
-    L(flt.outputs["Image"], gt.inputs["Value"])
-    # zweite Quelle: Sprung in der Flächenrichtung (Glied vor Glied in fast gleicher Tiefe)
-    fn = t.nodes.new("CompositorNodeFilter")
-    try:
-        fn.inputs["Type"].default_value = "Sobel"
-    except Exception:
-        pass
-    ln = t.nodes.new("ShaderNodeVectorMath"); ln.operation = "LENGTH"
-    mn = t.nodes.new("ShaderNodeMapRange"); mn.inputs["From Min"].default_value = 1.2
-    mn.inputs["From Max"].default_value = 2.0; mn.clamp = True
-    mx = t.nodes.new("ShaderNodeMath"); mx.operation = "MAXIMUM"
-    L(rl.outputs["Normal"], fn.inputs["Image"])
-    L(fn.outputs["Image"], ln.inputs[0])
-    L(ln.outputs["Value"], mn.inputs["Value"])
-    # Richtungswechsel zählt nur, wenn auch ein kleiner Tiefensprung da ist (Glied vor Glied), nicht bei Falten
-    gw = t.nodes.new("ShaderNodeMapRange"); gw.inputs["From Min"].default_value = thresh * 0.08
-    gw.inputs["From Max"].default_value = thresh * 0.2; gw.clamp = True
-    L(flt.outputs["Image"], gw.inputs["Value"])
-    mi = t.nodes.new("ShaderNodeMath"); mi.operation = "MINIMUM"
-    L(mn.outputs["Result"], mi.inputs[0]); L(gw.outputs["Result"], mi.inputs[1])
-    L(gt.outputs["Result"], mx.inputs[0]); L(mi.outputs[0], mx.inputs[1])
-    L(mx.outputs[0], dil.inputs["Mask"])
-    L(dil.outputs["Mask"], mix.inputs["Factor"])
-    L(rl.outputs["Image"], mix.inputs["A"])
-    L(mix.outputs["Result"], out.inputs[0])
+# ---------- Farben für die Umriss-Erkennung (siehe stil.py) ----------
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import stil  # noqa: E402
+
+TEIL = {"rumpf": (1, 0, 0), "oarm_l": (0, 1, 0), "uarm_l": (0, 0, 1), "oarm_r": (1, 1, 0), "uarm_r": (0, 1, 1),
+        "obein_l": (1, 0, 1), "ubein_l": (1, 1, 1), "obein_r": (0, 0.5, 1), "ubein_r": (1, 0.5, 0)}
 
 
-# ---------- Licht, Kamera, Prüfbilder ----------
+def part_of(bone):
+    side = "l" if bone.startswith("Left") else "r" if bone.startswith("Right") else ""
+    if side and ("ForeArm" in bone or "Hand" in bone):
+        return "uarm_" + side
+    if side and bone.endswith("Arm"):
+        return "oarm_" + side
+    if side and "UpLeg" in bone:
+        return "obein_" + side
+    if side and ("Leg" in bone or "Foot" in bone or "Toe" in bone):
+        return "ubein_" + side
+    return "rumpf"
+
+
+def set_attr(ob, name, color):
+    a = ob.data.color_attributes.get(name) or ob.data.color_attributes.new(name, "FLOAT_COLOR", "CORNER")
+    a.data.foreach_set("color", [c for _ in a.data for c in (*color, 1.0)])
+
+
+if arm:
+    names = {g.index: g.name for g in body.vertex_groups}
+    vpart = []
+    for v in body.data.vertices:
+        g = max(v.groups, key=lambda x: x.weight, default=None)
+        vpart.append(part_of(names[g.group]) if g else "rumpf")
+    a = body.data.color_attributes.new("teil", "FLOAT_COLOR", "CORNER")
+    cols = []
+    for poly in body.data.polygons:
+        ps = [vpart[i] for i in poly.vertices]
+        c = TEIL[max(set(ps), key=ps.count)]
+        cols += [x for _ in poly.loop_indices for x in (*c, 1.0)]
+    a.data.foreach_set("color", cols)
+    print("[g] Teile:", {k: vpart.count(k) for k in TEIL})
+else:
+    set_attr(body, "teil", TEIL["rumpf"])
+set_attr(body, "fest", (0, 0, 0))
+FEST = {head: (1, 0, 0), band: (0, 1, 0), knot: (0, 0, 1), rib_top: (1, 1, 0), rib_bot: (0, 1, 1)}
+for ob, c in FEST.items():
+    set_attr(ob, "fest", c); set_attr(ob, "teil", (0.5, 0.5, 0.5))
+head["fest_kopf"] = (1.0, 0.0, 0.0)
+for obs in eyes.values():
+    for ob in obs:  # Augen zählen zum Kopf (keine eigene Linie drumherum)
+        set_attr(ob, "fest", (1, 0, 0)); set_attr(ob, "teil", (0.5, 0.5, 0.5)); ob["fest_kopf"] = (1.0, 0.0, 0.0)
+for m in bpy.data.materials:
+    if m.node_tree:
+        for nm in ("teil", "fest"):
+            at = m.node_tree.nodes.new("ShaderNodeAttribute"); at.attribute_name = nm
+            ao = m.node_tree.nodes.new("ShaderNodeOutputAOV"); ao.aov_name = nm
+            m.node_tree.links.new(at.outputs["Color"], ao.inputs["Color"])
+
+# ---------- weitere Bewegungen aufs selbe Skelett (nur Skelett-GLBs, z. B. walking_armature_glb.glb) ----------
+if arm and arm.animation_data and arm.animation_data.action:
+    arm.animation_data.action.name = SRC.stem.split("_")[0]
+    arm.animation_data.action.use_fake_user = True
+for extra in args[2:]:
+    before = set(bpy.data.objects); acts = set(bpy.data.actions)
+    bpy.ops.import_scene.gltf(filepath=extra)
+    for act in set(bpy.data.actions) - acts:
+        act.name = Path(extra).stem.split("_")[0]; act.use_fake_user = True
+        print("[g] Bewegung", act.name, tuple(act.frame_range))
+    for ob in set(bpy.data.objects) - before:
+        bpy.data.objects.remove(ob)
+
+# ---------- Licht, Kamera, speichern ----------
 world = bpy.data.worlds.new("W"); scene.world = world; world.use_nodes = True
 world.node_tree.nodes["Background"].inputs[0].default_value = (1, 1, 1, 1)
 sun = bpy.data.objects.new("Sonne", bpy.data.lights.new("Sonne", "SUN")); scene.collection.objects.link(sun)
 sun.rotation_euler = (math.radians(55), math.radians(25), math.radians(-35)); sun.data.energy = 3
 cam = bpy.data.objects.new("Kamera", bpy.data.cameras.new("Kamera")); scene.collection.objects.link(cam)
-scene.camera = cam; cam.data.type = "ORTHO"; cam.data.ortho_scale = H * 1.12
+scene.camera = cam
 for eng in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT"):
     try:
         scene.render.engine = eng; break
     except TypeError:
         pass
-scene.render.resolution_x = scene.render.resolution_y = 2000
 scene.view_settings.view_transform = "Standard"
-setup_outline(8, H * 0.7, width=3, thresh=0.035)
-zc = (zmin + zmax) / 2
-for name, ang in (("vorn", 0), ("seite", 90), ("hinten", 180), ("schraeg", 35)):
-    a = math.radians(ang)
-    cam.location = (8 * math.sin(a), -8 * math.cos(a), zc)
-    cam.rotation_euler = (math.radians(90), 0, a)
-    scene.render.filepath = str(OUT / f"{name}.png")
-    bpy.ops.render.render(write_still=True)
+scene.render.film_transparent = True
+scene.render.image_settings.file_format = "PNG"; scene.render.image_settings.color_mode = "RGBA"
+scene["H"] = H; scene["zmin"] = zmin; scene["kopf_r"] = HEAD_R
 if arm:
     arm.data.pose_position = "POSE"
-    act = arm.animation_data.action if arm.animation_data else None
-    if act:
-        f0, f1 = int(act.frame_range[0]), int(act.frame_range[1])
-        scene.frame_start, scene.frame_end = f0, f1
-        scene.render.fps = 30
-        cam.location = (8, 0, zc); cam.rotation_euler = (math.radians(90), 0, math.radians(90))
-        scene.render.resolution_x = scene.render.resolution_y = 1600
-        scene.render.filepath = str(OUT / "lauf_") 
-        scene.render.image_settings.file_format = "PNG"
-        bpy.ops.render.render(animation=True)
-        print("[g] Frames", f0, f1)
-bpy.ops.wm.save_as_mainfile(filepath=str(OUT / "repninja_basis.blend"))
+stil.setup_outline(scene, H)
+bpy.ops.wm.save_as_mainfile(filepath=str(OUT / "repninja.blend"), relative_remap=False)
+print("[g] Bewegungen:", [a.name for a in bpy.data.actions])
 print("[g] fertig")
