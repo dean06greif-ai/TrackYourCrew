@@ -34,6 +34,15 @@ export function releaseOthers(delay = 400) {
   }, delay);
 }
 
+// Hintergrund (Dean 2026-12-06: im Hintergrund kam plötzlich eine Ansage): ist die App nicht zu sehen und läuft
+// kein Training (Workout oder Stoppuhr), spricht und klingt nichts. markTraining(id, an) melden Workout/Stoppuhr.
+const training = new Set();
+export function markTraining(id, on) {
+  if (on) training.add(id); else training.delete(id);
+  try { window.__tycWorkoutRun = training.size > 0; } catch { /* egal */ }
+}
+export const quietInBackground = () => typeof document !== "undefined" && document.hidden && training.size === 0;
+
 // Für Gerätestimme: Utterance absenken lassen, solange sie spricht
 export function duckDuring(utterance) {
   if (!utterance) return;

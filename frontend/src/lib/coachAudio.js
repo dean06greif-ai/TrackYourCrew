@@ -2,7 +2,7 @@
 // Ansage ohne Verzögerung (anders als die Sprachausgabe des Geräts). Fehlen die Dateien,
 // liefert play…() false und die Stoppuhr nimmt die Gerätestimme.
 
-import { duckOthers, releaseOthers } from "./audioSession";
+import { duckOthers, releaseOthers, quietInBackground } from "./audioSession";
 
 let ctx = null;
 const packs = {}; // "<paket>/<sprache>" -> { ready: Promise<boolean>, buffers: Map }
@@ -135,6 +135,7 @@ const inBackground = (c) => (typeof document !== "undefined" && document.hidden)
 
 // interrupt: laufende Ansage abbrechen; sonst hinten anstellen (nichts überlagert sich)
 export function playCoachClip(packId, lang, id, interrupt = false) {
+  if (quietInBackground()) return true; // im Hintergrund ohne Training still (true: keine Gerätestimme als Ersatz)
   const clip = packs[`${packId}/${lang}`]?.buffers.get(id);
   const c = ctx;
   if (!clip || !c) return false;

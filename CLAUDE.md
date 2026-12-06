@@ -83,6 +83,8 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
   Anzeige überall der ganze Text: `heardLine` (voiceHub), offene Chrome-Stücke zusammen (`joinInterim`).
   Neuer Satz („|“) nur nach 2,5 s Pause (`SENTENCE_GAP_MS`), sonst Stücke desselben Satzes. Nackte Zahl („3“, „es waren 3“)
   bis 20 s nach einem Spracheintrag = Korrektur der letzten Übung, bei mehreren Übungen Nachfrage (`replace`).
+  Runde 5 (2026-12-06): Stille-Frist (`useSilenceTimeout`) schaltet nicht ab, solange gesprochen/erkannt wird (`voiceBusy`);
+  Groq-Antworten in Sprechreihenfolge (Warteschlange in voiceServer); `dropQuestion` entfernt ?/¿ aus allem Erkannten.
 - **Sprache löschen/keine:** „keine Liegestütze heute“ = Tag 0; „lösch alles von heute“ = alle Übungen Tag 0, immer über
   die Prüfen-Ansicht (`clear`); ganze Woche per Sprache abgelehnt (`refused: "week"`).
 - **Streak:** aufeinanderfolgende Wochen, in denen alle aktiven Übungen und Aktivitäten geschafft sind.
@@ -103,6 +105,10 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
   Wellen beim Spielen, Fenster schließt bei Scroll/Klick daneben). Credits des laufenden Lieds immer anzeigen (Lizenzpflicht).
   Service-Worker lässt /music/ und Range-Anfragen in Ruhe.
 - **Eigene Musik nicht unterbrechen:** `lib/audioSession.js` (Safari ≥ iOS 17: „transient“ = andere Musik leiser während Coach/Ansagen).
+  App-Musik (2026-12-06): Mikro an (`tyc:mic` aus voiceHub) pausiert sie, danach läuft sie weiter (nicht im Workout/bei laufender Stoppuhr);
+  von außen angehalten (andere App) bleibt sie aus, bis man selbst Play drückt (`outside` in musicPlayer).
+  Hintergrund: `quietInBackground()` (audioSession) = App versteckt und kein Training (`markTraining` von Workout/Stoppuhr) -> keine
+  Effekte, Coach-Ansagen, Gerätestimme.
 - **Herausforderung = Ready-Check (2026-11-26, Fristen 2026-11-29):** Einladung gilt 24 h (höchstens bis Wochenende);
   sobald sie in der sichtbaren App erscheint (`POST /challenges/{id}/seen`), laufen `CHALLENGE_ACCEPT_SECONDS` (60 s, +5 s Kulanz),
   danach `missed`; `expires_in`/`seen` im Challenge-Objekt. Push an Eingeladene mit eingeschalteten Erinnerungen. Fenster `components/ChallengeReadyCheck.jsx`

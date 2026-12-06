@@ -48,6 +48,15 @@ export function startServerSession({ lang, onText, onError, onSent, onState }) {
   let timer = 0;
   let pending = 0;        // Sätze, die gerade beim Server sind
   let speakingNow = false;
+  const queue = [];        // Sätze in Sprechreihenfolge, bis ihre Antwort da ist
+  const flushQueue = () => {
+    while (queue.length && queue[0].done) {
+      const q = queue.shift();
+      if (stopped) continue;
+      if (q.err) onError(errorCode(q.err));
+      else if (q.text) onText(q.text);
+    }
+  };
   const report = () => onState?.(pending > 0 ? "working" : speakingNow ? "speech" : "listening");
 
   const stop = () => {
@@ -99,8 +108,12 @@ export function startServerSession({ lang, onText, onError, onSent, onState }) {
           onSent?.(blob.size, r.mimeType);
           pending += 1;
           report();
-          const done = () => { pending -= 1; if (!stopped) report(); };
-          transcribe(blob, lang).then((t) => { done(); if (t && !stopped) onText(t); }, (e) => { done(); if (!stopped) onError(errorCode(e)); });
+          // Antworten können sich überholen (kurzer Satz schneller fertig): in Sprechreihenfolge weitergeben,
+          // sonst kommt die Korrektur vor dem Satz, den sie korrigiert (Dean 2026-12-06)
+          const slot = { done: false, text: "", err: null };
+          queue.push(slot);
+          const done = () => { pending -= 1; slot.done = true; flushQueue(); if (!stopped) report(); };
+          transcribe(blob, lang).then((t) => { slot.text = t; done(); }, (e) => { slot.err = e; done(); });
         }
       };
       r.start(250); // Stücke laufend sammeln: beim Satzende ist die Aufnahme sofort fertig

@@ -102,6 +102,16 @@ export function useVoiceState() {
   return st;
 }
 
+// Groq/Whisper (und manchmal Chrome) machen aus einer Aussage eine Frage („7 Klimmzüge?“, Dean 2026-12-06):
+// Frage- und umgekehrte Fragezeichen fliegen raus, für Anzeige und Auswertung gleich
+export const dropQuestion = (t) => String(t || "").replace(/\s*[?¿]+\s*/g, " ").replace(/\s+/g, " ").trim();
+// Mikro an/aus melden: die Workout-Musik (lib/musicPlayer) pausiert solange und läuft danach weiter (Dean 2026-12-06)
+let micSignal = false;
+function signalMic(on) {
+  if (on === micSignal) return;
+  micSignal = on;
+  try { window.dispatchEvent(new CustomEvent("tyc:mic", { detail: on })); } catch { /* egal */ }
+}
 const emit = (fn) => subs.forEach((s) => { try { fn(s); } catch { /* ein Abnehmer darf die anderen nicht stören */ } });
 const fail = (code) => {
   stopRec();
@@ -130,7 +140,7 @@ function flushPending(newSession) {
     const texts = pending.texts;
     committed = newSession ? "" : pending.full;
     pending = null;
-    emit((s) => s.onResult?.(texts, true));
+    emit((s) => s.onResult?.(texts.map(dropQuestion), true));
   } else if (newSession) committed = "";
 }
 
@@ -188,7 +198,7 @@ function makeRec(SR) {
         const texts = raw.map(fresh);
         pending = null;
         committed = "";
-        if (texts[0]) emit((s) => s.onResult?.(texts, true));
+        if (texts[0]) emit((s) => s.onResult?.(texts.map(dropQuestion), true));
         continue;
       }
       open.push(raw);
@@ -198,7 +208,7 @@ function makeRec(SR) {
       if (committed && !raw[0].startsWith(committed)) committed = ""; // neuer Text (Safari hat neu begonnen)
       const texts = raw.map(fresh);
       pending = { texts, full: raw[0] };
-      if (texts[0]) emit((s) => s.onResult?.(texts, false));
+      if (texts[0]) emit((s) => s.onResult?.(texts.map(dropQuestion), false));
       if (APPLE && !sawFinal) {
         window.clearTimeout(quietTimer);
         quietTimer = window.setTimeout(() => flushPending(false), SAFARI_QUIET_MS);
@@ -254,10 +264,11 @@ async function startRec() {
   // Erkennungstests, Test 7 ohne sie: klarer Ton; „erst iPhone, dann Groq“ war deshalb taub). Vor jedem await (Antippen).
   if (iosWebApp() && serverVoiceReady() && window.isSecureContext && navigator.mediaDevices?.getUserMedia) {
     running = true;
+    signalMic(true);
     gotResult = false;
     serverStop = startServerSession({
       lang: String(lang || "de").slice(0, 2),
-      onText: (text) => { gotResult = true; emit((s) => s.onResult?.([text], true)); },
+      onText: (text) => { gotResult = true; emit((s) => s.onResult?.([dropQuestion(text)], true)); },
       onError: (code) => fail(code),
       onState: (st) => { if (running) setVoiceState(st); },
     });
@@ -267,6 +278,7 @@ async function startRec() {
   if (!SR) return fail("unsupported");
   if (!window.isSecureContext) return fail("insecure");
   running = true;
+  signalMic(true);
   gotResult = false;
   restarted = false;
   local = false; // jedes Antippen erst wieder online versuchen
@@ -295,6 +307,7 @@ async function startRec() {
 
 function stopRec() {
   running = false;
+  signalMic(false);
   setVoiceState("");
   window.clearTimeout(restartTimer);
   window.clearTimeout(onceTimer);
@@ -376,13 +389,19 @@ export function useSilenceTimeout(on, ms, onTimeout) {
   const cb = useRef(onTimeout);
   cb.current = onTimeout;
   const bump = useRef(() => {});
+  // Spricht der Nutzer noch oder rechnet der Server (iPhone/Groq), nicht ausschalten: sonst ging der
+  // gerade gesagte Satz verloren, z. B. die Korrektur nach einem Eintrag (Dean 2026-12-06)
+  const fire = () => { if (voiceBusy()) timer.current = window.setTimeout(fire, 300); else cb.current?.(); };
   bump.current = () => {
     window.clearTimeout(timer.current);
-    if (on && ms > 0) timer.current = window.setTimeout(() => cb.current?.(), ms);
+    if (on && ms > 0) timer.current = window.setTimeout(fire, ms);
   };
   useEffect(() => {
     bump.current();
-    return () => window.clearTimeout(timer.current);
+    // Sprechbeginn zählt wie ein Ergebnis: die Stille-Frist beginnt neu
+    const h = () => { if (voiceBusy()) bump.current(); };
+    window.addEventListener(VOICE_STATE_EVENT, h);
+    return () => { window.clearTimeout(timer.current); window.removeEventListener(VOICE_STATE_EVENT, h); };
   }, [on, ms]);
   return () => bump.current();
 }

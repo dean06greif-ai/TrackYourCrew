@@ -16,6 +16,7 @@ import { clipId, cueText } from "../lib/coachClips";
 import { translate, LANGUAGES } from "../i18n";
 import { speak, PACK_KEY, CLANG_KEY, COACH_SYNC, announceCoachSetting } from "./Stopwatch";
 import { claimMediaSession, restoreMediaSession, pause as pauseMusic, play as playMusic } from "../lib/musicPlayer";
+import { markTraining } from "../lib/audioSession";
 import { PRESETS, buildPhases, phaseAt, parseRepsSpeech, clampInt, sum, totalSeconds, COUNTDOWN_S } from "../lib/workout";
 import ExerciseIcon from "./ExerciseIcon";
 import { track } from "../lib/usage";
@@ -292,6 +293,8 @@ export default function Workout({ open, onClose, exercises = [], onLog }) {
   // unhörbare Tonspur die Anzeige wach (Betriebssysteme zeigen sie nur bei laufendem Ton). Schalter im Zahnrad.
   const silentRef = useRef(null);
   const musicByUs = useRef(false);
+  // Workout läuft: Ansagen auch im Hintergrund erlaubt, Musik pausiert nicht fürs Mikro (lib/audioSession, musicPlayer)
+  useEffect(() => { markTraining("workout", stage === "run"); return () => markTraining("workout", false); }, [stage]);
   const ctl = useRef({});
   const jumpTo = (sec) => {
     const tNow = Date.now();

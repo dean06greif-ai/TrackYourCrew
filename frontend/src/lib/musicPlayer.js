@@ -17,6 +17,15 @@ let audio = null;
 let state = { ready: false, playing: false, plId: null, time: 0, volume: 0.7, ducked: false };
 const listeners = new Set();
 let saveTimer = 0;
+// Wer hat angehalten/gestartet? (Dean 2026-12-06) Startet eine andere App Ton, hält das Handy unsere Musik an und
+// spielt sie danach von selbst weiter. Das soll nicht sein: von außen angehalten bleibt angehalten, bis man selbst
+// wieder auf Play drückt (Knopf, Sperrbildschirm). Und solange das Mikro hört, pausiert die Musik und läuft danach weiter.
+let ourPlay = false;     // nächstes „play“ kommt von uns
+let ourPause = false;    // nächstes „pause“ kommt von uns
+let outside = false;     // von außen angehalten
+let micHeld = false;     // fürs Mikro angehalten -> danach weiter
+let micTimer = 0;
+const MIC_RESUME_MS = 600; // kurz warten: Mikro-Neustart (aus/an) soll die Musik nicht stottern lassen
 
 function set(patch) {
   state = { ...state, ...patch };
@@ -87,8 +96,17 @@ function ensureAudio() {
       save({ ...s, plId: state.plId, volume: state.volume, pos: { ...(s.pos || {}), [state.plId]: Math.floor(audio.currentTime) } });
     }, 1000);
   });
-  audio.addEventListener("play", () => { window.__tycMusicPlaying = true; set({ playing: true }); updateMediaSession(); });
-  audio.addEventListener("pause", () => { window.__tycMusicPlaying = false; set({ playing: false }); updateMediaSession(); });
+  audio.addEventListener("play", () => {
+    if (!ourPlay && outside) { ourPause = true; audio.pause(); return; } // Handy setzt nach fremdem Ton von selbst fort
+    ourPlay = false;
+    outside = false;
+    window.__tycMusicPlaying = true; set({ playing: true }); updateMediaSession();
+  });
+  audio.addEventListener("pause", () => {
+    if (!ourPause && !audio.ended) { outside = true; micHeld = false; }
+    ourPause = false;
+    window.__tycMusicPlaying = false; set({ playing: false }); updateMediaSession();
+  });
   audio.addEventListener("ended", () => { // Mix zu Ende -> nächste Playlist
     const i = data.playlists.findIndex((p) => p.id === state.plId);
     selectPlaylist(data.playlists[(i + 1) % data.playlists.length].id, true, 0);
@@ -130,7 +148,12 @@ function selectPlaylist(id, autoplay, at) {
   set({ plId: pl.id, time: pos });
   save({ ...s, plId: pl.id });
   applyVolume();
-  if (autoplay) a.play().catch(() => set({ playing: false }));
+  if (autoplay) start(a);
+}
+function start(a) {
+  ourPlay = true;
+  micHeld = false;
+  a.play().catch(() => { ourPlay = false; set({ playing: false }); });
 }
 
 export async function play() {
@@ -140,9 +163,29 @@ export async function play() {
   const a = ensureAudio();
   if (!a.src) selectPlaylist(state.plId, false, state.time);
   applyVolume();
-  a.play().catch(() => set({ playing: false }));
+  start(a);
 }
-export function pause() { audio?.pause(); }
+export function pause() {
+  micHeld = false;
+  if (!audio || audio.paused) return;
+  ourPause = true;
+  audio.pause();
+}
+
+// Mikro an (lib/voiceHub, Ereignis „tyc:mic“): Musik kurz anhalten, danach weiter. Im Workout nicht: da hört das
+// Mikro die ganze Zeit, die Musik gehört dazu (dort wird sie nur leiser).
+function onMic(on) {
+  window.clearTimeout(micTimer);
+  if (on) {
+    if (!audio || audio.paused || window.__tycWorkoutRun) return;
+    ourPause = true;
+    audio.pause();
+    micHeld = true;
+  } else if (micHeld) {
+    micTimer = window.setTimeout(() => { if (micHeld && audio) start(audio); }, MIC_RESUME_MS);
+  }
+}
+if (typeof window !== "undefined") window.addEventListener("tyc:mic", (e) => onMic(!!e.detail));
 export function toggle() { if (state.playing) pause(); else play(); }
 export async function choosePlaylist(id) { await loadMusic(); selectPlaylist(id, true); }
 

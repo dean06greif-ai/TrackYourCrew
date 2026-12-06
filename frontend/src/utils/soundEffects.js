@@ -1,3 +1,4 @@
+import { quietInBackground } from "../lib/audioSession";
 // Sound Effects Manager – Week Done (Streak-Up) & Week Failed
 // Mobile-optimiert: AudioContext wird LAZY beim ersten User-Gesture erzeugt
 // (iOS Safari blockt AudioContext-Creation vor jeder Interaktion komplett).
@@ -144,6 +145,7 @@ class SoundEffects {
   }
 
   ensureRunning() {
+    if (quietInBackground()) return false; // im Hintergrund ohne Training kein Ton
     const ctx = this.ensureContext();
     if (!ctx) return false;
     if (ctx.state !== 'running' && typeof ctx.resume === 'function') {

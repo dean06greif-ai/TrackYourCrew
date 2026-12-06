@@ -6,6 +6,7 @@
 import { useEffect, useRef } from "react";
 import { Microphone, MicrophoneSlash } from "@phosphor-icons/react";
 import { useI18n } from "../i18n";
+import { quietInBackground } from "../lib/audioSession";
 import { useMicEnabled } from "../lib/mic";
 import { speechLang, isTimeUnit } from "../lib/stopwatch";
 import { parseVoiceLog, findSpokenExercise, pickTranscript, joinSpeech, appendSpeech, correctionDiff, SENTENCE_GAP_MS } from "../lib/voiceLog";
@@ -40,6 +41,7 @@ export function GlobalMicButton({ className = "" }) {
 }
 
 function sayDevice(text, lang) {
+  if (quietInBackground()) return;
   try {
     const u = new SpeechSynthesisUtterance(text);
     u.lang = speechLang(lang);

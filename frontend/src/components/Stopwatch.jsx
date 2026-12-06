@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Timer, Stop, Pause, X, Microphone, MicrophoneSlash, CaretLeft, CaretRight, Check, Play, SpeakerHigh, SpeakerSlash, ArrowCounterClockwise } from "@phosphor-icons/react";
 import { useI18n, translate, LANGUAGES, useLangLoaded } from "../i18n";
 import { useMicEnabled } from "../lib/mic";
-import { duckDuring } from "../lib/audioSession";
+import { duckDuring, quietInBackground, markTraining } from "../lib/audioSession";
 import { useVoiceChannel, useSilenceTimeout, cleanSpeech, useGlobalVoice, setGlobalVoice, SW_EVENT, kickVoice, heardLine } from "../lib/voiceHub";
 import {
   formatClock, secondsToUnit, adjustSeconds, matchVoiceCommand, speechLang, coachCues, coachTargetSeconds,
@@ -117,7 +117,7 @@ export function pickVoice(langTag) {
 
 // interrupt: laufende/wartende Ansagen abbrechen (sonst stauen sie sich und kommen zu spät)
 export function speak(text, langTag, interrupt = false) {
-  if (!canSpeak || !text) return;
+  if (!canSpeak || !text || quietInBackground()) return;
   try {
     if (interrupt) window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
@@ -337,6 +337,9 @@ export default function Stopwatch({ id, unit, color = "#CCFF00", onAdd, goal = 0
   // Refs: Sprachbefehle kommen aus einem Event-Handler und brauchen den aktuellen Stand.
   const startRef = useRef(start);
   startRef.current = start;
+  // Läuft die Stoppuhr (auch Countdown), darf der Coach im Hintergrund weiter ansagen (lib/audioSession)
+  const trainingNow = (!!start && paused == null) || count > 0;
+  useEffect(() => { markTraining(`sw-${id}`, trainingNow); return () => markTraining(`sw-${id}`, false); }, [id, trainingNow]);
   const reviewRef = useRef(review);
   reviewRef.current = review;
   const countRef = useRef(count);
