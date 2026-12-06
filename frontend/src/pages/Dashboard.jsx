@@ -34,7 +34,7 @@ import ChallengeReadyCheck from "../components/ChallengeReadyCheck";
 import MusicButton from "../components/MusicPlayer";
 import { unlockAudio } from "../lib/coachAudio";
 import { isNetworkError, queueEntry, readOutbox, writeOutbox, mergeDays, alreadyApplied, sumsFromDays, saveSnapshot, loadSnapshot, useOnline, useOutboxCount } from "../lib/offline";
-import { useVoiceConfirm, setGlobalVoice, useVoiceState, rememberVoice } from "../lib/voiceHub";
+import { useVoiceConfirm, setGlobalVoice, useVoiceState, rememberVoice, micOffAfterEntry } from "../lib/voiceHub";
 import { ActivityLogRow, ActivityDayButton } from "../components/ActivityLog";
 import { isActivity, doneDays } from "../lib/activities";
 import { AutoFitNumberInput, NumInput } from "../components/NumInput";
@@ -1450,6 +1450,7 @@ export default function Dashboard() {
       } else {
         rememberVoice(meta.text, meta.all || items); // ein gleich danach gesagtes „ne, nur 3“ korrigiert statt addiert
         applyVoiceItems(items);
+        micOffAfterEntry(); // eingetragen -> Mikro aus (nur wenn danach nichts mehr kommt)
       }
     },
     onHeard: setVoiceHeard,

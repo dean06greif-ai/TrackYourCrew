@@ -85,6 +85,9 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
   bis 20 s nach einem Spracheintrag = Korrektur der letzten Übung, bei mehreren Übungen Nachfrage (`replace`).
   Runde 5 (2026-12-06): Stille-Frist (`useSilenceTimeout`) schaltet nicht ab, solange gesprochen/erkannt wird (`voiceBusy`);
   Groq-Antworten in Sprechreihenfolge (Warteschlange in voiceServer); `dropQuestion` entfernt ?/¿ aus allem Erkannten.
+  Mikro aus nach dem Eintragen (Dean 2026-12-06): `micOffAfterEntry` (Dashboard onItems + VoiceLog applyNow) schaltet das Dashboard-Mikro
+  ab, sobald Ruhe ist (`voiceBusy`, auch Chrome-Zwischenstücke < 0,8 s) und danach nichts mehr kam; sonst bleibt es an und nimmt den Satz mit.
+  Nicht bei laufendem Workout/Stoppuhr. Ruhe vor dem Eintragen 2 s (`SILENCE_MS`). Korrektur danach: Mikro neu antippen (recentVoice 20 s).
 - **Sprache löschen/keine:** „keine Liegestütze heute“ = Tag 0; „lösch alles von heute“ = alle Übungen Tag 0, immer über
   die Prüfen-Ansicht (`clear`); ganze Woche per Sprache abgelehnt (`refused: "week"`).
 - **Streak:** aufeinanderfolgende Wochen, in denen alle aktiven Übungen und Aktivitäten geschafft sind.

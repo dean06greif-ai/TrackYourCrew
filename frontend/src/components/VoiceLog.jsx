@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { parseVoiceLog, isDone, joinSpeech, capitalizeSpeech } from "../lib/voiceLog";
 import { matchVoiceCommand } from "../lib/stopwatch";
 import { useMicEnabled } from "../lib/mic";
-import { useVoiceChannel, useSilenceTimeout, cleanSpeech, mentionsStopwatch, kickVoice, useVoiceState, afterQuiet, setGlobalVoice, recentVoice, rememberVoice } from "../lib/voiceHub";
+import { useVoiceChannel, useSilenceTimeout, cleanSpeech, mentionsStopwatch, kickVoice, useVoiceState, afterQuiet, setGlobalVoice, recentVoice, rememberVoice, micOffAfterEntry } from "../lib/voiceHub";
 import { exerciseLabel } from "../lib/exercises";
 import { formatAmount } from "../lib/amount";
 import ExerciseIcon from "./ExerciseIcon";
@@ -19,7 +19,7 @@ import { learnAlias } from "../lib/voiceAlias";
 import { learnNumberFix, forgetNumberFix, learnNumberWord } from "../lib/voiceNumbers";
 
 const SpeechRec = typeof window !== "undefined" ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
-const SILENCE_MS = 1400; // Pause, nach der ausgewertet wird (Dean 2026-11-29: war 2,5 s – zu träge)
+const SILENCE_MS = 2000; // Pause, nach der ausgewertet wird (war 1,4 s; Dean 2026-12-06: „ne, doch nur 3“ gleich danach soll noch mit rein)
 const PANEL_TIMEOUT_MS = 30000; // Eintragen per Sprache: nach 30 s Stille aus (Dean 2026-11-26)
 
 export function VoiceLogButton({ active, onClick }) {
@@ -74,6 +74,7 @@ export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose,
     if (m) rememberVoice(appendSpeech(m.text, finalRef.current, true), m.all);
     else if (finalRef.current.trim()) rememberVoice(finalRef.current, list);
     applyRef.current(list);
+    micOffAfterEntry(); // eingetragen -> Dashboard-Mikro aus, Korrektur dann per neuem Antippen (recentVoice, 20 s)
   };
   const evaluate = useCallback((text) => parseVoiceLog(text, exercises, todayIdx), [exercises, todayIdx]);
   // Erkennung läuft unabhängig von Board-Aktualisierungen (neue exercises-Liste) weiter

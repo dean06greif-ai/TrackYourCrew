@@ -159,3 +159,52 @@ describe("Hintergrund ohne Training: still", () => {
     expect(quietInBackground()).toBe(true);
   });
 });
+
+describe("Mikro aus nach dem Eintragen (Dean 2026-12-06)", () => {
+  const load = async () => { vi.resetModules(); return import("./voiceHub"); };
+  it("geht nach kurzer Ruhe aus", async () => {
+    const h = await load();
+    h.setGlobalVoice(true);
+    h.micOffAfterEntry();
+    await vi.advanceTimersByTimeAsync(h.OFF_AFTER_ENTRY_MS + 50);
+    expect(h.isGlobalVoice()).toBe(false);
+  });
+  it("spricht er noch / rechnet der Server: bleibt an, bis es fertig ist", async () => {
+    const h = await load();
+    h.setGlobalVoice(true);
+    h._setVoiceStateForTest("working");
+    h.micOffAfterEntry();
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(h.isGlobalVoice()).toBe(true);
+    h._setVoiceStateForTest("listening");
+    await vi.advanceTimersByTimeAsync(400);
+    expect(h.isGlobalVoice()).toBe(false);
+  });
+  it("kommt nach dem Eintrag noch ein Satz, bleibt es an (der Satz wird mitgenommen)", async () => {
+    const h = await load();
+    h.setGlobalVoice(true);
+    h.micOffAfterEntry();
+    await vi.advanceTimersByTimeAsync(100);
+    h._heardForTest();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(h.isGlobalVoice()).toBe(true);
+  });
+  it("Workout/Stoppuhr läuft: bleibt an", async () => {
+    const h = await load();
+    h.setGlobalVoice(true);
+    window.__tycWorkoutRun = true;
+    h.micOffAfterEntry();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(h.isGlobalVoice()).toBe(true);
+  });
+});
+
+describe("Korrektur nach erneutem Antippen, wenn der Eintrag schon eine Korrektur hatte", () => {
+  it("„10 km, ne doch nur 3“ eingetragen, dann „5“: auf 5 korrigiert (+2)", async () => {
+    window.localStorage = { getItem: () => null, setItem: () => {} };
+    const { correctionDiff } = await import("./voiceLog");
+    const ex = [{ key: "ex1", name: "Lauf", unit: "km" }, { key: "ex2", name: "Liegestütze", unit: "Wdh" }];
+    const fix = correctionDiff("10 km gelaufen | ne doch nur 3", "5", ex, 6);
+    expect(fix.items).toEqual([{ key: "ex1", amount: 2, day: 6, mode: "add", fix: true, to: 5 }]);
+  });
+});

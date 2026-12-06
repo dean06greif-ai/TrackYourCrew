@@ -932,7 +932,10 @@ export function correctionDiff(prevText, chunk, exercises, today = 0, aliases = 
   const text = appendSpeech(prevText, chunk, true);
   const before = parseVoiceLog(prevText, exercises, today, aliases, numbers);
   let after = parseVoiceLog(text, exercises, today, aliases, numbers);
-  if (!after.corrected) {
+  // „corrected“ kann schon aus dem alten Text stammen („10 km, ne doch nur 3“): zählt nur, wenn sich etwas ändert
+  const unchanged = after.items.length === before.items.length
+    && after.items.every((it, i) => sigOf(it) === sigOf(before.items[i]) && it.amount === before.items[i].amount);
+  if (!after.corrected || unchanged) {
     // nackte Zahl gleich nach einem Spracheintrag („3“, „es waren nur 3“, kein Korrekturwort verstanden, Dean 2026-12-06):
     // ohne Übung und ohne Einheit kann sie nur den letzten Eintrag meinen. Eine Übung: korrigieren; mehrere: nachfragen
     const bare = bareNumber(chunk, exercises);

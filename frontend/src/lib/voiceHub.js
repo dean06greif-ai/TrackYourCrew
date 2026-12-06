@@ -75,7 +75,10 @@ function setVoiceState(st) {
 }
 // Spricht der Nutzer gerade bzw. rechnet der Server noch (iPhone/Groq)? Dann noch nicht auswerten,
 // sonst geht der nächste Satz verloren (Dean 2026-12-05)
-export const voiceBusy = () => voiceState === "speech" || voiceState === "working";
+// Chrome meldet keinen Sprechbeginn, aber laufend Zwischenstücke: kam gerade eines, spricht er noch
+let lastInterimAt = 0;
+const INTERIM_BUSY_MS = 800;
+export const voiceBusy = () => voiceState === "speech" || voiceState === "working" || Date.now() - lastInterimAt < INTERIM_BUSY_MS;
 // Nach `ms` Ruhe fn() aufrufen, solange gesprochen/erkannt wird weiter warten. timer = useRef / Objekt mit .current
 export function afterQuiet(timer, ms, fn) {
   window.clearTimeout(timer.current);
@@ -90,6 +93,7 @@ export function rememberVoice(text, items) { lastVoice = String(text || "").trim
 export function recentVoice() { return lastVoice && Date.now() - lastVoice.at < RECENT_MS ? lastVoice : null; }
 
 export const _setVoiceStateForTest = (st) => { voiceState = st; };
+export const _heardForTest = () => { lastHeardAt = Date.now(); };
 
 export function useVoiceState() {
   const [st, setSt] = useState(voiceState);
@@ -112,7 +116,9 @@ function signalMic(on) {
   micSignal = on;
   try { window.dispatchEvent(new CustomEvent("tyc:mic", { detail: on })); } catch { /* egal */ }
 }
-const emit = (fn) => subs.forEach((s) => { try { fn(s); } catch { /* ein Abnehmer darf die anderen nicht stören */ } });
+let lastHeardAt = 0; // letztes Ergebnis (auch Zwischenstück) – fürs Ausschalten nach dem Eintragen
+const emit = (fn) => { lastHeardAt = Date.now(); emitRaw(fn); };
+const emitRaw = (fn) => subs.forEach((s) => { try { fn(s); } catch { /* ein Abnehmer darf die anderen nicht stören */ } });
 const fail = (code) => {
   stopRec();
   // Mikro-Frage gerade abgelehnt/weggeklickt: der Browser fragt beim nächsten Tippen meist nochmal
@@ -120,11 +126,11 @@ const fail = (code) => {
   // Nur wenn die Freigabe dauerhaft gesperrt ist („denied“), bleibt der Schloss-Hinweis.
   if (code === "not-allowed" && navigator.permissions?.query) {
     navigator.permissions.query({ name: "microphone" })
-      .then((p) => emit((s) => s.onError?.(p.state === "denied" ? "not-allowed" : "not-allowed-retry")))
-      .catch(() => emit((s) => s.onError?.(code)));
+      .then((p) => emitRaw((s) => s.onError?.(p.state === "denied" ? "not-allowed" : "not-allowed-retry")))
+      .catch(() => emitRaw((s) => s.onError?.(code)));
     return;
   }
-  emit((s) => s.onError?.(code));
+  emitRaw((s) => s.onError?.(code));
 };
 
 // Zwischenergebnis ohne den schon gemeldeten Anfang (Safari wiederholt den ganzen Text)
@@ -208,7 +214,7 @@ function makeRec(SR) {
       if (committed && !raw[0].startsWith(committed)) committed = ""; // neuer Text (Safari hat neu begonnen)
       const texts = raw.map(fresh);
       pending = { texts, full: raw[0] };
-      if (texts[0]) emit((s) => s.onResult?.(texts.map(dropQuestion), false));
+      if (texts[0]) { lastInterimAt = Date.now(); emit((s) => s.onResult?.(texts.map(dropQuestion), false)); }
       if (APPLE && !sawFinal) {
         window.clearTimeout(quietTimer);
         quietTimer = window.setTimeout(() => flushPending(false), SAFARI_QUIET_MS);
@@ -413,6 +419,18 @@ export const isGlobalVoice = () => globalOn;
 export function setGlobalVoice(on) {
   globalOn = !!on;
   try { window.dispatchEvent(new Event(GLOBAL_EVENT)); } catch { /* egal */ }
+}
+// Nach einem Spracheintrag geht das Mikro aus (Dean 2026-12-06: „nach dem eintragen aus“). Aber erst, wenn wirklich
+// alles fertig ist: spricht er noch, rechnet der Server noch oder kommt danach noch etwas, bleibt es an – der neue
+// Satz wird gesammelt und eingetragen, danach kommt der nächste Versuch. Läuft ein Training (Workout/Stoppuhr), bleibt es an.
+export const OFF_AFTER_ENTRY_MS = 500;
+const offTimer = { current: 0 };
+export function micOffAfterEntry() {
+  const since = Date.now();
+  afterQuiet(offTimer, OFF_AFTER_ENTRY_MS, () => {
+    if (lastHeardAt > since || window.__tycWorkoutRun) return;
+    setGlobalVoice(false);
+  });
 }
 export function useGlobalVoice() {
   const [on, setOn] = useState(globalOn);
