@@ -8,11 +8,11 @@ import { Microphone, MicrophoneSlash } from "@phosphor-icons/react";
 import { useI18n } from "../i18n";
 import { useMicEnabled } from "../lib/mic";
 import { speechLang, isTimeUnit } from "../lib/stopwatch";
-import { parseVoiceLog, findSpokenExercise, pickTranscript, joinSpeech, appendSpeech } from "../lib/voiceLog";
+import { parseVoiceLog, findSpokenExercise, pickTranscript, joinSpeech, appendSpeech, correctionDiff } from "../lib/voiceLog";
 import { isActivity } from "../lib/activities";
 import { toast } from "sonner";
 import {
-  useVoiceChannel, useSilenceTimeout, useGlobalVoice, setGlobalVoice, cleanSpeech, routeStopwatch, SW_EVENT, kickVoice, prepareVoice, stopwatchWins, afterQuiet } from "../lib/voiceHub";
+  useVoiceChannel, useSilenceTimeout, useGlobalVoice, setGlobalVoice, cleanSpeech, routeStopwatch, SW_EVENT, kickVoice, prepareVoice, stopwatchWins, afterQuiet, recentVoice } from "../lib/voiceHub";
 
 const GLOBAL_TIMEOUT_MS = 10000;
 const QUIET_MS = 900;
@@ -59,7 +59,7 @@ export function useGlobalVoiceRouter({ exercises, todayIdx, formOpen, panelOpen,
   const on = useGlobalVoice();
   const allowed = useMicEnabled();
   useEffect(() => { if (!allowed && on) setGlobalVoice(false); }, [allowed, on]);
-  const st = useRef({ buf: "", quiet: 0, silence: { current: 0 }, ask: null, askTimer: 0, last: "", said: "", saidTimer: 0 });
+  const st = useRef({ buf: "", quiet: 0, silence: { current: 0 }, ask: null, askTimer: 0, last: "", said: "" });
   const props = useRef({});
   props.current = { exercises, todayIdx, formOpen, panelOpen, openForm, onItems, onHeard, onAsk };
   const off = () => setGlobalVoice(false);
@@ -106,10 +106,19 @@ export function useGlobalVoiceRouter({ exercises, todayIdx, formOpen, panelOpen,
     }
     const flush = () => {
       window.clearTimeout(v.silence.current);
-      const res = parseVoiceLog(v.buf, props.current.exercises || [], props.current.todayIdx);
+      const said = v.buf;
       v.buf = "";
+      const ex = props.current.exercises || [];
+      // korrigiert der Satz den gerade eingetragenen („ne, nur 3“)? Dann nur der Unterschied
+      const rv = recentVoice();
+      const fix = rv && correctionDiff(rv.text, said, ex, props.current.todayIdx);
+      if (fix) {
+        if (fix.items.length || fix.ambiguous.length) props.current.onItems?.(fix.items, fix.ambiguous, { text: fix.text, fix: true, all: fix.all });
+        return;
+      }
+      const res = parseVoiceLog(said, ex, props.current.todayIdx);
       if (res.refused === "week") toast.error(t("voice.weekRefused"), { id: "voice-refused", duration: 4000 });
-      if (res.items.length || res.ambiguous?.length) props.current.onItems?.(res.items, res.ambiguous);
+      if (res.items.length || res.ambiguous?.length) props.current.onItems?.(res.items, res.ambiguous, { text: said });
     };
     const route = routeStopwatch(text, list, findSpokenExercise);
     // „… trag ein“ / „stopp“ nach einem Eintrag: Eintrag abschließen statt verwerfen
@@ -136,7 +145,7 @@ export function useGlobalVoiceRouter({ exercises, todayIdx, formOpen, panelOpen,
     window.clearTimeout(v.silence.current);
     // mehrere Sätze sammeln: erst auswerten, wenn wirklich Ruhe ist (auch der Server fertig)
     if (r.done) flush();
-    else if (r.items.length || r.refused || r.ambiguous?.length) afterQuiet(v.silence, SILENCE_MS, flush);
+    else if (r.items.length || r.refused || r.ambiguous?.length || (r.corrected && recentVoice())) afterQuiet(v.silence, SILENCE_MS, flush);
   };
 
   useVoiceChannel(on, lang, (texts, isFinal) => {
@@ -144,13 +153,10 @@ export function useGlobalVoiceRouter({ exercises, todayIdx, formOpen, panelOpen,
     const v = st.current;
     const best = pickTranscript(texts, props.current.exercises);
     const shown = cleanSpeech(best);
-    // fertige Teile dieses Satzes + aktuelles Stück, damit der Text fortlaufend mitläuft (Dean 2026-11-29);
-    // nach 3 s Pause beginnt die Anzeige neu
-    window.clearTimeout(v.saidTimer);
-    // Satzanfang groß; nach 3 s Pause beginnt ein neuer Satz (nur Anzeige)
+    // Anzeige: der ganze bisher erkannte Text (alle fertigen Sätze + laufendes Zwischenergebnis, Dean 2026-12-06),
+    // Satzanfang groß; neu erst beim nächsten Einschalten
     if (shown) props.current.onHeard?.(joinSpeech(v.said, shown));
-    if (isFinal && shown) v.said = joinSpeech(v.said, shown).slice(-160);
-    v.saidTimer = window.setTimeout(() => { v.said = ""; }, 3000);
+    if (isFinal && shown) v.said = joinSpeech(v.said, shown);
     window.clearTimeout(v.quiet);
     if (isFinal) decide(best, true);
     else v.quiet = window.setTimeout(() => decide(best, false), QUIET_MS);

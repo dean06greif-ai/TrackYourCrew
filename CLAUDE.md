@@ -78,6 +78,9 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
   Schimpfwörter = schwach). Zahlen lernen `lib/voiceNumbers.js` (localStorage `tyc_voice_numbers`): Menge in der Prüfen-Ansicht
   antippen und ändern -> nach 2× gleich gilt z. B. „50“ als 15; Wort statt Zahl („zwanzisch Liegestütze“) -> Nachfrage „Wie viele?“,
   nach 2× gelernt; feste Verhörer `HEARD_NUM` (for=4 …) nur direkt vor Übung/Einheit. Tests `voiceCorrect.test.js`.
+  Korrektur nach dem Eintragen (2026-12-06): `rememberVoice`/`recentVoice` (20 s) + `correctionDiff` -> nur der Unterschied
+  („ne, nur 3“ nach 10 km = −7, `fix: true`, Rückmeldung „korrigiert auf“). „ne/doch/nur/only …“ schwach, andere Einheit = keine Korrektur.
+  Anzeige überall der ganze Text: `heardLine` (voiceHub), offene Chrome-Stücke zusammen (`joinInterim`).
 - **Sprache löschen/keine:** „keine Liegestütze heute“ = Tag 0; „lösch alles von heute“ = alle Übungen Tag 0, immer über
   die Prüfen-Ansicht (`clear`); ganze Woche per Sprache abgelehnt (`refused: "week"`).
 - **Streak:** aufeinanderfolgende Wochen, in denen alle aktiven Übungen und Aktivitäten geschafft sind.

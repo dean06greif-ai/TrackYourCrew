@@ -772,6 +772,7 @@ const t = {
   "voice.button": "Per Sprache eintragen",
   "voice.discard": "Verwerfen",
   "voice.fb.add": "{day}: +{v} {name}",
+  "voice.fb.fix": "{day}: {name} korrigiert auf {v}",
   "voice.fb.day": "{day}: {v} {name} (vorher {from})",
   "voice.fb.done": "{day}: {name} ✓",
   "voice.fb.doneSame": "{day}: {name} war schon abgehakt",

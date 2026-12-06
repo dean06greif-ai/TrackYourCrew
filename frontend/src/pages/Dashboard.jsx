@@ -34,7 +34,7 @@ import ChallengeReadyCheck from "../components/ChallengeReadyCheck";
 import MusicButton from "../components/MusicPlayer";
 import { unlockAudio } from "../lib/coachAudio";
 import { isNetworkError, queueEntry, readOutbox, writeOutbox, mergeDays, alreadyApplied, sumsFromDays, saveSnapshot, loadSnapshot, useOnline, useOutboxCount } from "../lib/offline";
-import { useVoiceConfirm, setGlobalVoice, useVoiceState } from "../lib/voiceHub";
+import { useVoiceConfirm, setGlobalVoice, useVoiceState, rememberVoice } from "../lib/voiceHub";
 import { ActivityLogRow, ActivityDayButton } from "../components/ActivityLog";
 import { isActivity, doneDays } from "../lib/activities";
 import { AutoFitNumberInput, NumInput } from "../components/NumInput";
@@ -336,6 +336,7 @@ export default function Dashboard() {
   const [workoutOpen, setWorkoutOpen] = useState(false);
   const [voiceInitial, setVoiceInitial] = useState(null); // erkannte Einträge zum Prüfen („Erst bestätigen“)
   const [voiceAmbiguous, setVoiceAmbiguous] = useState(null); // unklare Einträge -> „Welche Übung?“
+  const [voiceText, setVoiceText] = useState(""); // Gesagtes zu voiceInitial (Prüfen-Ansicht wertet es mit neuen Sätzen neu aus)
   const [voiceHeard, setVoiceHeard] = useState("");
   const voiceState = useVoiceState(); // "listening" | "speech" | "working" (iPhone: Server-Erkennung)
   const [voiceAsk, setVoiceAsk] = useState("");
@@ -1404,6 +1405,7 @@ export default function Dashboard() {
       const curDay = Number(newDays?.[it.day]?.[it.key]) || 0;
       if (it.mode === "set") rows.push({ key: it.key, day: it.day, kind: round2(formTotal) === round2(it.amount) ? "same" : "set", amount: it.amount, from: formTotal });
       else if (it.mode === "day") rows.push({ key: it.key, day: it.day, kind: round2(curDay) === round2(it.amount) ? "same" : "day", amount: it.amount, from: curDay });
+      else if (it.fix) rows.push({ key: it.key, day: it.day, kind: "fix", amount: it.to }); // Korrektur per Sprache („ne, nur 3“)
       else rows.push({ key: it.key, day: it.day, kind: "add", amount: it.amount });
       if (it.mode === "set") {
         if (logMode === "days") {
@@ -1419,8 +1421,8 @@ export default function Dashboard() {
         newForm[it.key] = round2(logMode === "days" ? sumOf(it.key) : Math.max(0, formTotal + it.amount - cur));
       } else {
         const cur = Number(newDays?.[it.day]?.[it.key]) || 0;
-        newDays[it.day] = { ...(newDays[it.day] || {}), [it.key]: round2(cur + it.amount) };
-        newForm[it.key] = round2(logMode === "days" ? sumOf(it.key) : formTotal + it.amount);
+        newDays[it.day] = { ...(newDays[it.day] || {}), [it.key]: Math.max(0, round2(cur + it.amount)) };
+        newForm[it.key] = Math.max(0, round2(logMode === "days" ? sumOf(it.key) : formTotal + it.amount));
       }
     }
     setLogDays(newDays);
@@ -1437,12 +1439,17 @@ export default function Dashboard() {
     formOpen: logging,
     panelOpen: logging && voiceOpen,
     openForm: () => { setLogMode("total"); setLogging(true); },
-    onItems: (items, ambiguous) => {
+    onItems: (items, ambiguous, meta = {}) => {
       // Löschen und Unklares gehen immer erst über die Prüfen-Ansicht
       if (voiceConfirmOn || ambiguous?.length || items.some((it) => it.clear)) {
         setVoiceAmbiguous(ambiguous?.length ? ambiguous : null);
+        // eine Korrektur bringt nur den Unterschied mit: dann nicht den ganzen Text neu auswerten
+        setVoiceText(meta.fix ? "" : meta.text || "");
         setVoiceInitial(items); setLogging(true); setVoiceOpen(true);
-      } else applyVoiceItems(items);
+      } else {
+        rememberVoice(meta.text, meta.all || items); // ein gleich danach gesagtes „ne, nur 3“ korrigiert statt addiert
+        applyVoiceItems(items);
+      }
     },
     onHeard: setVoiceHeard,
     onAsk: setVoiceAsk,
@@ -1762,8 +1769,14 @@ export default function Dashboard() {
               <p className="text-[11px] text-ink-3 leading-relaxed" data-testid="global-voice-status">
                 {/* statt Beispieltext: was gerade passiert (Dean 2026-11-30) */}
                 {voiceAsk ? <span className="text-[#CCFF00]">{voiceAsk}</span>
+                  : voiceHeard ? (
+                    // immer der ganze bisher erkannte Text (Dean 2026-12-06), beim Erkennen am Server dahinter „Erkenne …“
+                    <span className="text-ink-2" data-testid="global-voice-heard">
+                      {t("common.quote", { text: capitalizeSpeech(spokenDigits(fixHeardNames(voiceHeard, me?.exercises))) })}
+                      {voiceState === "working" && <span className="text-[#CCFF00] animate-pulse" data-testid="voice-working"> {t("voice.stateWorking")}</span>}
+                    </span>
+                  )
                   : voiceState === "working" ? <span className="text-[#CCFF00] animate-pulse" data-testid="voice-working">{t("voice.stateWorking")}</span>
-                  : voiceHeard ? <span className="text-ink-2">{t("common.quote", { text: capitalizeSpeech(spokenDigits(fixHeardNames(voiceHeard, me?.exercises)).slice(-80)) })}</span>
                   : voiceState === "speech" ? <span className="text-ink-2 animate-pulse">{t("voice.stateSpeech")}</span>
                   : t("voice.listening")}
               </p>
@@ -1846,6 +1859,7 @@ export default function Dashboard() {
                   autoApply={!voiceConfirmOn}
                   initialItems={voiceInitial}
                   initialAmbiguous={voiceAmbiguous}
+                  initialText={voiceText}
                 />
               )}
               {logMode === "total" ? (

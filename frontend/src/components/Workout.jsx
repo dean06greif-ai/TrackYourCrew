@@ -10,7 +10,7 @@ import { speechLang, isTimeUnit, secondsToUnit, formatClock, matchVoiceCommand }
 import { exerciseLabel } from "../lib/exercises";
 import { formatAmount } from "../lib/amount";
 import { useMicEnabled } from "../lib/mic";
-import { useVoiceChannel, cleanSpeech, kickVoice } from "../lib/voiceHub";
+import { useVoiceChannel, cleanSpeech, kickVoice, heardLine } from "../lib/voiceHub";
 import { getAudioCtx, unlockAudio, unlockBackgroundAudio, loadPackIndex, loadCoachClips, playCoachClip, silenceCoach, isLatestCoach } from "../lib/coachAudio";
 import { clipId, cueText } from "../lib/coachClips";
 import { translate, LANGUAGES } from "../i18n";
@@ -19,7 +19,7 @@ import { claimMediaSession, restoreMediaSession, pause as pauseMusic, play as pl
 import { PRESETS, buildPhases, phaseAt, parseRepsSpeech, clampInt, sum, totalSeconds, COUNTDOWN_S } from "../lib/workout";
 import ExerciseIcon from "./ExerciseIcon";
 import { track } from "../lib/usage";
-import { spokenDigits } from "../lib/voiceLog";
+import { spokenDigits, joinSpeech } from "../lib/voiceLog";
 
 const KEY = "tyc_workout";
 const PREFS_KEY = "tyc_workout_prefs"; // { coach: bool, live: bool, steps: [n,n,n] }
@@ -416,9 +416,11 @@ export default function Workout({ open, onClose, exercises = [], onLog }) {
   // Sprache: Zahl = Wiederholungen dieser Runde; „Pause“/„weiter“/„stopp“ steuern
   const voiceRef = useRef({});
   voiceRef.current = { curRound, pausedAt };
+  // Anzeige: ganzer bisher erkannter Text (Dean 2026-12-06)
+  const heardRef = useRef(heardLine(joinSpeech)).current;
   useVoiceChannel(stage === "run" && mic, lang, (texts, isFinal) => {
     const text = cleanSpeech(texts[0]);
-    if (text) setHeard(text);
+    if (text) setHeard(heardRef.push(text, isFinal));
     if (!isFinal || !text) return;
     const cmd = matchVoiceCommand(text);
     if (cmd === "pause") { pauseToggle(true); return; }
@@ -432,6 +434,8 @@ export default function Workout({ open, onClose, exercises = [], onLog }) {
     track("workout_started");
     unlockAudio();
     writeLast({ exKey, work, rest, rounds });
+    heardRef.reset();
+    setHeard("");
     setReps(Array.from({ length: rounds }, () => 0));
     savedRef.current = 0;
     lastRound.current = 0;
@@ -660,7 +664,7 @@ export default function Workout({ open, onClose, exercises = [], onLog }) {
                   </button>
                 </div>
               )}
-              {mic && <p className="text-[11px] text-ink-3 text-center mt-3" data-testid="wo-heard">{heard ? `„${spokenDigits(heard).slice(0, 60)}“` : t("wo.voiceHint")}</p>}
+              {mic && <p className="text-[11px] text-ink-3 text-center mt-3" data-testid="wo-heard">{heard ? `„${spokenDigits(heard)}“` : t("wo.voiceHint")}</p>}
               <div className="flex flex-wrap gap-1.5 mt-4" data-testid="wo-rounds-list">
                 {Array.from({ length: rounds }, (_, i) => (
                   <span key={i} className={`text-[11px] px-2 py-1 border tabular-nums ${i + 1 === curRound ? "border-[#CCFF00] text-white" : i + 1 < curRound ? "border-[#333] text-ink-2" : "border-[#1A1A1A] text-ink-3"}`}>

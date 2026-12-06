@@ -606,17 +606,28 @@ function splitAmounts(seg, exercises) {
 // Nennt die Korrektur eine Übung, die vorher schon eine Zahl hatte, wird genau diese korrigiert.
 const STRONG = [
   "nein ich meinte", "nein ich meine", "ich meinte", "ich meine", "ich mein", "besser gesagt", "oder besser", "ach nein", "nein", "nee", "quatsch", "korrektur", "falsch", "sorry",
-  "no i mean", "no i meant", "i mean", "i meant", "i said", "scratch that", "make that", "make it", "correction", "rather", "nope", "no",
-  "no quiero decir", "quiero decir", "queria decir", "mejor dicho", "mas bien", "o sea", "digo", "perdon", "corrijo",
-  "non je veux dire", "je veux dire", "je voulais dire", "plutot", "pardon", "non",
+  "doch nur", "doch nicht", "sondern", "stimmt nicht", "das stimmt nicht", "war falsch", "falsch gesagt", "vertan", "ich hab mich vertan", "ich habe mich vertan",
+  "verzahlt", "ich hab mich verzahlt", "ich habe mich verzahlt", "korrigiere", "korrigier", "nicht ganz",
+  "no i mean", "no i meant", "i mean", "i meant", "i said", "scratch that", "make that", "make it", "correction", "rather", "nope", "no", "no wait", "my bad", "wrong",
+  "not quite", "i misspoke", "let me correct that", "oh no",
+  "no quiero decir", "quiero decir", "queria decir", "mejor dicho", "mas bien", "o sea", "digo", "perdon", "corrijo", "sino", "me equivoque", "me he equivocado", "no espera", "error",
+  "non je veux dire", "je veux dire", "je voulais dire", "plutot", "pardon", "non", "je me suis trompe", "non attends", "erreur", "mais non",
 ].map((p) => p.split(" "));
-const WEAK_MARK = ["moment", "warte", "eigentlich", "wait", "actually", "hold on", "espera", "en realidad", "attends", "en fait", "enfin"].map((p) => p.split(" "));
+// „doch/nur/only …“ (Dean 2026-12-06: „bin 10 km gelaufen, ne, bin doch nur 3 gelaufen“)
+// „ne“ ist schwach: auch Artikel („dann ne halbe Stunde Plank“)
+const WEAK_MARK = ["ne", "moment", "warte", "eigentlich", "doch", "nur", "bloss", "eher", "upps", "hups", "huch",
+  "wait", "actually", "hold on", "only", "just", "espera", "en realidad", "solo", "solamente", "attends", "en fait", "enfin", "en vrai", "seulement", "juste"].map((p) => p.split(" "));
 const SWEAR = /^(mist|scheisse|scheiss|verdammt|kacke|mann|menno|shit|fuck|damn|dammit|crap|oops|ups|hoppla|mierda|joder|hostia|ostia|merde|putain|zut|mince)$/;
 const MARKS = [...STRONG.map((w) => ({ w, strong: true })), ...WEAK_MARK.map((w) => ({ w, strong: false }))].sort((a, b) => b.w.length - a.w.length);
 const SEP = /^(und|and|y|et|dann|then|plus|ausserdem|\|)$/;
 
 export function applyCorrections(text, exercises = []) {
-  const words = String(text || "").split(/\s+/).filter(Boolean);
+  return correct(text, exercises).text;
+}
+function correct(text, exercises = []) {
+  // „nicht 10, sondern 3“ / „not 10 but 3“ / „no 10 sino 3“ / „pas 10 mais 3“
+  const src = ` ${String(text || "")} `.replace(/ (nicht|not|no|pas) \d+(?:\.\d+)? (sondern|but|sino|mais) /g, " nein ");
+  const words = src.split(/\s+/).filter(Boolean);
   let toks = [];
   for (let i = 0; i < words.length;) {
     const m = MARKS.find((x) => x.w.every((w, k) => words[i + k] === w));
@@ -624,7 +635,8 @@ export function applyCorrections(text, exercises = []) {
     toks.push(SWEAR.test(words[i]) ? { mark: true, strong: false, orig: [words[i]] } : { t: words[i] });
     i += 1;
   }
-  if (!toks.some((x) => x.mark)) return String(text || "");
+  if (!toks.some((x) => x.mark)) return { text: String(text || ""), changed: false };
+  let changed = src.trim() !== String(text || "").trim();
   const plain = (x) => x && !x.mark && !SEP.test(x.t) && !NUMBER.test(x.t);
   const list = (exercises || []).filter((e) => e.type !== "activity");
   const exIn = (ws) => (ws.length ? findExercise(ws.join(" "), ws, list) : null);
@@ -652,8 +664,17 @@ export function applyCorrections(text, exercises = []) {
     const tail = [];
     while (plain(toks[e])) { tail.push(toks[e].t); e += 1; }
     const tailEx = exIn(tail);
-    const tailNames = !!tailEx || tail.some((w) => spokenUnit(w));
+    const tailUnit = tail.map((w) => spokenUnit(w)).find(Boolean);
+    const tailNames = !!tailEx || !!tailUnit;
     let k = prev[prev.length - 1];
+    // andere Art von Menge („10 km …, nur 30 Minuten“): keine Korrektur, sondern etwas Neues
+    if (!tailEx && tailUnit) {
+      const a = around(k, i);
+      const oldEx = exIn(a.after) || exIn(a.before);
+      const oldUnit = a.after.map((w) => spokenUnit(w)).find(Boolean);
+      const oldKind = oldUnit ? oldUnit.kind : oldEx ? (parseUnit(oldEx.unit) || {}).kind : null;
+      if (oldKind && oldKind !== tailUnit.kind) { i = j; continue; }
+    }
     if (tailEx) {
       const same = [...prev].reverse().find((p) => { const a = around(p, i); return exIn(a.after) === tailEx || exIn(a.before) === tailEx; });
       if (same != null) k = same;
@@ -664,10 +685,12 @@ export function applyCorrections(text, exercises = []) {
     }
     const { end, after } = around(k, i);
     const repl = [...prefix, toks[n].t, ...(tailNames ? tail : [...after, ...tail])].map((t) => ({ t }));
-    toks = [...toks.slice(0, k), ...repl, ...toks.slice(end, i), ...toks.slice(e)];
-    i = k + repl.length + Math.max(0, i - end);
+    const between = toks.slice(end, i).filter((x) => !x.mark);
+    toks = [...toks.slice(0, k), ...repl, ...between, ...toks.slice(e)];
+    i = k + repl.length + between.length;
+    changed = true;
   }
-  return toks.flatMap((x) => (x.mark ? x.orig : [x.t])).join(" ");
+  return { text: toks.flatMap((x) => (x.mark ? x.orig : [x.t])).join(" "), changed };
 }
 
 // ── Zahlen, die als Wort ankommen (Dean 2026-12-05) ─────────────────────
@@ -732,7 +755,8 @@ export function parseVoiceLog(spoken, exercises, today = 0, aliases = learnedAli
   const text = applyAliases(fixHeardNames(spoken, exercises), exercises, aliases);
   const done = isDone(text);
   const heardOf = {}; // gelernte Zahl -> ursprünglich gehörte
-  const clean0 = applyNumberFixes(applyCorrections(wordsToDigits(stripDone(text)), exercises), numbers?.fixes, heardOf);
+  const fixed0 = correct(wordsToDigits(stripDone(text)), exercises);
+  const clean0 = applyNumberFixes(fixed0.text, numbers?.fixes, heardOf);
   const globalToks = clean0.split(/\s+/);
   const globalDays = daysIn(globalToks, today);
   const globalDay = globalDays.days.length ? globalDays.days[0] : null;
@@ -875,5 +899,40 @@ export function parseVoiceLog(spoken, exercises, today = 0, aliases = learnedAli
       }
     }
   }
-  return { items, unknown, ambiguous, done, heard };
+  return { items, unknown, ambiguous, done, heard, corrected: fixed0.changed };
+}
+
+// Korrektur eines schon eingetragenen Satzes (Dean 2026-12-06): „bin 10 km gelaufen“ ist schon gespeichert,
+// dann „ne, bin doch nur 3 gelaufen“. Statt 3 dazuzuzählen: Unterschied zum vorher Eingetragenen.
+// -> null (keine Korrektur) oder { items, ambiguous, text, all }: items = was jetzt noch zu tun ist
+//    (Dazuzählen mit Differenz, fix: true, to: neuer Wert), all = Einträge des ganzen Texts (zum Merken)
+const sigOf = (it) => `${it.key}|${it.day}|${it.mode}`;
+export function correctionDiff(prevText, chunk, exercises, today = 0, aliases = learnedAliases(), numbers = learnedNumbers()) {
+  if (!String(prevText || "").trim() || !String(chunk || "").trim()) return null;
+  const text = appendSpeech(prevText, chunk);
+  const before = parseVoiceLog(prevText, exercises, today, aliases, numbers);
+  const after = parseVoiceLog(text, exercises, today, aliases, numbers);
+  if (!after.corrected) return null;
+  // ohne Korrektur wäre es: altes + neues getrennt (Dazuzählen summiert, Tagesstand/Summe: das spätere gilt)
+  const plain = {};
+  for (const it of [...before.items, ...parseVoiceLog(chunk, exercises, today, aliases, numbers).items]) {
+    const k = sigOf(it);
+    plain[k] = it.mode === "add" && plain[k] ? plain[k] + it.amount : it.amount;
+  }
+  const same = after.items.length === Object.keys(plain).length && after.items.every((it) => plain[sigOf(it)] === it.amount);
+  if (same) return null;
+  const old = Object.fromEntries(before.items.map((it) => [sigOf(it), it]));
+  const items = [];
+  for (const it of after.items) {
+    const o = old[sigOf(it)];
+    if (it.mode !== "add") { if (!o || o.amount !== it.amount) items.push(it); continue; }
+    const delta = Math.round((it.amount - (o ? o.amount : 0)) * 100) / 100;
+    if (delta) items.push({ ...it, amount: delta, fix: true, to: it.amount });
+  }
+  // vorher genannt, jetzt nicht mehr („20 Liegestütze“ -> „nein, 10 Klimmzüge“): zurücknehmen
+  for (const o of before.items) {
+    if (o.mode === "add" && o.amount > 0 && !after.items.some((it) => sigOf(it) === sigOf(o))) items.push({ ...o, amount: -o.amount, fix: true, to: 0 });
+  }
+  const seen = new Set(before.ambiguous.map((a) => a.phrase));
+  return { items, ambiguous: after.ambiguous.filter((a) => !seen.has(a.phrase)), text, all: after.items };
 }

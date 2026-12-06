@@ -10,11 +10,11 @@ import { toast } from "sonner";
 import { parseVoiceLog, isDone, joinSpeech, capitalizeSpeech } from "../lib/voiceLog";
 import { matchVoiceCommand } from "../lib/stopwatch";
 import { useMicEnabled } from "../lib/mic";
-import { useVoiceChannel, useSilenceTimeout, cleanSpeech, mentionsStopwatch, kickVoice, useVoiceState, afterQuiet, setGlobalVoice } from "../lib/voiceHub";
+import { useVoiceChannel, useSilenceTimeout, cleanSpeech, mentionsStopwatch, kickVoice, useVoiceState, afterQuiet, setGlobalVoice, recentVoice, rememberVoice } from "../lib/voiceHub";
 import { exerciseLabel } from "../lib/exercises";
 import { formatAmount } from "../lib/amount";
 import ExerciseIcon from "./ExerciseIcon";
-import { spokenDigits, fixHeardNames, resolveAmbiguous, pickTranscript, appendSpeech } from "../lib/voiceLog";
+import { spokenDigits, fixHeardNames, resolveAmbiguous, pickTranscript, appendSpeech, correctionDiff } from "../lib/voiceLog";
 import { learnAlias } from "../lib/voiceAlias";
 import { learnNumberFix, forgetNumberFix, learnNumberWord } from "../lib/voiceNumbers";
 
@@ -44,26 +44,34 @@ export function VoiceLogButton({ active, onClick }) {
 // autoApply: „fertig“ bzw. Stille trägt direkt ein (Standard); sonst erst Prüfen-Ansicht („Erst bestätigen“).
 // initialItems: schon erkannte Einträge (vom Dashboard-Mikro) -> gleich in der Prüfen-Ansicht.
 // Hört bis 30 s Stille zu, dann onTimeout (bzw. onClose).
-export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose, onTimeout, autoApply = false, initialItems = null, initialAmbiguous = null }) {
+export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose, onTimeout, autoApply = false, initialItems = null, initialAmbiguous = null, initialText = "" }) {
   const { t, lang, locale } = useI18n();
   const [phase, setPhase] = useState(initialItems ? "review" : "listening"); // listening | review | error
-  const [heard, setHeard] = useState("");
+  const [heard, setHeard] = useState(initialText || "");
   const voiceState = useVoiceState();
   const [items, setItems] = useState(initialItems || []);
   const [unknown, setUnknown] = useState([]);
   const [ask, setAsk] = useState(initialAmbiguous || []); // unklare Einträge -> „Welche Übung?“
   const [error, setError] = useState("");
-  const finalRef = useRef("");
-  const shownRef = useRef(""); // dasselbe für die Anzeige (Satzanfang groß)
+  const finalRef = useRef(initialText || ""); // ausgewertet wird immer alles Gesagte (auch Korrekturen über Sätze hinweg)
+  const shownRef = useRef(initialText || ""); // dasselbe für die Anzeige (Satzanfang groß)
+  const rememberRef = useRef(null); // Korrektur eines schon eingetragenen Satzes: { text, all } zum Merken
   const silenceRef = useRef(0);
   const stoppedRef = useRef(!!initialItems);
   // Prüfen-Ansicht hört weiter zu (Dean 2026-12-05): weitere Sätze kommen dazu statt verloren zu gehen.
   // base: schon vorhandene Einträge (vom Dashboard-Mikro), picked: per Nachfrage gewählt, removed/edited: von Hand geändert
   const [listenMore, setListenMore] = useState(true);
-  const review = useRef({ base: initialItems || [], baseAsk: initialAmbiguous || [], picked: [], answered: new Set(), removed: new Set(), edited: {}, heard: [] });
+  const review = useRef({ base: initialText ? [] : initialItems || [], baseAsk: initialAmbiguous || [], picked: [], answered: new Set(), removed: new Set(), edited: {}, heard: [] });
   const [editing, setEditing] = useState(""); // Eintrag (key|day|mode), dessen Menge gerade geändert wird
   const [howMany, setHowMany] = useState({}); // Nachfrage „Wie viele?“: Eingabe je Index
 
+  // Eintragen + merken, was gesagt wurde (ein gleich danach gesagtes „ne, nur 3“ korrigiert dann statt zu addieren)
+  const applyNow = (list) => {
+    const m = rememberRef.current;
+    if (m) rememberVoice(appendSpeech(m.text, finalRef.current), m.all);
+    else if (finalRef.current.trim()) rememberVoice(finalRef.current, list);
+    applyRef.current(list);
+  };
   const evaluate = useCallback((text) => parseVoiceLog(text, exercises, todayIdx), [exercises, todayIdx]);
   // Erkennung läuft unabhängig von Board-Aktualisierungen (neue exercises-Liste) weiter
   const evalRef = useRef(evaluate);
@@ -75,8 +83,23 @@ export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose,
     if (stoppedRef.current) return;
     stoppedRef.current = true;
     window.clearTimeout(silenceRef.current);
-    const r = evalRef.current(text ?? finalRef.current);
     if (text) finalRef.current = text;
+    // korrigiert das Gesagte den gerade eingetragenen Satz („ne, nur 3“)? Dann nur den Unterschied eintragen
+    const rv = recentVoice();
+    const fix = rv && correctionDiff(rv.text, finalRef.current, exercises, todayIdx);
+    if (fix) {
+      rememberRef.current = { text: fix.text, all: fix.all };
+      review.current.base = fix.items;
+      review.current.baseAsk = fix.ambiguous;
+      finalRef.current = "";
+      setItems(fix.items);
+      setUnknown([]);
+      setAsk(fix.ambiguous);
+      if (autoApply && fix.items.length && !fix.ambiguous.length) { applyNow(fix.items); return; }
+      setPhase("review");
+      return;
+    }
+    const r = evalRef.current(finalRef.current);
     review.current.heard = r.heard || [];
     setItems(r.items);
     setUnknown(r.unknown);
@@ -84,9 +107,9 @@ export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose,
     if (r.refused === "week") toast.error(t("voice.weekRefused"), { id: "voice-refused", duration: 4000 });
     // Löschen nie direkt, immer erst prüfen
     // Unklar -> erst nachfragen, nicht schon eintragen
-    if (autoApply && r.items.length && !r.clear && !r.ambiguous?.length) { applyRef.current(r.items); return; }
+    if (autoApply && r.items.length && !r.clear && !r.ambiguous?.length) { applyNow(r.items); return; }
     setPhase("review");
-  }, [autoApply, t]);
+  }, [autoApply, t, exercises, todayIdx]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => window.clearTimeout(silenceRef.current), []);
 
   const listening = (phase === "listening" || (phase === "review" && listenMore)) && !!SpeechRec;
@@ -117,8 +140,8 @@ export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose,
     if (!tr || mentionsStopwatch(tr) || cmd) return;
     if (isFinal) shownRef.current = joinSpeech(shownRef.current, tr);
     if (inReview) {
-      // weitere Sätze in der Prüfen-Ansicht: dazunehmen
-      if (!isFinal) return;
+      // weitere Sätze in der Prüfen-Ansicht: dazunehmen (Anzeige läuft auch beim Zwischenergebnis mit)
+      if (!isFinal) { setHeard(joinSpeech(shownRef.current, tr)); return; }
       finalRef.current = appendSpeech(finalRef.current, tr);
       setHeard(shownRef.current);
       reviewUpdate(finalRef.current);
@@ -156,7 +179,7 @@ export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose,
     const rest = ask.filter((_, i) => i !== ai);
     setItems(next);
     setAsk(rest);
-    if (!rest.length && autoApply) applyRef.current(next); // „Erst bestätigen“ aus -> direkt eintragen
+    if (!rest.length && autoApply) applyNow(next); // „Erst bestätigen“ aus -> direkt eintragen
   };
   const dismiss = (ai) => {
     review.current.answered.add(ask[ai].phrase);
@@ -197,10 +220,10 @@ export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose,
         ) : removable && ex.type !== "activity" ? (
           <button type="button" onClick={() => setEditing(sig(it))} title={t("voice.editAmount")} aria-label={t("voice.editAmount")} data-testid="voice-item-amount"
             className="text-[#CCFF00] font-bold underline decoration-dotted decoration-[#CCFF00]/50 underline-offset-2">
-            {`${it.mode === "add" ? "+" : "="}${formatAmount(it.amount, ex.unit, locale)}`}
+            {`${it.mode === "add" ? (it.amount < 0 ? "−" : "+") : "="}${formatAmount(Math.abs(it.amount), ex.unit, locale)}`}
           </button>
         ) : (
-          <span className="text-[#CCFF00] font-bold">{ex.type === "activity" ? "✓" : `${it.mode === "add" ? "+" : "="}${formatAmount(it.amount, ex.unit, locale)}`}</span>
+          <span className="text-[#CCFF00] font-bold">{ex.type === "activity" ? "✓" : `${it.mode === "add" ? (it.amount < 0 ? "−" : "+") : "="}${formatAmount(Math.abs(it.amount), ex.unit, locale)}`}</span>
         )}
         {(it.day !== todayIdx || it.mode === "day") && <span className="text-ink-3">· {dayNames[it.day]}</span>}
         {removable && (
@@ -280,7 +303,7 @@ export function VoiceLogPanel({ exercises, todayIdx, dayNames, onApply, onClose,
           {unknown.length > 0 && <p className="text-[10px] text-ink-3">{t("voice.unknown", { text: unknown.join(", ") })}</p>}
           <div className="flex items-center gap-2 pt-1">
             {items.length > 0 && (
-              <button type="button" onClick={() => onApply(items)} className="bg-[#CCFF00] text-black font-bold uppercase tracking-widest text-[11px] px-3 py-2 flex items-center gap-1.5 hover:bg-[#D4FF33]" data-testid="voice-apply">
+              <button type="button" onClick={() => applyNow(items)} className="bg-[#CCFF00] text-black font-bold uppercase tracking-widest text-[11px] px-3 py-2 flex items-center gap-1.5 hover:bg-[#D4FF33]" data-testid="voice-apply">
                 <Check size={14} weight="bold" /> {t("voice.apply")}
               </button>
             )}

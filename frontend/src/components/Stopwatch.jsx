@@ -3,14 +3,14 @@ import { Timer, Stop, Pause, X, Microphone, MicrophoneSlash, CaretLeft, CaretRig
 import { useI18n, translate, LANGUAGES, useLangLoaded } from "../i18n";
 import { useMicEnabled } from "../lib/mic";
 import { duckDuring } from "../lib/audioSession";
-import { useVoiceChannel, useSilenceTimeout, cleanSpeech, useGlobalVoice, setGlobalVoice, SW_EVENT, kickVoice } from "../lib/voiceHub";
+import { useVoiceChannel, useSilenceTimeout, cleanSpeech, useGlobalVoice, setGlobalVoice, SW_EVENT, kickVoice, heardLine } from "../lib/voiceHub";
 import {
   formatClock, secondsToUnit, adjustSeconds, matchVoiceCommand, speechLang, coachCues, coachTargetSeconds,
 } from "../lib/stopwatch";
 import { clipId, cueText } from "../lib/coachClips";
 import { getAudioCtx, unlockAudio, loadPackIndex, loadCoachClips, playCoachClip, stopCoachClips, silenceCoach, isLatestCoach } from "../lib/coachAudio";
 import { track } from "../lib/usage";
-import { spokenDigits } from "../lib/voiceLog";
+import { spokenDigits, joinSpeech } from "../lib/voiceLog";
 
 // Stoppuhr für Zeit-Übungen (Plan 13f) im Eintrag-Formular.
 // - Start mit 3-2-1-Countdown (Piepton, mit Coach auch gesprochen), dann zählt die Zeit.
@@ -164,10 +164,13 @@ function useVoice(on, lang, onCommand, onHeard, onError, onTimeout) {
     onCommand(cmd);
   };
   useEffect(() => () => window.clearTimeout(st.current.quiet), []);
+  // Anzeige: ganzer bisher erkannter Text, nicht nur das letzte Stück (Dean 2026-12-06)
+  const line = useRef(heardLine(joinSpeech)).current;
+  useEffect(() => { if (!on) line.reset(); }, [on, line]);
   useVoiceChannel(on, lang, (texts, isFinal) => {
     bump();
     const shown = cleanSpeech(texts[0]);
-    if (shown) onHeard?.(shown);
+    if (shown) onHeard?.(line.push(shown, isFinal));
     const v = st.current;
     if (isFinal) decide(texts, false);
     else {
@@ -545,7 +548,7 @@ export default function Stopwatch({ id, unit, color = "#CCFF00", onAdd, goal = 0
       {micOn && (
         <p className="text-[10px] text-ink-3 mt-1.5 leading-relaxed" data-testid={`${id}-stopwatch-voicehint`}>
           {review != null ? t("sw.voiceHintReview") : paused != null ? t("sw.voiceHintPaused") : start || count ? t("sw.voiceHintRunning") : t("sw.voiceHintIdle")}
-          {heard && <span className="text-ink-2"> · {t("sw.heard", { text: spokenDigits(heard.trim()).slice(0, 40) })}</span>}
+          {heard && <span className="text-ink-2"> · {t("sw.heard", { text: spokenDigits(heard.trim()) })}</span>}
         </p>
       )}
       {micError && <p className="text-[10px] text-[#FF3B30] mt-1.5" data-testid={`${id}-stopwatch-micerror`}>{t(`sw.err.${["insecure", "not-allowed", "not-allowed-retry", "service-not-allowed", "audio-capture", "network", "language-not-supported", "ios-once", "server-limit"].includes(micError) ? micError : "generic"}`)}</p>}

@@ -82,6 +82,13 @@ export function afterQuiet(timer, ms, fn) {
   const tick = () => { if (voiceBusy()) timer.current = window.setTimeout(tick, 300); else fn(); };
   timer.current = window.setTimeout(tick, ms);
 }
+// Zuletzt per Sprache eingetragener Text (20 s lang): ein gleich danach gesagtes „ne, nur 3“ korrigiert ihn
+// statt dazuzuzählen (lib/voiceLog correctionDiff, Dean 2026-12-06)
+const RECENT_MS = 20000;
+let lastVoice = null;
+export function rememberVoice(text, items) { lastVoice = String(text || "").trim() ? { text: String(text).trim(), items, at: Date.now() } : null; }
+export function recentVoice() { return lastVoice && Date.now() - lastVoice.at < RECENT_MS ? lastVoice : null; }
+
 export const _setVoiceStateForTest = (st) => { voiceState = st; };
 
 export function useVoiceState() {
@@ -135,6 +142,28 @@ function resetAudioSession() {
   } catch { /* egal */ }
 }
 
+// Offene Stücke [[alt0, alt1, …], …] zu einem Text je Alternative zusammensetzen (fehlt eine Alternative: die erste)
+export function joinInterim(parts) {
+  const n = Math.max(...parts.map((p) => p.length), 1);
+  return Array.from({ length: n }, (_, k) => parts.map((p) => (p[k] ?? p[0] ?? "").trim()).filter(Boolean).join(" "));
+}
+
+// Anzeige des Gehörten: alle fertigen Sätze + das laufende Zwischenergebnis (Dean 2026-12-06). Für jede Anzeige gleich.
+// line.push(text, isFinal) -> ganzer Text; line.reset() beim Ausschalten
+export function heardLine(join = (a, b) => `${a} ${b}`.trim()) {
+  let done = "";
+  return {
+    push(text, isFinal) {
+      const t = String(text || "").trim();
+      if (!t) return done;
+      if (isFinal) { done = join(done, t); return done; }
+      return join(done, t);
+    },
+    reset() { done = ""; },
+    get text() { return done; },
+  };
+}
+
 function makeRec(SR) {
   const r = new SR();
   r.lang = speechLang(lang);
@@ -146,6 +175,10 @@ function makeRec(SR) {
     netFails = 0;
     gotResult = true;
     if (iosWebApp()) spent = true;
+    // Chrome teilt das laufende Zwischenergebnis oft auf mehrere Stücke auf („zehn“ | „km gelaufen“):
+    // die fertigen einzeln melden, alle noch offenen zusammen als EIN Zwischenergebnis (Dean 2026-12-06:
+    // vorher sah man nur das letzte Wort)
+    const open = [];
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const res = e.results[i];
       const raw = Array.from({ length: res.length || 1 }, (_, k) => res[k]?.transcript || "");
@@ -158,6 +191,10 @@ function makeRec(SR) {
         if (texts[0]) emit((s) => s.onResult?.(texts, true));
         continue;
       }
+      open.push(raw);
+    }
+    if (open.length) {
+      const raw = joinInterim(open);
       if (committed && !raw[0].startsWith(committed)) committed = ""; // neuer Text (Safari hat neu begonnen)
       const texts = raw.map(fresh);
       pending = { texts, full: raw[0] };

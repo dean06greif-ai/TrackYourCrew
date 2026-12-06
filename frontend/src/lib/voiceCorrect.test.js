@@ -1,8 +1,8 @@
 // Spracheingabe 2026-12-05: Selbstkorrektur (4 Sprachen), mehrere Sätze sammeln, Zahlen lernen
 import { describe, test, expect, beforeEach } from "vitest";
-import { parseVoiceLog, appendSpeech, resolveAmbiguous } from "./voiceLog";
+import { parseVoiceLog, appendSpeech, resolveAmbiguous, correctionDiff } from "./voiceLog";
 import { learnNumberFix, forgetNumberFix, learnNumberWord, learnedNumbers } from "./voiceNumbers";
-import { stopwatchWins, routeStopwatch, afterQuiet, _setVoiceStateForTest } from "./voiceHub";
+import { stopwatchWins, routeStopwatch, afterQuiet, _setVoiceStateForTest, joinInterim, heardLine } from "./voiceHub";
 import { findSpokenExercise } from "./voiceLog";
 import { vi } from "vitest";
 
@@ -155,5 +155,73 @@ describe("Zahlen lernen", () => {
   });
   test("ohne fremdes Wort keine Nachfrage", () => {
     expect(p("ich habe heute Klimmzüge gemacht").ambiguous).toEqual([]);
+  });
+});
+
+// Deans Live-Test 2026-12-06: „bin 10 km gelaufen“ … „ne, bin doch nur 3 gelaufen“ ergab 13 km
+describe("Korrektur ersetzt statt addiert (Deans Live-Test)", () => {
+  const RUN = [{ key: "lauf", name: "Lauf", unit: "km" }, { key: "push", name: "Liegestütze", unit: "" }];
+  const RUN_EN = [{ key: "run", name: "Running", unit: "km" }, { key: "pu", name: "Push-ups", unit: "" }];
+  const RUN_ES = [{ key: "co", name: "Correr", unit: "km" }];
+  const RUN_FR = [{ key: "cr", name: "Course", unit: "km" }];
+  test.each([
+    ["bin 10 km gelaufen", "ne, bin doch nur 3 gelaufen", RUN, { lauf: 3 }],
+    ["bin 10 km gelaufen", "ne bin nur 3 gelaufen", RUN, { lauf: 3 }],          // „doch“ fällt als Füllwort weg
+    ["bin 10 km gelaufen", "nee, nur 3", RUN, { lauf: 3 }],
+    ["bin 10 km gelaufen", "doch nur 3 km", RUN, { lauf: 3 }],
+    ["bin 10 km gelaufen", "nicht 10 sondern 3", RUN, { lauf: 3 }],
+    ["bin 10 km gelaufen", "ich hab mich vertan, 3 km", RUN, { lauf: 3 }],
+    ["bin 10 km gelaufen", "stimmt nicht, 3", RUN, { lauf: 3 }],
+    ["20 Liegestütze", "upps, nur 12 Liegestütze", RUN, { push: 12 }],
+    ["I ran 10 km", "no wait, only 3", RUN_EN, { run: 3 }],
+    ["I ran 10 km", "my bad, just 3 km", RUN_EN, { run: 3 }],
+    ["20 push-ups", "not 20 but 15", RUN_EN, { pu: 15 }],
+    ["corrí 10 km", "no, solo 3", RUN_ES, { co: 3 }],
+    ["corrí 10 km", "me equivoqué, 3 km", RUN_ES, { co: 3 }],
+    ["j'ai couru 10 km", "non, seulement 3", RUN_FR, { cr: 3 }],
+    ["j'ai couru 10 km", "je me suis trompé, 3 km", RUN_FR, { cr: 3 }],
+  ])("„%s“ + „%s“ im selben Durchgang", (first, second, ex, want) => {
+    expect(amounts(p(appendSpeech(first, second), ex))).toEqual(want);
+  });
+
+  test("schon eingetragen: nur der Unterschied (−7 km), angezeigt als korrigiert auf 3", () => {
+    const d = correctionDiff("bin 10 km gelaufen", "ne bin nur 3 gelaufen", RUN, 3, {}, NONE);
+    expect(d.items).toEqual([{ key: "lauf", amount: -7, day: 3, mode: "add", fix: true, to: 3 }]);
+    expect(d.all).toEqual([{ key: "lauf", amount: 3, day: 3, mode: "add" }]);
+  });
+  test("Übung gewechselt: alte zurücknehmen, neue dazu", () => {
+    const d = correctionDiff("20 Liegestütze", "nein, 10 km gelaufen", RUN, 3, {}, NONE);
+    expect(d.items).toEqual(expect.arrayContaining([
+      { key: "lauf", amount: 10, day: 3, mode: "add", fix: true, to: 10 },
+      { key: "push", amount: -20, day: 3, mode: "add", fix: true, to: 0 },
+    ]));
+  });
+  test("ohne Korrektur: kein Unterschied, ganz normal dazuzählen", () => {
+    expect(correctionDiff("bin 10 km gelaufen", "und 20 Liegestütze", RUN, 3, {}, NONE)).toBeNull();
+    expect(correctionDiff("bin 10 km gelaufen", "nochmal 3 km", RUN, 3, {}, NONE)).toBeNull();
+    expect(correctionDiff("20 Liegestütze", "nur 30 Minuten Pause", RUN, 3, {}, NONE)).toBeNull();
+  });
+  test("„nur“ mit anderer Übung oder anderer Einheit ist keine Korrektur", () => {
+    expect(amounts(p("20 Liegestütze und nur 10 km gelaufen", RUN))).toEqual({ push: 20, lauf: 10 });
+    expect(amounts(p("10 km gelaufen und dann ne halbe Stunde Plank", DE))).toEqual({ lauf: 10, plank: 1800 });
+  });
+  test("Tagesstand: der neue Wert gilt", () => {
+    const d = correctionDiff("heute 10 km gelaufen", "ne, nur 3", RUN, 3, {}, NONE);
+    expect(d.items).toEqual([{ key: "lauf", amount: 3, day: 3, mode: "day" }]);
+  });
+});
+
+describe("Anzeige: ganzer erkannter Text", () => {
+  test("offene Stücke werden zusammengesetzt", () => {
+    expect(joinInterim([["zehn"], ["km gelaufen", "kilometer gelaufen"]])).toEqual(["zehn km gelaufen", "zehn kilometer gelaufen"]);
+  });
+  test("fertige Sätze + laufendes Zwischenergebnis", () => {
+    const line = heardLine();
+    expect(line.push("10 km gelaufen", true)).toBe("10 km gelaufen");
+    expect(line.push("ne", false)).toBe("10 km gelaufen ne");
+    expect(line.push("ne bin nur", false)).toBe("10 km gelaufen ne bin nur");
+    expect(line.push("ne bin nur 3 gelaufen", true)).toBe("10 km gelaufen ne bin nur 3 gelaufen");
+    line.reset();
+    expect(line.push("hallo", false)).toBe("hallo");
   });
 });

@@ -772,6 +772,7 @@ const t = {
   "voice.button": "Ajouter à la voix",
   "voice.discard": "Annuler",
   "voice.fb.add": "{day} : +{v} {name}",
+  "voice.fb.fix": "{day} : {name} corrigé à {v}",
   "voice.fb.day": "{day} : {v} {name} (avant {from})",
   "voice.fb.done": "{day} : {name} ✓",
   "voice.fb.doneSame": "{day} : {name} était déjà coché",
