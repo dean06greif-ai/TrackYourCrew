@@ -16,15 +16,20 @@ Danach: angefangene Linien laufen weiter (zwei Schwellen), kurze Reste fallen we
 eine feste Breite gebracht.
 """
 import math
+import os
 
 import bpy
 
 INK = (0.0030, 0.0030, 0.0030)  # #0B0B0B linear
 DICHTE = 0.16       # Anteil Linie im Umkreis, darunter gilt ein Stück als Rest und fällt weg
+SPITZ = 2.0      # Weichzeichner der Innenlinie in Linienbreiten: größer = spitzere Enden
+SAUM = 27         # Innenlinien, die nur in diesem Streifen am Außenrand liegen (Pixel bei 1800), fallen weg
+RAND_SPITZ = 35   # auf so vielen Pixeln vor dem Außenrand wird eine Innenlinie spitz (0 = aus)
+INNEN_BREITE = 0.7   # Innenlinien 30 % schmaler als der Außenrand (enden rund und laufen spitz aus)
 GLATT = 7           # Glättung der Innenlinien in Pixeln (bei 1800 px Bildkante)
 RUHE_WEIT = 0.22    # ab diesem Abstand in der Ruhepose immer eine Linie (auch bei bloßer Berührung); 0.10 war zu
                     # wenig: die Hüftfalte zählte als "weit" und bekam eine zackige Linie
-TIEFE = 0.02        # so weit (in Körperhöhen) muss ein Teil vor dem anderen liegen, damit es als Überdeckung zählt
+TIEFE = 0.01        # so weit (in Körperhöhen) muss ein Teil vor dem anderen liegen, damit es als Überdeckung zählt
 RUHE_SPRUNG = 0.035  # ab diesem Abstand in der Ruhepose (in Körperhöhen) gibt es eine Linie
 
 BLICK = {"vorn": 0, "seite": 90, "hinten": 180, "schraeg": 35, "seite_links": -90, "schraeg_hinten": 145}
@@ -37,7 +42,7 @@ def _menu(node, name, value):
         print(f"[stil] {node.bl_idname}.{name}={value!r} nicht gesetzt: {e}")
 
 
-def setup_outline(scene, size, cam_dist=8.0, width=None, hals_getrennt=False):
+def setup_outline(scene, size, cam_dist=8.0, width=None, hals_getrennt=False, hinten_dunkler=0.0):
     """size = Körperhöhe H. width = halbe Linienbreite in Pixeln (Standard: 0,17 % der kürzeren Bildkante)."""
     vl = scene.view_layers[0]
     vl.use_pass_mist = True
@@ -81,7 +86,11 @@ def setup_outline(scene, size, cam_dist=8.0, width=None, hals_getrennt=False):
 
     def op(kind, a, b):
         m = N("ShaderNodeMath"); m.operation = kind
-        L(a, m.inputs[0]); L(b, m.inputs[1])
+        for inp, v in zip(m.inputs, (a, b)):
+            if isinstance(v, (int, float)):
+                inp.default_value = v
+            else:
+                L(v, inp)
         return m.outputs[0]
 
     aussen = edge(rl.outputs["Alpha"], 0.5, 0.6)
@@ -108,6 +117,7 @@ def setup_outline(scene, size, cam_dist=8.0, width=None, hals_getrennt=False):
     L(rl.outputs["Alpha"], voll.inputs["Value"])
     drin = grow(voll.outputs["Result"], -px(4))
     _ruhe, _tiefe = ruhe, tiefe
+    _tiefe_weich = lambda lo, hi: op("MINIMUM", edge(rl.outputs["Mist"], lo / 4 * 0.3, hi / 4 * 0.3, kind="Laplace"), drin)
     ruhe = lambda j: op("MINIMUM", _ruhe(j), drin)
     tiefe = lambda d: op("MINIMUM", _tiefe(d), drin)
     weit = ruhe(RUHE_WEIT)
@@ -131,13 +141,62 @@ def setup_outline(scene, size, cam_dist=8.0, width=None, hals_getrennt=False):
     hart.inputs["From Min"].default_value = 0.48; hart.inputs["From Max"].default_value = 0.52
     L(b2.outputs["Image"], hart.inputs["Value"])
     innen = grow(hart.outputs["Result"], -px(GLATT - 1))
-    linie = op("MAXIMUM", op("MAXIMUM", aussen, fest), innen)
-    linie = grow(grow(linie, px(3)), -px(3))  # winzige helle Einschlüsse zwischen zwei Linien schließen
-    linie = grow(linie, width)
+    # Splitter am Rand weg: ein Stück Innenlinie, das ganz in einem schmalen Streifen am Außenrand liegt (Haken an
+    # der Schulter, wo ein Arm den Rumpf nur knapp überragt), sieht wie ein Fehler aus. Linien, die von weiter innen
+    # kommen und in den Rand laufen, bleiben (Codex-Prüfung 2026-12-06).
+    saum = float(os.environ.get("RN_SAUM", SAUM))
+    if saum:
+        kern = op("MINIMUM", innen, grow(voll.outputs["Result"], -px(saum)))
+        innen = op("MINIMUM", innen, grow(kern, px(saum * 2.5)))
+    # Weich statt an/aus (Dean 2026-12-06): wie stark ein Teil vor dem anderen liegt, bestimmt die Linienstärke.
+    # Schiebt sich ein Fuß langsam vor das andere Bein, wächst die Linie von einer feinen Spitze zur vollen Breite
+    # und verschwindet ebenso wieder, statt aufzublitzen. "weit" (Ferse am Po usw.) ist immer volle Stärke.
+    st = op("MAXIMUM", _tiefe_weich(TIEFE * 0.3, TIEFE * 1.5), weit)
+    breit = grow(innen, px(3))
+    b3 = N("CompositorNodeBlur"); b3.inputs["Size"].default_value = (px(6), px(6)); L(op("MINIMUM", st, breit), b3.inputs["Image"])
+    b4 = N("CompositorNodeBlur"); b4.inputs["Size"].default_value = (px(6), px(6)); L(breit, b4.inputs["Image"])
+    staerke = op("DIVIDE", b3.outputs["Image"], op("MAXIMUM", b4.outputs["Image"], 0.02))
+    wi = max(1, round(width * INNEN_BREITE))  # Innenlinien schmaler als der Außenrand, damit sie nicht dominieren
+    dick = grow(innen, wi)
+    # Linienenden laufen spitz aus: Weichzeichnen über eine längere Strecke macht die Enden schwächer als die Mitte
+    sp = float(os.environ.get("RN_SPITZ", SPITZ))
+    b5 = N("CompositorNodeBlur"); b5.inputs["Size"].default_value = (round(sp * wi), round(sp * wi)); L(dick, b5.inputs["Image"])
+    ws = N("ShaderNodeMapRange"); ws.clamp = True
+    schwelle = 0.33 * 2 / sp  # Mitte der Linie bleibt gleich breit
+    ws.inputs["From Min"].default_value = schwelle * 0.92; ws.inputs["From Max"].default_value = schwelle * 1.08
+    faktor = op("MINIMUM", op("MULTIPLY", staerke, 2.0), 1.0)
+    # Zum Außenrand hin wird die Innenlinie dünner und läuft fein in den Rand ein, statt mit ihm zu einem schwarzen
+    # Keil zu verschmelzen (Schulter, Achsel; Codex-Prüfung 2026-12-06)
+    rw = float(os.environ.get("RN_RANDSPITZ", RAND_SPITZ))
+    if rw:
+        bv = N("CompositorNodeBlur"); bv.inputs["Size"].default_value = (px(rw), px(rw)); L(voll.outputs["Result"], bv.inputs["Image"])
+        nah_rand = N("ShaderNodeMapRange"); nah_rand.clamp = True
+        nah_rand.inputs["From Min"].default_value = 0.5; nah_rand.inputs["From Max"].default_value = 0.9
+        nah_rand.inputs["To Min"].default_value = 0.45; nah_rand.inputs["To Max"].default_value = 1.0
+        L(bv.outputs["Image"], nah_rand.inputs["Value"])
+        faktor = op("MULTIPLY", faktor, nah_rand.outputs["Result"])
+    L(op("MULTIPLY", b5.outputs["Image"], faktor), ws.inputs["Value"])
+    innen_w = ws.outputs["Result"]
+    rand = grow(op("MAXIMUM", aussen, fest), width)
+    linie = op("MAXIMUM", rand, innen_w)
+    # winzige helle Einschlüsse zwischen zwei Linien schließen, aber nur rund um Innenlinien: sonst füllt das auch
+    # spitze Ecken des Außenrands (Achsel, Hand an der Hüfte) zu schwarzen Keilen (Codex-Prüfung 2026-12-06)
+    zu = grow(grow(linie, px(3)), -px(3))
+    linie = op("MAXIMUM", linie, op("MINIMUM", zu, grow(innen_w, px(2))))
 
+    # Optional: was hinter der Körpermitte liegt (hinterer Arm, hinteres Bein), etwas dunkler -> mehr Tiefe.
+    bild = rl.outputs["Image"]
+    if hinten_dunkler:
+        mitte = 0.5  # Nebel-Pass: 0.5 = Körpermitte (start = Kamera - 2H, Tiefe 4H)
+        hd = N("ShaderNodeMapRange"); hd.clamp = True
+        hd.inputs["From Min"].default_value = mitte + 0.005; hd.inputs["From Max"].default_value = mitte + 0.04
+        hd.inputs["To Min"].default_value = 1.0; hd.inputs["To Max"].default_value = 1.0 - hinten_dunkler
+        L(rl.outputs["Mist"], hd.inputs["Value"])
+        dm = N("ShaderNodeMix"); dm.data_type = "RGBA"; dm.blend_type = "MULTIPLY"; dm.inputs["Factor"].default_value = 1.0
+        L(bild, dm.inputs["A"]); L(hd.outputs["Result"], dm.inputs["B"]); bild = dm.outputs["Result"]
     # Tinte über das Bild legen; die Deckkraft wächst um die Linie mit (für durchsichtigen Hintergrund)
     mix = N("ShaderNodeMix"); mix.data_type = "RGBA"; mix.inputs["B"].default_value = (*INK, 1)
-    L(linie, mix.inputs["Factor"]); L(rl.outputs["Image"], mix.inputs["A"])
+    L(linie, mix.inputs["Factor"]); L(bild, mix.inputs["A"])
     alpha = op("MAXIMUM", rl.outputs["Alpha"], linie)
     sa = N("CompositorNodeSetAlpha"); _menu(sa, "Type", "Replace Alpha")
     L(mix.outputs["Result"], sa.inputs["Image"]); L(alpha, sa.inputs["Alpha"])

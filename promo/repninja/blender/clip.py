@@ -15,6 +15,7 @@ Felder (alle außer "bewegung" freiwillig):
   stirnband   true/false
   arme_ab     Mindestwinkel der hängenden Arme zum Rumpf in Grad (Standard 22, 0 = aus)
   schichten   Abstand, um den das vordere Bein vor das hintere rückt, in Körperhöhen (Standard 0.04, 0 = aus)
+  hinten_dunkler  0 bis 0.2: was hinter der Körpermitte liegt, wird so viel dunkler (Tiefe), Standard 0
   hals        "verbunden" (Standard, Dean 2026-12-06: keine Linie zwischen Kopf und Hals) | "getrennt"
 """
 import json
@@ -88,7 +89,8 @@ import math  # noqa: E402
 a = math.radians(ang)
 center = (mx * H * math.cos(a), mx * H * math.sin(a), zmin + H / 2 + my * H)
 stil.place_camera(scene, ang, center, H * zoom * (W / Hpx if W > Hpx else 1), neigung=spec.get("neigung", 0))
-stil.setup_outline(scene, H, hals_getrennt=spec.get("hals", "verbunden") == "getrennt")
+stil.setup_outline(scene, H, hals_getrennt=spec.get("hals", "verbunden") == "getrennt",
+                  hinten_dunkler=spec.get("hinten_dunkler", 0.0))
 
 # ---------- Posen erst ausrechnen und korrigieren, dann rendern ----------
 from mathutils import Matrix, Vector  # noqa: E402
