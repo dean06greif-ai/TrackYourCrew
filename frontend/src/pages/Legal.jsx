@@ -161,7 +161,7 @@ export default function Legal({ page }) {
           <Link to="/" className="flex items-center gap-2 text-ink-2 hover:text-white text-xs uppercase tracking-widest" data-testid="legal-back">
             <ArrowLeft size={16} weight="bold" /> {t("legal.back")}
           </Link>
-          <span className="ml-auto flex items-center gap-2"><Lightning size={20} weight="fill" className="text-[#CCFF00]" /><span className="font-anton tracking-widest">WEEKUP</span></span>
+          <span className="ml-auto flex items-center gap-2"><Lightning size={20} weight="fill" className="text-[#CCFF00]" /><span className="font-anton tracking-widest">WEEK<span className="text-[#CCFF00]">UP</span></span></span>
         </div>
         <h1 className="font-anton text-4xl md:text-5xl tracking-tight">{title}</h1>
         <p className="text-[10px] uppercase tracking-[0.3em] text-ink-3 mt-2">{t("legal.updated", { date: LEGAL_UPDATED })}</p>

@@ -380,7 +380,7 @@ export function AuthProvider({ children }) {
               className="text-[#CCFF00] animate-pulse"
             />
             <span className="font-anton text-2xl tracking-widest">
-              WEEKUP
+              WEEK<span className="text-[#CCFF00]">UP</span>
             </span>
           </div>
 

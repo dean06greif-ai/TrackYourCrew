@@ -1591,7 +1591,7 @@ export default function Dashboard() {
         <div className="max-w-7xl mx-auto px-6 py-5 flex items-center justify-between gap-3" data-testid="dashboard-header">
           <div className="flex items-center gap-3">
             <Lightning size={26} weight="fill" className="text-[#CCFF00]" />
-            <span className="font-anton text-2xl tracking-widest">WEEKUP</span>
+            <span className="font-anton text-2xl tracking-widest">WEEK<span className="text-[#CCFF00]">UP</span></span>
             <span className="hidden md:inline-flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-[#00FF66] ml-4 border border-[#1A2A1A] px-2 py-1">
               <Pulse size={10} weight="fill" /> LIVE
             </span>

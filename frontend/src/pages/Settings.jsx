@@ -1006,7 +1006,7 @@ export default function Settings() {
         <div className="max-w-5xl mx-auto px-6 py-5 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Lightning size={26} weight="fill" className="text-[#CCFF00]" />
-            <span className="font-anton text-2xl tracking-widest">WEEKUP</span>
+            <span className="font-anton text-2xl tracking-widest">WEEK<span className="text-[#CCFF00]">UP</span></span>
           </div>
           <div className="flex items-center gap-1.5 md:gap-3">
           <button
