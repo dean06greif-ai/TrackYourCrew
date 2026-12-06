@@ -224,10 +224,34 @@ if arm and BODY == "meshy":
             tot = sum(acc.values()) or 1.0
             nxt.append({g: x / tot for g, x in acc.items() if x / tot > 0.002})
         wts = nxt
+    # Beine als eigene Röhren (Dean 2026-12-06: wellige Linie an der Hüfte): unterhalb des Schritts hört jede
+    # Beinhälfte nur noch auf die Knochen ihres eigenen Beins. Bei Meshy ziehen dort auch das andere Bein und das
+    # Becken mit; läuft ein Bein vor und eins zurück, verdreht sich die Haut dazwischen und die Kante wird wellig.
+    gname = {g.index: g.name for g in body.vertex_groups}
+    AW_ = arm.matrix_world
+    hx = {s_: (AW_ @ arm.data.bones[s_ + "UpLeg"].head_local).x for s_ in ("Left", "Right")}
+    mid_ = (hx["Left"] + hx["Right"]) / 2
+    isleg = lambda n: any(k in n for k in ("UpLeg", "Leg", "Foot", "Toe"))
+    wp_ = [body.matrix_world @ v.co for v in body.data.vertices]
+    dom = [gname[max(w, key=w.get)] if w else "" for w in wts]
+    zs_ = min(p.z for p, n in zip(wp_, dom) if not isleg(n) and abs(p.x - mid_) < H * 0.03)
+    for i, (p, w) in enumerate(zip(wp_, wts)):
+        t = min(1.0, max(0.0, (zs_ - p.z) / (H * 0.04))); t = t * t * (3 - 2 * t)
+        if t <= 0 or not w or not isleg(dom[i]):  # nur Beine (die Hände hängen in der Ruhepose auch so tief)
+            continue
+        mine = "Left" if (p.x > mid_) == (hx["Left"] > mid_) else "Right"
+        own = {g: x for g, x in w.items() if gname[g].startswith(mine) and isleg(gname[g])}
+        if not own:
+            own = {body.vertex_groups[mine + "UpLeg"].index: 1.0}
+        so = sum(own.values()); sw = sum(w.values()) or 1.0
+        wts[i] = {g: (1 - t) * w.get(g, 0.0) / sw + t * own.get(g, 0.0) / so for g in set(w) | set(own)}
     for i, w in enumerate(wts):
         tot = sum(w.values()) or 1.0
+        for g in [g.group for g in body.data.vertices[i].groups if w.get(g.group, 0.0) / tot < 1e-4]:
+            body.vertex_groups[g].remove([i])
         for g, x in w.items():
-            body.vertex_groups[g].add([i], x / tot, "REPLACE")
+            if x / tot >= 1e-4:
+                body.vertex_groups[g].add([i], x / tot, "REPLACE")
     for m in body.modifiers:
         if m.type == "ARMATURE":
             m.use_deform_preserve_volume = WEICH > 0  # Gelenke fallen beim Beugen nicht zusammen
@@ -520,11 +544,13 @@ def set_attr(ob, name, color):
     a.data.foreach_set("color", [c for _ in a.data for c in (*color, 1.0)])
 
 
-def set_rest(ob, legs=None):
+def set_rest(ob, legs=None, hals=None):
     """"ruhe" = Ort jedes Punktes in der Ruhepose (auf Körperhöhe normiert). Bewegt sich mit der Haut mit.
     legs = (Seite je Punkt: +1/-1 für Bein-Punkte, sonst 0; Schritthöhe z): die Beine werden unterhalb des Schritts
     auseinandergeklappt (wie eine Grätsche), damit linkes und rechtes Bein auch direkt unter dem Schritt als weit
-    entfernt gelten (sonst reißt die Linie zwischen den Beinen dort ab)."""
+    entfernt gelten (sonst reißt die Linie zwischen den Beinen dort ab).
+    hals = (z unten, z oben, Ruhe-Ort des Kopfes): der Hals bekommt nach oben hin denselben Ruhe-Ort wie der Kopf,
+    damit zwischen Kopf und Hals nie eine Linie aufblitzt, auch wenn der Kopf nickt (Dean 2026-12-06)."""
     a = ob.data.color_attributes.new("ruhe", "FLOAT_COLOR", "POINT")
     mw = ob.matrix_world
     cols = []
@@ -533,7 +559,11 @@ def set_rest(ob, legs=None):
         x = p.x
         if legs and legs[0][v.index] and p.z < legs[1]:
             x += legs[0][v.index] * 0.7 * (legs[1] - p.z)
-        cols += [x / H + 0.5, p.y / H + 0.5, (p.z - zmin) / H, 1.0]
+        c = [x / H + 0.5, p.y / H + 0.5, (p.z - zmin) / H]
+        if hals:  # oberer Hals gleitet weich in den Ruhe-Ort des Kopfes über
+            u = min(1.0, max(0.0, (p.z - hals[0]) / (hals[1] - hals[0]))); u = u * u * (3 - 2 * u)
+            c = [a_ + (b_ - a_) * u for a_, b_ in zip(c, hals[2])]
+        cols += [*c, 1.0]
     a.data.foreach_set("color", cols)
 
 
@@ -549,42 +579,59 @@ if arm:
         g = max(v.groups, key=lambda x: x.weight, default=None)
         n = names[g.group] if g else ""
         is_leg = any(k in n for k in ("UpLeg", "Leg", "Foot", "Toe"))
-        side.append((1 if side_x[n[:4] if n.startswith("Left") else "Right"] > mid else -1) if is_leg else 0)
+        side.append(1 if is_leg else 0)
     WP = [body.matrix_world @ v.co for v in body.data.vertices]
+    # Seite aus der Lage (links/rechts der Körpermitte), nicht aus den Knochen: Meshys Zuordnung ist am Schritt
+    # ausgefranst, die Linie zwischen den Beinen wurde dort zackig (Dean 2026-12-06). Schmaler weicher Übergang.
+    side = [sd * max(-1.0, min(1.0, (p.x - mid) / (H * 0.004))) for p, sd in zip(WP, side)]
     z_schritt = min(p.z for p, sd in zip(WP, side) if sd == 0 and abs(p.x - mid) < H * 0.03)
     legs = (side, z_schritt)
     print(f"[g] Schritt z={z_schritt:.3f} ({(z_schritt - zmin) / H:.2f} der Höhe), Bein-Punkte {sum(1 for x in side if x)}")
-set_rest(body, legs)
-# Schichten (Dean 2026-12-06: zackige Linien, wo sich die Beine kreuzen): die dicken Beine stecken beim Laufen
-# und im Becken ineinander. Jeder Punkt unterhalb der Taille trägt "bein" (+1/-1 je Körperseite, zur Mitte und zur
-# Taille hin weich auf 0); clip.py schiebt die beiden Hälften damit entlang der Blickrichtung auseinander (Kamera ist orthografisch, das Bild ändert sich nicht, nur wer vorn liegt).
+KOPF_RUHE = (HEAD_C.x / H + 0.5, HEAD_C.y / H + 0.5, (HEAD_C.z - HEAD_R - zmin) / H)
+hals_oben = HEAD_C.z - HEAD_R * 1.1
+hals_unten = hals_oben - HEAD_R * 0.45
+if arm:
+    hals_unten = min(hals_unten, max((arm.matrix_world @ arm.data.bones["neck"].head_local).z, hals_oben - HEAD_R * 0.9))
+print(f"[g] Hals-Übergang z={hals_unten:.3f}..{hals_oben:.3f}, Kopf unten {HEAD_C.z - HEAD_R:.3f}")
+set_rest(body, None, (hals_unten, hals_oben, KOPF_RUHE))
+# Schichten (Dean 2026-12-06: zackige Linie an der Hüfte, wo ein Bein vor dem anderen liegt): die Naht zwischen den
+# Beinen (Schritt) ist im Meshy-Netz zackig und schaut beim Laufen von der Seite hervor. Unterhalb der Taille trägt
+# jeder Punkt zwei Werte: "bein_p" (falls die Plus-Seite zur Kamera zeigt) und "bein_m" (falls die Minus-Seite):
+# +1 = gehört zur vorderen Hälfte, -1 = zur hinteren, Grenze genau auf der Körpermitte. clip.py schiebt damit die
+# Hälften entlang der Blickrichtung auseinander (Kamera ist orthografisch: das Bild ändert sich nicht, nur wer vorn
+# liegt). So liegt zwischen den Beinen immer ein klarer Tiefensprung an derselben Stelle wie der Sprung im Ruhe-Ort.
 if legs:
-    ba = body.data.attributes.new("bein", "FLOAT", "POINT")
     sm = lambda u: (lambda v: v * v * (3 - 2 * v))(min(1.0, max(0.0, u)))
-    vals = []
+    vp, vm = [], []
     for p, sd in zip(WP, side):
-        quer_ = max(-1.0, min(1.0, (p.x - mid) / (H * 0.02)))          # Hüfte: weich von links nach rechts
-        if sd:
-            quer_ += (sd - quer_) * sm((z_schritt - p.z) / (H * 0.04))  # Bein: ganz zur eigenen Seite
-        vals.append(quer_ * sm((z_schritt + H * 0.10 - p.z) / (H * 0.10)))  # ab der Taille weich auf 0
-    ba.data.foreach_set("value", vals)
+        quer_ = (p.x - mid) / (H * 0.004)
+        bein_ = sm((z_schritt - p.z) / (H * 0.04)) if sd else 0.0      # Bein: ganz zur eigenen Seite
+        hoch = sm((z_schritt + H * 0.10 - p.z) / (H * 0.10))           # ab der Taille weich auf 0
+        for vals, q, sd_ in ((vp, quer_, sd), (vm, -quer_, -sd)):
+            w = max(-1.0, min(1.0, q))
+            vals.append((w + (sd_ - w) * bein_) * hoch)
+    for nm, vals in (("bein_p", vp), ("bein_m", vm)):
+        body.data.attributes.new(nm, "FLOAT", "POINT").data.foreach_set("value", vals)
     ng = bpy.data.node_groups.new("Schichten", "GeometryNodeTree")
     ng.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
     ng.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
     gi, go = ng.nodes.new("NodeGroupInput"), ng.nodes.new("NodeGroupOutput")
-    sp = ng.nodes.new("GeometryNodeSetPosition")
-    na = ng.nodes.new("GeometryNodeInputNamedAttribute"); na.data_type = "FLOAT"; na.inputs["Name"].default_value = "bein"
-    vec = ng.nodes.new("FunctionNodeInputVector"); vec.name = "Versatz"; vec.vector = (0, 0, 0)
-    mul = ng.nodes.new("ShaderNodeVectorMath"); mul.operation = "SCALE"
-    ng.links.new(vec.outputs[0], mul.inputs[0])
-    ng.links.new(next(o for o in na.outputs if o.enabled and o.type == "VALUE"), mul.inputs["Scale"])
-    ng.links.new(gi.outputs[0], sp.inputs["Geometry"]); ng.links.new(mul.outputs[0], sp.inputs["Offset"])
-    ng.links.new(sp.outputs[0], go.inputs[0])
+    geo = gi.outputs[0]
+    for nm in ("bein_p", "bein_m"):
+        sp = ng.nodes.new("GeometryNodeSetPosition")
+        na = ng.nodes.new("GeometryNodeInputNamedAttribute"); na.data_type = "FLOAT"; na.inputs["Name"].default_value = nm
+        vec = ng.nodes.new("FunctionNodeInputVector"); vec.name = "Versatz_" + nm[-1]; vec.vector = (0, 0, 0)
+        mul = ng.nodes.new("ShaderNodeVectorMath"); mul.operation = "SCALE"
+        ng.links.new(vec.outputs[0], mul.inputs[0])
+        ng.links.new(next(o for o in na.outputs if o.enabled and o.type == "VALUE"), mul.inputs["Scale"])
+        ng.links.new(geo, sp.inputs["Geometry"]); ng.links.new(mul.outputs[0], sp.inputs["Offset"])
+        geo = sp.outputs[0]
+    ng.links.new(geo, go.inputs[0])
     gm = body.modifiers.new("Schichten", "NODES"); gm.node_group = ng
     scene["bein_plus"] = "Left" if side_x["Left"] > mid else "Right"
-# Kopf: überall derselbe Ruhe-Ort (oberes Halsende). Der Hals liegt direkt daneben -> nie eine Linie zwischen Kopf und
-# Hals, auch keine Stummel am Übergang; Schulter, Arm oder Hand vor/hinter dem Kopf sind weit weg -> Linie.
-set_attr(head, "ruhe", (HEAD_C.x / H + 0.5, HEAD_C.y / H + 0.5, (HEAD_C.z - HEAD_R - zmin) / H))
+# Kopf: überall derselbe Ruhe-Ort (oberes Halsende), der obere Hals gleitet dorthin über -> nie eine Linie zwischen
+# Kopf und Hals; Schulter, Arm oder Hand vor/hinter dem Kopf sind weit weg -> Linie.
+set_attr(head, "ruhe", KOPF_RUHE)
 set_attr(body, "fest", (0, 0, 0)); set_attr(head, "fest", (0, 0, 0))
 head["fest_kopf"] = (1.0, 0.0, 0.0)
 for ob, c in {band: (0, 1, 0), knot: (0, 0, 1), rib_top: (1, 1, 0), rib_bot: (0, 1, 1)}.items():

@@ -36,8 +36,9 @@ gleich, nur wer vorn liegt wird eindeutig).
 müde); jede weitere PNG dort wird ein wählbares Gesicht (`"augen": "<name>"`), Wechsel pro Bild möglich.
 **Hals** (Dean 2026-12-06): keine Linie zwischen Kopf und Hals (`"hals": "verbunden"` ist Standard).
 Offen: Bänder als Stoff (hängen noch starr, von hinten nur Kante sichtbar), Faust-Hände, Bewegungsbibliothek.
-Bekannte Schwäche: An der Hüfte ist Meshys Netz beim Laufen wellig, die Linie Bein vor Bein folgt dort dieser Welle
-(im Clip klein, in der Nahaufnahme sichtbar). Sauber lösbar nur über ein glatteres Netz an der Hüfte.
+Beine (Dean 2026-12-06): unterhalb des Schritts hört jede Beinhälfte nur auf die eigenen Bein-Knochen (sonst verdreht
+sich die Haut am Schritt und die Linie wird wellig). Der obere Hals hat denselben Ruhe-Ort wie der Kopf (kein Strich).
+Verworfen: eigene Naht-Linie zwischen den Beinen (gab einen Klecks am Schritt), Innenlinien am Rand kappen (Lücken).
 
 ## Meshy-Pro-Monat (ab 2026-12-03): alles holen, was wir danach brauchen
 Dean holt Meshy Pro für einen Monat. Ziel: danach ohne Meshy weitermachen können (Blender + Mixamo bleiben kostenlos).

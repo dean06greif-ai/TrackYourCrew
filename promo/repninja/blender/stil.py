@@ -24,6 +24,7 @@ DICHTE = 0.16       # Anteil Linie im Umkreis, darunter gilt ein Stück als Rest
 GLATT = 7           # Glättung der Innenlinien in Pixeln (bei 1800 px Bildkante)
 RUHE_WEIT = 0.22    # ab diesem Abstand in der Ruhepose immer eine Linie (auch bei bloßer Berührung); 0.10 war zu
                     # wenig: die Hüftfalte zählte als "weit" und bekam eine zackige Linie
+TIEFE = 0.02        # so weit (in Körperhöhen) muss ein Teil vor dem anderen liegen, damit es als Überdeckung zählt
 RUHE_SPRUNG = 0.035  # ab diesem Abstand in der Ruhepose (in Körperhöhen) gibt es eine Linie
 
 BLICK = {"vorn": 0, "seite": 90, "hinten": 180, "schraeg": 35, "seite_links": -90, "schraeg_hinten": 145}
@@ -110,8 +111,8 @@ def setup_outline(scene, size, cam_dist=8.0, width=None, hals_getrennt=False):
     ruhe = lambda j: op("MINIMUM", _ruhe(j), drin)
     tiefe = lambda d: op("MINIMUM", _tiefe(d), drin)
     weit = ruhe(RUHE_WEIT)
-    stark = op("MAXIMUM", weit, op("MINIMUM", ruhe(RUHE_SPRUNG), grow(tiefe(0.008), px(1))))
-    schwach = op("MAXIMUM", weit, op("MINIMUM", ruhe(RUHE_SPRUNG * 0.45), grow(tiefe(0.004), px(1))))
+    stark = op("MAXIMUM", weit, op("MINIMUM", ruhe(RUHE_SPRUNG), grow(tiefe(TIEFE), px(1))))
+    schwach = op("MAXIMUM", weit, op("MINIMUM", ruhe(RUHE_SPRUNG * 0.45), grow(tiefe(TIEFE * 0.5), px(1))))
     schwach = grow(grow(schwach, px(2)), -px(2))
     innen = op("MINIMUM", schwach, grow(stark, px(14)))
     innen = op("MINIMUM", schwach, grow(innen, px(14)))
@@ -131,6 +132,7 @@ def setup_outline(scene, size, cam_dist=8.0, width=None, hals_getrennt=False):
     L(b2.outputs["Image"], hart.inputs["Value"])
     innen = grow(hart.outputs["Result"], -px(GLATT - 1))
     linie = op("MAXIMUM", op("MAXIMUM", aussen, fest), innen)
+    linie = grow(grow(linie, px(3)), -px(3))  # winzige helle Einschlüsse zwischen zwei Linien schließen
     linie = grow(linie, width)
 
     # Tinte über das Bild legen; die Deckkraft wächst um die Linie mit (für durchsichtigen Hintergrund)

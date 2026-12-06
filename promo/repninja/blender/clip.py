@@ -18,6 +18,7 @@ Felder (alle außer "bewegung" freiwillig):
   hals        "verbunden" (Standard, Dean 2026-12-06: keine Linie zwischen Kopf und Hals) | "getrennt"
 """
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -133,19 +134,23 @@ for i in todo:
 arm.animation_data_clear()  # ab hier gilt nur noch die ausgerechnete Pose
 
 body = bpy.data.objects["Koerper"]
-versatz = bpy.data.node_groups["Schichten"].nodes["Versatz"] if "Schichten" in bpy.data.node_groups else None
+schicht = bpy.data.node_groups["Schichten"].nodes if "Schichten" in bpy.data.node_groups else None
+if os.environ.get("RN_DEBUG"):  # Diagnose: eigenes Skript vor dem Rendern ausführen (z. B. Körperhälften einfärben)
+    exec(open(os.environ["RN_DEBUG"], encoding="utf-8").read())
 for i, mb, basis in poses:
     arm.matrix_basis = mb
     for pb in PB:
         pb.matrix_basis = basis[pb.name]
     bpy.context.view_layer.update()
-    if versatz:
-        # Bein auf der Kamera-Seite nach vorn, das andere nach hinten (von vorn/hinten gesehen: kein Versatz)
+    if schicht:
+        # Körperhälfte auf der Kamera-Seite nach vorn, die andere nach hinten (von vorn/hinten gesehen: kein Versatz)
         zur_kamera = scene.camera.matrix_world.to_3x3() @ Vector((0, 0, 1))
         plus, minus = ("Left", "Right") if scene.get("bein_plus", "Left") == "Left" else ("Right", "Left")
         quer = (arm.matrix_world.to_3x3() @ (PB[plus + "UpLeg"].head - PB[minus + "UpLeg"].head)).normalized()
-        v = zur_kamera * (quer.dot(zur_kamera) * SCHICHT)
-        versatz.vector = body.matrix_world.to_3x3().inverted() @ v
+        nah = quer.dot(zur_kamera)  # > 0: Plus-Seite zeigt zur Kamera
+        lokal = body.matrix_world.to_3x3().inverted() @ (zur_kamera * SCHICHT)
+        schicht["Versatz_p"].vector = lokal * max(0.0, nah)
+        schicht["Versatz_m"].vector = lokal * max(0.0, -nah)
     set_eyes(i)
     scene.render.filepath = str(OUT / f"f_{i:04d}.png")
     bpy.ops.render.render(write_still=True)
