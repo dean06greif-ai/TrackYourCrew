@@ -47,7 +47,7 @@ TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
 # Web Push für Erinnerungen am Handy (Plan 5). Ohne Schlüssel ist Push einfach aus.
 VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY", "").strip()
 VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "").strip()
-VAPID_SUBJECT = os.environ.get("VAPID_SUBJECT", "mailto:admin@trackyourcrew.de").strip()
+VAPID_SUBJECT = os.environ.get("VAPID_SUBJECT", "mailto:support@weekup.fit").strip()
 # Externer Wecker (z. B. Render Cron), damit Erinnerungen auch kommen, wenn der Server schläft.
 CRON_SECRET = os.environ.get("CRON_SECRET", "").strip()
 # Prozent-Vergleiche ("obere 10 %") erst ab so vielen Nutzern je Übungsart (Dean, 2026-11-25: nur echte Daten).

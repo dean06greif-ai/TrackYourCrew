@@ -48,7 +48,7 @@ services:
       - key: VAPID_PRIVATE_KEY
         sync: false
       - key: VAPID_SUBJECT
-        value: mailto:admin@trackyourcrew.de
+        value: mailto:support@weekup.fit
       # Wecker für Erinnerungen (optional): externer Cron ruft POST /api/cron/reminders mit Header X-Cron-Secret
       - key: CRON_SECRET
         generateValue: true

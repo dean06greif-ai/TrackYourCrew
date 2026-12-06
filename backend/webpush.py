@@ -3,7 +3,7 @@
 Schlüssel (Umgebungsvariablen, siehe .env.example / tools/gen-vapid.py):
   VAPID_PUBLIC_KEY   Base64url, unkomprimierter P-256-Punkt (65 Byte) – geht auch an den Browser
   VAPID_PRIVATE_KEY  Base64url, privater Skalar (32 Byte)
-  VAPID_SUBJECT      z. B. mailto:admin@trackyourcrew.de
+  VAPID_SUBJECT      z. B. mailto:support@weekup.fit
 """
 import base64
 import json
