@@ -31,6 +31,7 @@ DAYS = {
     5: dict(num="5", word="KM RUN", line="Run, jog or walk. Just finish it.", icon="run", open="spin", flair="stars", light="gold", scene="reindeer"),
     6: dict(num="1", word="GYM SESSION", line="Happy St. Nicholas Day! Fill your boots.", icon="gym", open="lift", flair="candy", light="nikolaus", scene="nikolaus"),
     7: dict(num="20", word="BURPEES", line="Step back instead of jumping if you need to.", icon="burpee", open="swing-left", flair="flakes", light="ice", scene="gifts"),
+    8: dict(num="40", word="LUNGES", line="20 each leg. Step long, stand tall.", icon="lower", open="flip-up", flair="candy", light="candy", scene="trees"),
     24: dict(num="", word="FINALE", line="100 push-ups · 100 sit-ups · 10 km run", icon="fullbody", open="double", flair="confetti", light="warm"),
 }
 
