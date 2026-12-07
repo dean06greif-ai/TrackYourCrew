@@ -1,6 +1,8 @@
 // Anonyme Besucherzählung ohne Login (Dean 2026-12-02): nur Summen je Tag auf dem eigenen Server
 // (Seite, Herkunft, Gerät, Sprache, Zeit bis zum Login-Klick, Verweildauer). Nichts wird im Browser
 // gespeichert, keine ID, keine IP -> kein Cookie-Banner nötig. Auswertung: Seite /admin (backend/admin.py).
+// Nicht gezählt (Dean 2026-12-07, eigener PC verfälschte die Zahlen): lokaler Testbetrieb und Geräte, auf denen
+// schon jemand eingeloggt war (Token oder Merker "tyc_member", gesetzt in api.js tokenStore.set).
 import { API } from "./api";
 
 const sent = new Set();
@@ -45,10 +47,20 @@ const langOf = () => {
   return ["de", "en", "es", "fr"].includes(l) ? l : "other";
 };
 
+const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost|.*\.test)$/;
+
+export function isOwnDevice(host = window.location.hostname, store = window.localStorage) {
+  if (LOCAL.test(host)) return true;
+  try {
+    return !!(store.getItem("tyc_member") || store.getItem("tracker_session_token"));
+  } catch { return false; }
+}
+
 // Einmal je Seitenaufruf: Besuch zählen und beim Verlassen die Verweildauer schicken.
 // Gibt eine Funktion zurück, die den Login-Klick meldet.
 export function trackVisit(page) {
   const t0 = Date.now();
+  if (isOwnDevice()) return () => {};
   if (!sent.has(page)) {
     sent.add(page);
     send({ page, event: "view", src: sourceOf(undefined, undefined, page), device: deviceOf(), lang: langOf() });

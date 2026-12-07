@@ -84,8 +84,9 @@ function Privacy() {
         anonym, wie viele Besuche es pro Tag gibt, woher sie ungefähr kommen (z. B. TikTok, YouTube, Google, direkt),
         welche Geräteart und Browsersprache genutzt wird, wie viele auf „Mit Google anmelden“ tippen und wie lange
         man ungefähr auf der Seite bleibt. Gespeichert werden nur Tagessummen auf unserem eigenen Server; wir
-        speichern dafür nichts in deinem Browser, keine IP-Adresse und keine Kennung, ein Rückschluss auf dich ist
-        nicht möglich. Für eingeloggte Nutzer sieht der Betreiber in einer internen Übersicht je Konto Name,
+        speichern dafür keine IP-Adresse und keine Kennung, ein Rückschluss auf dich ist nicht möglich. Geräte, auf
+        denen schon jemand angemeldet war, zählen nicht mit; dafür merkt sich dein Browser nach der Anmeldung nur
+        diese eine Ja/Nein-Angabe. Für eingeloggte Nutzer sieht der Betreiber in einer internen Übersicht je Konto Name,
         Zeitpunkt der Anmeldung, wann du zuletzt da warst, ungefähre Nutzungsdauer und ob schon etwas eingetragen
         wurde; bei einer neuen Anmeldung bekommt er eine kurze Nachricht mit Name und Sprache per Telegram.
         Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (Verbesserung des Angebots, Betrieb).</P>

@@ -132,7 +132,7 @@ immer `t("…")` + Eintrag in allen vier Dateien. Design: dunkel, Neon (#CCFF00)
   geschaffte/verfehlte Wochen (`streak.failed_weeks`), Erfolgsquote. Auswertung zeigt Aktivitäten (`activityStats`); Wochen-Diagramm „Deine Entwicklung“ entfernt (Dean 2026-11-30).
 - **Betreiber-Insights (2026-12-02):** Seite `/admin` (`pages/Admin.jsx`, nur Deutsch, Link oben in den Einstellungen) nur für
   `ADMIN_EMAILS` (Env, Komma-Liste; `/auth/me` liefert dann `is_admin`). Besucher der Login-Seite anonym gezählt (`lib/visits.js`,
-  `POST /api/visit`, `db.visits` Tagessummen: Seite login/join, Herkunft, Gerät, Sprache, Zeit bis Klick, Verweildauer; nichts im
+  `POST /api/visit`, `db.visits` Tagessummen; nicht gezählt: localhost und Geräte mit früherem Login, `isOwnDevice`, Merker `tyc_member`: Seite login/join, Herkunft, Gerät, Sprache, Zeit bis Klick, Verweildauer; nichts im
   Browser gespeichert). `GET /api/admin/insights` (`backend/admin.py`): Trichter, Tagesreihe, neue Accounts mit `users.last_seen`
   (alle 5 Min in `get_current_user`). Telegram bei jedem neuen Account (`_notify_signup` in core.py). Datenschutztext nennt es.
 - **Direkter Google-Login (2026-11-28):** mit `REACT_APP_GOOGLE_CLIENT_ID` (+ Redirect-URI `<website>/auth/callback`)

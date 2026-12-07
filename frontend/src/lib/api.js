@@ -54,7 +54,10 @@ export const tokenStore = {
     try { return localStorage.getItem(TOKEN_KEY) || null; } catch { return null; }
   },
   set(token) {
-    try { localStorage.setItem(TOKEN_KEY, token); } catch { /* ignore */ }
+    try {
+      localStorage.setItem(TOKEN_KEY, token);
+      localStorage.setItem("tyc_member", "1"); // Gerät war schon eingeloggt -> zählt nicht als Besucher (lib/visits.js)
+    } catch { /* ignore */ }
   },
   clear() {
     try { localStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ }
