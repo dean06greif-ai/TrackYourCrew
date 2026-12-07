@@ -230,6 +230,9 @@ def main():
         if "--pops-zeigen" in sys.argv:
             show = out / "pops"; shutil.rmtree(show, ignore_errors=True); show.mkdir()
         print(f"Aufblitzen entfernt in {drop_pops(frames, ruhe, show)} Bildern")
+    for extra_json in ("boden.json", "pose.json", "punkte.json"):  # für den Schnitt (Stange, Effekte an Körperstellen)
+        if (raw / extra_json).exists():
+            shutil.copy(raw / extra_json, out / extra_json)
     shutil.rmtree(raw)
     sheet(frames, out / "bogen.png", cols=min(6, len(frames)))
     if "--probe" not in sys.argv and len(frames) > 1:

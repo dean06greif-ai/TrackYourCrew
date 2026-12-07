@@ -1,0 +1,4 @@
+Sounds: Kenney Interface Sounds 1.0 (www.kenney.nl), Lizenz CC0 1.0.
+Musik: nicht im Video, in TikTok aus der Bibliothek waehlen.
+
+sizzle, zap, crack, boing, swish: selbst erzeugt (numpy, 2026-12-07), frei verwendbar.

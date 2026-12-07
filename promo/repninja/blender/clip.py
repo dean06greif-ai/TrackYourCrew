@@ -19,6 +19,8 @@ Felder (alle außer "bewegung" freiwillig):
   hinten_dunkler  0 bis 0.2: was hinter der Körpermitte liegt, wird so viel dunkler (Tiefe), Standard 0
   handgelenk_steif  true (Standard): Armende knickt nie ab, die Figur hat keine Hände (Dean 2026-12-07)
   stoff       true (Standard): Stirnband-Bänder hängen nach Schwerkraft und schwingen nach (stoff.py)
+  pose        eigene Pose ohne Bewegungsdatei, z. B. {"art": "haengen", …} (Felder in posen.py); braucht "bilder"
+  punkte      true: Bildposition wichtiger Körperstellen je Bild nach punkte.json (für Effekte im Schnitt)
   hals        "verbunden" (Standard, Dean 2026-12-06: keine Linie zwischen Kopf und Hals) | "getrennt"
 """
 import json
@@ -144,7 +146,19 @@ def spread_arms():
 
 todo = [i for i in range(n) if not only or i in only]
 poses = []
-for i in range(n):  # alle Bilder ausrechnen (die Stoff-Rechnung braucht den ganzen Ablauf), gerendert wird nur todo
+POSE = spec.get("pose")
+if spec.get("volumen", bool(POSE)):  # Arme weit über Kopf: Haut behält ihr Volumen (sonst Beulen/Löcher an der Schulter)
+    for md in bpy.data.objects["Koerper"].modifiers:
+        if md.type == "ARMATURE":
+            md.use_deform_preserve_volume = True
+if POSE:
+    import posen  # noqa: E402
+    if POSE.get("schulter_starr", True):
+        posen.schulter_starr(bpy.data.objects["Koerper"], arm, *POSE.get("schulter_zone", [0.08, 0.115]))
+    for i, (mb, basis) in enumerate(getattr(posen, POSE["art"])(scene, arm, n, fps, POSE, zmin, H)):
+        poses.append((i, mb, basis))
+    (OUT / "pose.json").write_text(json.dumps({k: v for k, v in posen.INFO.items() if k != "base0"}, default=list), encoding="utf-8")
+for i in range(n if not POSE else 0):  # alle Bilder ausrechnen (die Stoff-Rechnung braucht den ganzen Ablauf), gerendert wird nur todo
     t = f0 + (i * step) % max(f1 - f0, 1e-9) if act else 0
     scene.frame_set(int(t), subframe=t - int(t))
     basis = {pb.name: pb.matrix_basis.copy() for pb in PB}
@@ -197,11 +211,16 @@ if baender:
                           koerper=[(hals, hip, H * 0.085), (AW @ PB["LeftArm"].head, AW @ PB["RightArm"].head, H * 0.06)]))
     stoff.rechnen(baender, lagen, dt=step / SRC_FPS if act else 1 / fps, zmin=zmin,
                   schleife=bool(act) and not spec.get("bilder"), runden=3)
-    if not act:  # Ruhepose: ausgehängt rechnen (1 Sekunde), sonst zeigt Bild 0 die Startform
+    if POSE:  # eigene Pose: erst 1 Sekunde in der Startlage einschwingen, dann den Ablauf rechnen
+        stoff.rechnen(baender, [lagen[0]] * 30 + lagen, dt=1 / fps, zmin=zmin, schleife=False)
+        for bd in baender:
+            bd.bahn = {k - 30: v for k, v in bd.bahn.items() if k >= 30}
+    elif not act:  # Ruhepose: ausgehängt rechnen (1 Sekunde), sonst zeigt Bild 0 die Startform
         stoff.rechnen(baender, lagen * 30, dt=1 / 30, zmin=zmin, schleife=False)
         for bd in baender:
             bd.bahn = {0: bd.bahn[len(lagen) * 30 - 1]}
 poses = [p for p in poses if p[0] in todo]
+punkte_alle = {}
 for i, mb, basis in poses:
     arm.matrix_basis = mb
     for pb in PB:
@@ -219,8 +238,23 @@ for i, mb, basis in poses:
     if baender:
         stoff.anwenden(baender, i, lagen[i])
     set_eyes(i)
+    if spec.get("punkte"):
+        AWp = arm.matrix_world
+        pk = {}
+        for bn in ("Head", "neck", "Spine", "Spine01", "Spine02", "Hips", "LeftArm", "RightArm", "LeftForeArm",
+                   "RightForeArm", "LeftHand", "RightHand", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg", "LeftFoot", "RightFoot"):
+            for end, v in (("", PB[bn].head), ("_ende", PB[bn].tail)):
+                c = world_to_camera_view(scene, scene.camera, AWp @ v)
+                pk[bn + end] = [round(c.x, 4), round(1 - c.y, 4)]
+        for sd in ("Left", "Right"):  # Armende (runde Kappe) = Griffpunkt an der Stange
+            hk, fk = AWp @ PB[sd + "Hand"].head, AWp @ PB[sd + "ForeArm"].head
+            c = world_to_camera_view(scene, scene.camera, hk + (hk - fk).normalized() * 0.05 * H)
+            pk[sd + "Griff"] = [round(c.x, 4), round(1 - c.y, 4)]
+        punkte_alle[i] = pk
     if ruhe_out:
         ruhe_out.file_name = f"r_{i:04d}_"
     scene.render.filepath = str(OUT / f"f_{i:04d}.png")
     bpy.ops.render.render(write_still=True)
+if punkte_alle:
+    (OUT / "punkte.json").write_text(json.dumps(punkte_alle), encoding="utf-8")
 print(f"[clip] {n} Bilder, Bewegung {name}, Schritt {step:.3f}")

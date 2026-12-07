@@ -194,4 +194,10 @@ Quelle der Formen: Deans Sheets (`promo/figur/`); als saubere Vektor/PNG-Vorlage
 Intro-/Signatur-Moment: RepNinja hält das Band vor sich, legt es um die Stirn, Hände gehen nach hinten, Knoten wird
 fest gezogen (kurzer Ruck, Bänder schnellen nach hinten), Augen wechseln auf "entschlossen", Blitz leuchtet auf.
 Umsetzung: Arm-Bewegung von Hand im Rig (Keyframes), Stirnband über Formschlüssel (offen -> um den Kopf -> Knoten),
-Bänder mit Stoff-Physik. Wiederverwendbar als Einstieg für Motivationsvideos.
+Bänder mit Stoff-Physik. Wiederverwendbar als Einstieg für Motivationsvideos.**Eigene Posen ohne Bewegungsdatei** (Dean 2026-12-07, erstes Video "jeden Tag hängen"): `"pose": {"art": "haengen" | "stehen", …}`
+in der Clip-Beschreibung (`blender/posen.py`, braucht `"bilder"`). Hängen: Arme in V (griff 34°) und 1,4× länger (`strecken`,
+sonst reicht der Arm wegen des großen Kopfs nicht drüber), Rumpf und Arm sauber getrennt (`schulter_starr`, sonst Beule an
+der Schulter), Pendeln, Zittern, Loslassen mit Fall und Landung. Achtung: die Knochen-Spitzen (tail) dieses Rigs liegen weit
+daneben, immer Köpfe benutzen. `"punkte": true` schreibt die Bildposition von Körperstellen je Bild (`punkte.json`) für
+Effekte im Schnitt. Video: `promo/repninja/videos/haengen/make.py` (baut index.html aus Clips + punkte.json).
+Offen: Hände reichen nur bis Kopfhöhe (Stange läuft hinter dem Kopf), Stirnband-Bänder springen am Schleifenende leicht.
