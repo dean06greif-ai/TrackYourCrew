@@ -311,6 +311,6 @@ Repo: https://github.com/dean06greif-ai/TrackYourCrew (öffentlich, ein Repo fü
 Seit 2026-11-26 (Git-Umzug) gibt es nur noch das Wurzel-Repo, ohne alte Historie. Alte Repos (`Tracker`,
 `TrackerAPP`, `Frontend`) liegen lokal als Bundles + `.git`-Ordner in `_archiv/git-alt/`, die alte Wurzel-Historie
 zusätzlich im lokalen Zweig `alt-main` (nie pushen: TrackerAPP-Historie enthält das alte DB-Passwort).
-Render ist noch NICHT mit dem Repo verbunden; sobald doch, löst jeder Push auf `main` ein Live-Deployment aus.
+Render ist mit dem Repo verbunden (Auto-Deploy, geprüft 2026-12-07): jeder Push auf `main` geht live (Website trackyourcrew-web, API trackyourcrew-api; Render baut nur, wenn sich im jeweiligen Ordner frontend/ bzw. backend/ etwas ändert).
 Öffentlich -> vor jedem Commit an Secrets denken (`.env*` sind ignoriert).
 Commit-Nachrichten: kurz, deutsch, was und warum (nicht "hjklö").
