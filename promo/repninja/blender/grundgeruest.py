@@ -651,7 +651,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mixamo  # noqa: E402
 for extra in args[2:]:
     if extra.lower().endswith(".fbx"):  # Mixamo-Bewegung (Adobe, kostenlos): auf unser Skelett übertragen
-        mixamo.retarget(extra, arm)
+        mixamo.retarget(extra, arm, body, zmin, zmax - zmin)
         continue
     before = set(bpy.data.objects); acts = set(bpy.data.actions)
     bpy.ops.import_scene.gltf(filepath=extra)

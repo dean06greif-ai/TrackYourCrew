@@ -39,7 +39,16 @@ gleich, nur wer vorn liegt wird eindeutig).
 **Gesichter** (`gesichter.py`, Ordner `gesichter/`): Bilder, die von vorn auf dem Kopf liegen (böse, zu, froh, rund,
 müde); jede weitere PNG dort wird ein wählbares Gesicht (`"augen": "<name>"`), Wechsel pro Bild möglich.
 **Hals** (Dean 2026-12-06): keine Linie zwischen Kopf und Hals (`"hals": "verbunden"` ist Standard).
-Offen: Bänder als Stoff (hängen noch starr, von hinten nur Kante sichtbar), Faust-Hände, Bewegungsbibliothek.
+**Mixamo-Bewegungen** (kostenlos, Dean 2026-12-07): FBX ("Without Skin") nach `promo/Bewegungen/` legen, `--figur`
+neu bauen. `blender/mixamo.py` überträgt sie (T-Pose -> unsere A-Pose ausgeglichen, Schlüssel auf ganzen Bildern),
+`blender/kontakt.py` stellt aufliegende Armenden/Füße fest auf den Boden (IK, Hüfte rückt nach, wenn ein Bein nicht reicht).
+**Jede Bewegung erst am Skelett prüfen** (Dean 2026-12-07): `python pruef_bewegung.py <name>` (oder `--alle`) ->
+`clips/out/skelett/<name>.png` + Bericht (steckt etwas im Boden, rutscht etwas, schwebt die Figur). Nur rendern, wenn
+OK; sonst anpassen oder eine bessere Bewegung suchen. Offen: `walking` (Meshy) meldet rutschende Füße.
+**Keine Hände:** Handgelenk ist immer steif (`handgelenk_steif` in clip.py), das Armende knickt nie ab.
+**Stirnband-Bänder als Stoff** (`blender/stoff.py`): behalten die Form aus der Vorlage, drehen sich bei geneigtem Kopf
+zum Boden (SCHWER 0.8) und schwingen nach; stoßen nicht in Kopf, Körper, Boden.
+Offen: Bewegungsbibliothek (weitere Mixamo-Downloads).
 Beine (Dean 2026-12-06): unterhalb des Schritts hört jede Beinhälfte nur auf die eigenen Bein-Knochen (sonst verdreht
 sich die Haut am Schritt und die Linie wird wellig). Der obere Hals hat denselben Ruhe-Ort wie der Kopf (kein Strich).
 Verworfen: eigene Naht-Linie zwischen den Beinen (gab einen Klecks am Schritt), Innenlinien am Rand kappen (Lücken).

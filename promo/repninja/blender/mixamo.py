@@ -17,7 +17,7 @@ def action_name(path):
     return Path(path).stem.strip().lower().replace(" ", "_").replace("-", "_")
 
 
-def retarget(path, arm):
+def retarget(path, arm, body=None, zmin=None, H=None):
     before = set(bpy.data.objects); acts = set(bpy.data.actions)
     bpy.ops.import_scene.fbx(filepath=str(path))
     src = next(o for o in set(bpy.data.objects) - before if o.type == "ARMATURE")
@@ -54,8 +54,10 @@ def retarget(path, arm):
     for pb in PB:
         pb.rotation_mode = "QUATERNION"
     keyed = {t for t, _ in pairs}
-    for f in range(f0, f1 + 1):
-        scene.frame_set(f)
+    n_ziel = int(round((f1 - f0) * ZIEL_FPS / src_fps)) + 1
+    for tf in range(1, n_ziel + 1):  # Schlüssel nur auf ganzen Bildern (sonst liegen Korrekturen dazwischen)
+        sf = f0 + (tf - 1) * src_fps / ZIEL_FPS
+        scene.frame_set(int(sf), subframe=sf - int(sf))
         pose = {}  # Ziel-Knochen -> Pose-Matrix (Armatur-Raum), selbst mitgerechnet
         for tb in arm.data.bones:
             parent = tb.parent
@@ -76,10 +78,12 @@ def retarget(path, arm):
             basis = base.inverted() @ want
             pb = PB[tb.name]
             pb.matrix_basis = basis
-            tf = 1 + (f - f0) * ZIEL_FPS / src_fps
             pb.keyframe_insert("rotation_quaternion", frame=tf)
             if tb.name == "Hips":
                 pb.keyframe_insert("location", frame=tf)
+    if body is not None:  # aufliegende Armenden/Füße fest auf den Boden (kontakt.py)
+        import kontakt
+        kontakt.fixieren(arm, act, body, zmin, H)
     arm.animation_data.action = old
     for a in set(bpy.data.actions) - acts - {act}:
         bpy.data.actions.remove(a)

@@ -16,6 +16,8 @@ Felder (alle außer "bewegung" freiwillig):
   arme_ab     Mindestwinkel der hängenden Arme zum Rumpf in Grad (Standard 22, 0 = aus)
   schichten   Abstand, um den das vordere Bein vor das hintere rückt, in Körperhöhen (Standard 0.04, 0 = aus)
   hinten_dunkler  0 bis 0.2: was hinter der Körpermitte liegt, wird so viel dunkler (Tiefe), Standard 0
+  handgelenk_steif  true (Standard): Armende knickt nie ab, die Figur hat keine Hände (Dean 2026-12-07)
+  stoff       true (Standard): Stirnband-Bänder hängen nach Schwerkraft und schwingen nach (stoff.py)
   hals        "verbunden" (Standard, Dean 2026-12-06: keine Linie zwischen Kopf und Hals) | "getrennt"
 """
 import json
@@ -127,11 +129,15 @@ def spread_arms():
 
 todo = [i for i in range(n) if not only or i in only]
 poses = []
-for i in todo:
+for i in range(n):  # alle Bilder ausrechnen (die Stoff-Rechnung braucht den ganzen Ablauf), gerendert wird nur todo
     t = f0 + (i * step) % max(f1 - f0, 1e-9) if act else 0
     scene.frame_set(int(t), subframe=t - int(t))
     basis = {pb.name: pb.matrix_basis.copy() for pb in PB}
     basis.update(spread_arms())
+    if spec.get("handgelenk_steif", True):  # Figur hat keine Hände: Armende bleibt gerade in Verlängerung des Unterarms
+        for hn in ("LeftHand", "RightHand"):
+            if hn in basis:
+                basis[hn] = Matrix.Identity(4)
     poses.append((i, arm.matrix_basis.copy(), basis))
 arm.animation_data_clear()  # ab hier gilt nur noch die ausgerechnete Pose
 
@@ -151,6 +157,36 @@ body = bpy.data.objects["Koerper"]
 schicht = bpy.data.node_groups["Schichten"].nodes if "Schichten" in bpy.data.node_groups else None
 if os.environ.get("RN_DEBUG"):  # Diagnose: eigenes Skript vor dem Rendern ausführen (z. B. Körperhälften einfärben)
     exec(open(os.environ["RN_DEBUG"], encoding="utf-8").read())
+# ---------- Stirnband-Bänder als Stoff (stoff.py) ----------
+import stoff  # noqa: E402
+baender = []
+if show_band and spec.get("stoff", True):
+    for pb in PB:
+        pb.matrix_basis = Matrix.Identity(4)
+    arm.matrix_basis = Matrix.Identity(4) if not poses else poses[0][1]
+    bpy.context.view_layer.update()
+    baender = [stoff.Band(bpy.data.objects[nm], bpy.data.objects[nm].matrix_world.copy())
+               for nm in ("Band_oben", "Band_unten") if nm in bpy.data.objects]
+if baender:
+    kopf_ob = bpy.data.objects["Kopf"]; kr = scene["kopf_r"] * 1.04
+    lagen = []
+    for i, mb, basis in poses:
+        arm.matrix_basis = mb
+        for pb in PB:
+            pb.matrix_basis = basis[pb.name]
+        bpy.context.view_layer.update()
+        AW = arm.matrix_world
+        km = kopf_ob.matrix_world @ (sum((Vector(c) for c in kopf_ob.bound_box), Vector()) / 8)
+        hals, hip, brust = (AW @ PB[b].head for b in ("neck", "Hips", "Spine"))
+        lagen.append(dict(M={bd.ob.name: bd.ob.matrix_world.copy() for bd in baender}, kopf=(km, kr),
+                          koerper=[(hals, hip, H * 0.085), (AW @ PB["LeftArm"].head, AW @ PB["RightArm"].head, H * 0.06)]))
+    stoff.rechnen(baender, lagen, dt=step / SRC_FPS if act else 1 / fps, zmin=zmin,
+                  schleife=bool(act) and not spec.get("bilder"), runden=3)
+    if not act:  # Ruhepose: ausgehängt rechnen (1 Sekunde), sonst zeigt Bild 0 die Startform
+        stoff.rechnen(baender, lagen * 30, dt=1 / 30, zmin=zmin, schleife=False)
+        for bd in baender:
+            bd.bahn = {0: bd.bahn[len(lagen) * 30 - 1]}
+poses = [p for p in poses if p[0] in todo]
 for i, mb, basis in poses:
     arm.matrix_basis = mb
     for pb in PB:
@@ -165,6 +201,8 @@ for i, mb, basis in poses:
         lokal = body.matrix_world.to_3x3().inverted() @ (zur_kamera * SCHICHT)
         schicht["Versatz_p"].vector = lokal * max(0.0, nah)
         schicht["Versatz_m"].vector = lokal * max(0.0, -nah)
+    if baender:
+        stoff.anwenden(baender, i, lagen[i])
     set_eyes(i)
     if ruhe_out:
         ruhe_out.file_name = f"r_{i:04d}_"
