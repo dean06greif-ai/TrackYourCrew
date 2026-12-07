@@ -2,7 +2,8 @@
 
   blender -b <repninja.blend> -P clip.py -- <clip.json> <ausgabeordner> [--nur 0,5,10]
 
-Die Beschreibung (JSON) sagt nur noch, WAS zu sehen ist; wie die Figur aussieht, steckt in der .blend und in stil.py.
+Die Beschreibung (JSON) sagt nur noch, WAS zu sehen ist; wie die Figur aussieht, steckt in der .blend, in look.py
+(Voreinstellung "figur": "repninja" | "neben", Optionen siehe look.py) und in stil.py (alte Bild-Umrisse).
 Felder (alle außer "bewegung" freiwillig):
   bewegung    Name der Bewegung in der .blend ("running", "walking", …) oder null = Ruhepose
   blick       "vorn" | "seite" | "hinten" | "schraeg" | "seite_links" | "schraeg_hinten" oder Winkel in Grad
@@ -29,6 +30,7 @@ import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import stil  # noqa: E402
+import look  # noqa: E402
 
 args = sys.argv[sys.argv.index("--") + 1:]
 spec = json.loads(Path(args[0]).resolve().read_text(encoding="utf-8"))
@@ -68,10 +70,11 @@ else:
 
 # Teile
 band = bpy.data.objects.get("Stirnband")
-show_band = spec.get("stirnband", True)
+LOOK = look.optionen(spec)
+show_band = LOOK["stirnband"]
 for ob in [band, *band.children_recursive]:
-    ob.hide_render = not show_band
-eyes = spec.get("augen", "boese")
+    ob.hide_render = not show_band or (ob.name.startswith("Schleife") and not LOOK["schleife"])
+eyes = LOOK["augen"]  # Hauptfigur "boese", Nebenfiguren "oval" (oder "ohne" = gesichtslos)
 eye_keys = sorted(eyes) if isinstance(eyes, list) else [[0, eyes]]
 
 
@@ -92,7 +95,19 @@ a = math.radians(ang)
 center = (mx * H * math.cos(a), mx * H * math.sin(a), zmin + H / 2 + my * H)
 stil.place_camera(scene, ang, center, H * zoom * (W / Hpx if W > Hpx else 1), neigung=spec.get("neigung", 0))
 stil.setup_outline(scene, H, hals_getrennt=spec.get("hals", "verbunden") == "getrennt",
-                  hinten_dunkler=spec.get("hinten_dunkler", 0.0))
+                  hinten_dunkler=spec.get("hinten_dunkler", 0.0), aussen_faktor=LOOK["aussen_faktor"])
+if LOOK["linien"] == "freestyle":
+    look.freestyle(scene, LOOK)
+# Bodenhöhe im Bild (für den Bodenschatten in mach_clip.py; Kamera steht still)
+from bpy_extras.object_utils import world_to_camera_view  # noqa: E402
+from mathutils import Vector as _V  # noqa: E402
+bpy.context.view_layer.update()  # Kamera steht erst nach dem Update an ihrem Platz
+_b = world_to_camera_view(scene, scene.camera, _V((0, 0, zmin)))
+(OUT / "boden.json").write_text(json.dumps({"y": 1 - _b.y}), encoding="utf-8")
+if LOOK["schattierung"]:
+    look.schattierung(scene)
+else:
+    look.flach()
 
 # ---------- Posen erst ausrechnen und korrigieren, dann rendern ----------
 from mathutils import Matrix, Vector  # noqa: E402
@@ -144,7 +159,7 @@ arm.animation_data_clear()  # ab hier gilt nur noch die ausgerechnete Pose
 # Ruhe-Ort jedes Pixels mitschreiben (ruhe_####.exr): damit erkennt mach_clip.py dieselbe Linie im Nachbarbild auch
 # bei schneller Bewegung und entfernt Linienstücke, die nur in einem einzigen Bild aufblitzen (Dean 2026-12-06)
 ruhe_out = None
-if spec.get("ruhe_ausgabe", True):
+if spec.get("ruhe_ausgabe", LOOK["linien"] == "kompositor"):
     t = scene.compositing_node_group
     rl = next(nd for nd in t.nodes if nd.bl_idname == "CompositorNodeRLayers")
     ruhe_out = t.nodes.new("CompositorNodeOutputFile")

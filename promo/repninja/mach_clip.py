@@ -17,6 +17,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
 
+sys.path.insert(0, str(Path(__file__).resolve().parent / "blender"))
+from look_vor import optionen  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent
 BLENDER = r"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"
 BLEND = ROOT / "bibliothek" / "repninja.blend"
@@ -157,12 +160,47 @@ def sheet(frames, dest, cols=6, cell=360, bg=(40, 40, 40)):
     out.save(dest)
 
 
+def glow(im, farbe):
+    """Neon-Schein um die Figur (halbdurchsichtig, passt auf hellen und dunklen Grund)."""
+    w = im.width
+    a = im.getchannel("A").filter(ImageFilter.MaxFilter(2 * round(w * 0.004) + 1)).filter(ImageFilter.GaussianBlur(w * 0.015))
+    r, g, b = (int(farbe.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4))
+    layer = Image.new("RGBA", im.size, (r, g, b, 0)); layer.putalpha(a.point(lambda v: int(v * 0.6)))
+    return Image.alpha_composite(layer, im)
+
+
+def bodenschatten(im, boden_y):
+    """Weiche Ellipse auf dem Boden unter der Figur; wird kleiner und blasser, je höher die Figur über dem Boden ist."""
+    a = np.array(im.getchannel("A")) > 128
+    ys, xs = np.nonzero(a)
+    if not len(ys):
+        return im
+    W, Hh = im.size
+    gy = boden_y * Hh
+    unten = ys.max()
+    band = ys > unten - Hh * 0.06
+    breite = max(xs[band].max() - xs[band].min(), (xs.max() - xs.min()) * 0.5) * 0.6 + W * 0.02
+    abstand = max(0.0, (gy - unten) / Hh)
+    k = max(0.0, 1 - abstand * 5)
+    if k <= 0:
+        return im
+    cx = (xs[band].max() + xs[band].min()) / 2
+    from PIL import ImageDraw
+    s = Image.new("L", im.size, 0); d = ImageDraw.Draw(s)
+    rx, ry = breite * (1 - abstand), Hh * 0.018
+    d.ellipse([cx - rx, gy - ry, cx + rx, gy + ry], fill=int(90 * k))
+    s = s.filter(ImageFilter.GaussianBlur(Hh * 0.008))
+    layer = Image.new("RGBA", im.size, (0, 0, 0, 0)); layer.putalpha(s)
+    return Image.alpha_composite(layer, im)
+
+
 def main():
     if "--figur" in sys.argv:
         build_figure(); return
     spec_path = Path(sys.argv[1]).resolve()
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
     name = spec.get("name", spec_path.stem)
+    LOOK = optionen(spec)
     out = ROOT / "clips" / "out" / name
     raw, small = out / "roh", out / "bilder"
     for d in (raw, small):
@@ -177,11 +215,17 @@ def main():
     W, H = spec.get("groesse", [1080, 1080])
     frames = []
     ruhe = []
+    boden = json.loads((raw / "boden.json").read_text())["y"] if (raw / "boden.json").exists() else None
     for p in sorted(raw.glob("f_*.png")):
-        drop_specks(fill_gaps(Image.open(p).convert("RGBA"))).resize((W, H), Image.LANCZOS).save(small / p.name)
+        im = drop_specks(fill_gaps(Image.open(p).convert("RGBA"))).resize((W, H), Image.LANCZOS)
+        if LOOK["glow"]:
+            im = glow(im, LOOK["glow"])
+        if LOOK["bodenschatten"] and boden is not None:
+            im = bodenschatten(im, boden)
+        im.save(small / p.name)
         frames.append(small / p.name)
         ruhe.append(load_ruhe(raw / f"r_{p.stem[2:]}_ruhe.exr", (W, H)))
-    if "--probe" not in sys.argv:
+    if "--probe" not in sys.argv and LOOK["linien"] == "kompositor":  # Freestyle-Linien blitzen nicht auf
         show = None
         if "--pops-zeigen" in sys.argv:
             show = out / "pops"; shutil.rmtree(show, ignore_errors=True); show.mkdir()

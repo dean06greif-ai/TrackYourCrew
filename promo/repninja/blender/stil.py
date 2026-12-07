@@ -42,8 +42,9 @@ def _menu(node, name, value):
         print(f"[stil] {node.bl_idname}.{name}={value!r} nicht gesetzt: {e}")
 
 
-def setup_outline(scene, size, cam_dist=8.0, width=None, hals_getrennt=False, hinten_dunkler=0.0):
-    """size = Körperhöhe H. width = halbe Linienbreite in Pixeln (Standard: 0,17 % der kürzeren Bildkante)."""
+def setup_outline(scene, size, cam_dist=8.0, width=None, hals_getrennt=False, hinten_dunkler=0.0, aussen_faktor=1.0):
+    """size = Körperhöhe H. width = halbe Linienbreite in Pixeln (Standard: 0,17 % der kürzeren Bildkante).
+    aussen_faktor: Außenrand so viel dicker als width (Hauptfigur 2: kräftiger Rand wie in der Vorlage, Dean 2026-12-07)."""
     vl = scene.view_layers[0]
     vl.use_pass_mist = True
     ms = scene.world.mist_settings
@@ -177,7 +178,7 @@ def setup_outline(scene, size, cam_dist=8.0, width=None, hals_getrennt=False, hi
         faktor = op("MULTIPLY", faktor, nah_rand.outputs["Result"])
     L(op("MULTIPLY", b5.outputs["Image"], faktor), ws.inputs["Value"])
     innen_w = ws.outputs["Result"]
-    rand = grow(op("MAXIMUM", aussen, fest), width)
+    rand = op("MAXIMUM", grow(aussen, max(1, round(width * aussen_faktor))), grow(fest, width))
     linie = op("MAXIMUM", rand, innen_w)
     # winzige helle Einschlüsse zwischen zwei Linien schließen, aber nur rund um Innenlinien: sonst füllt das auch
     # spitze Ecken des Außenrands (Achsel, Hand an der Hüfte) zu schwarzen Keilen (Codex-Prüfung 2026-12-06)

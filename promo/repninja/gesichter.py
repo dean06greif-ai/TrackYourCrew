@@ -34,6 +34,18 @@ def eye(kind):
         return [(0.13 * math.cos(2 * math.pi * u), 0.02 + 0.17 * math.sin(2 * math.pi * u)) for u in t[:-1]]
     if kind == "muede":      # halb geschlossen: unten rund, oben flach
         return [(-0.2, 0.0), (0.2, 0.0)] + [(0.2 * math.cos(math.pi * u), -0.12 * math.sin(math.pi * u)) for u in t[1:-1]]
+    # Nebenfiguren (Dean 2026-12-07: "bissle normaler", ggf. gesichtslos)
+    if kind == "punkt":      # kleine runde Punkte
+        return [(0.075 * math.cos(2 * math.pi * u), 0.075 * math.sin(2 * math.pi * u)) for u in t[:-1]]
+    if kind == "oval":       # kleine hohe Ovale, freundlich-neutral
+        return [(0.065 * math.cos(2 * math.pi * u), 0.02 + 0.11 * math.sin(2 * math.pi * u)) for u in t[:-1]]
+    if kind == "normal":     # entspannte Mandelform, leicht gesenkter Blick
+        return ([(-0.15 + 0.30 * u, 0.035 + 0.05 * math.sin(math.pi * u)) for u in t] +
+                [(0.15 - 0.30 * u, 0.035 - 0.09 * math.sin(math.pi * u)) for u in t[1:-1]])
+    if kind == "strich":     # kurze senkrechte Striche
+        return [(-0.03, -0.1), (0.03, -0.1), (0.03, 0.12), (-0.03, 0.12)]
+    if kind == "ohne":       # gesichtslos
+        return []
     raise ValueError(kind)
 
 
@@ -42,6 +54,8 @@ def draw(kind):
     im = Image.new("L", (S, S), 0)
     d = ImageDraw.Draw(im)
     for side in (1, -1):
+        if not eye(kind):
+            break
         pts = [((0.5 + (side * (ABSTAND + x * GROESSE)) / 2) * S, (0.5 - (z * GROESSE + HOEHE) / 2) * S) for x, z in eye(kind)]
         d.polygon(pts, fill=255)
     a = im.resize((N, N), Image.LANCZOS)
@@ -50,6 +64,6 @@ def draw(kind):
 
 
 if __name__ == "__main__":
-    for k in ("boese", "zu", "froh", "rund", "muede"):
+    for k in ("boese", "zu", "froh", "rund", "muede", "punkt", "oval", "normal", "strich", "ohne"):
         draw(k)
     print("Gesichter:", sorted(p.stem for p in OUT.glob("*.png")))

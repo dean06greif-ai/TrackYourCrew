@@ -522,7 +522,49 @@ nt.links.new(mixb.outputs["Result"], emi.inputs[0])
 img.image.pack()  # Bild steckt in der .blend, damit sie verschoben werden kann
 rib_top.data.materials[0] = M_BAND_BLITZ
 bolts = []
-stirnband = [band, knot, rib_top, rib_bot] + bolts
+
+
+# Schleife am Knoten (Dean 2026-12-07, Variante D): zwei flache Schlaufen, schräg nach hinten außen. Danach wird die
+# ganze Schleife samt Knoten und Bändern um die senkrechte Kopfachse etwas zur Seite gedreht, damit sie wie in der
+# Vorlage von vorn rechts neben dem Kopf herausschaut (von der Seite sitzt sie weiter am Hinterkopf).
+SCHLEIFE_DREHUNG = 35           # Grad zur Seite (0 = genau hinten)
+SCHLEIFE_LAENGE = 1.15          # Kopfradien
+SCHLEIFE_NEIGUNG = 20           # Grad: Ebene der Schlaufen nach hinten gedreht (sonst von der Seite nur Kante)
+SCHLAUFEN = ((35, 22), (-30, 22))  # (Richtung über/unter waagerecht, halbe Öffnung) in Grad
+
+
+def schlaufe(name, richtung, oeffnung):
+    import bmesh
+    b = math.radians(SCHLEIFE_NEIGUNG)
+    w = Vector((math.cos(b), math.sin(b), 0)); nrm = Vector((-math.sin(b), math.cos(b), 0)); up = Vector((0, 0, 1))
+    a, wa, L = math.radians(richtung), math.radians(oeffnung), SCHLEIFE_LAENGE * HEAD_R
+    bm = bmesh.new(); c = bm.verts.new(knot_pos + nrm * HEAD_R * 0.03)
+    ring = []
+    for i in range(1, 40):
+        t = i / 40
+        r = L * math.sin(math.pi * t) ** 0.7
+        ang = a + wa * math.cos(math.pi * t)
+        ring.append(bm.verts.new(knot_pos + (w * math.cos(ang) + up * math.sin(ang)) * r + nrm * HEAD_R * 0.10 * math.sin(math.pi * t)))
+    for i in range(len(ring) - 1):
+        bm.faces.new((c, ring[i], ring[i + 1]))
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    ob = bpy.data.objects.new(name, me); scene.collection.objects.link(ob)
+    me.materials.append(M_NEON)
+    sd = ob.modifiers.new("Dicke", "SOLIDIFY"); sd.thickness = HEAD_R * 0.05; sd.offset = 0
+    sub = ob.modifiers.new("rund", "SUBSURF"); sub.levels = sub.render_levels = 1
+    for poly in me.polygons:
+        poly.use_smooth = True
+    return ob
+
+
+schlaufen = [schlaufe(f"Schleife{i}", r, o) for i, (r, o) in enumerate(SCHLAUFEN)]
+knot.scale = (1.25, 0.7, 1.25)
+drehpunkt = Vector((HEAD_C.x, HEAD_C.y, knot_pos.z))
+DREH = Matrix.Translation(drehpunkt) @ Matrix.Rotation(-math.radians(SCHLEIFE_DREHUNG), 4, "Z") @ Matrix.Translation(-drehpunkt)
+for ob in [rib_top, rib_bot] + schlaufen:
+    ob.data.transform(ob.matrix_world.inverted() @ DREH @ ob.matrix_world); ob.data.update()
+knot.matrix_world = DREH @ knot.matrix_world
+stirnband = [band, knot, rib_top, rib_bot] + schlaufen + bolts
 for ob in stirnband[1:]:
     ob.parent = band; ob.matrix_parent_inverse = band.matrix_world.inverted()
 
@@ -634,7 +676,8 @@ if legs:
 set_attr(head, "ruhe", KOPF_RUHE)
 set_attr(body, "fest", (0, 0, 0)); set_attr(head, "fest", (0, 0, 0))
 head["fest_kopf"] = (1.0, 0.0, 0.0)
-for ob, c in {band: (0, 1, 0), knot: (0, 0, 1), rib_top: (1, 1, 0), rib_bot: (0, 1, 1)}.items():
+for ob, c in {band: (0, 1, 0), knot: (0, 0, 1), rib_top: (1, 1, 0), rib_bot: (0, 1, 1),
+              schlaufen[0]: (1, 0, 0.5), schlaufen[1]: (1, 0, 0.75)}.items():
     set_attr(ob, "fest", c); set_attr(ob, "ruhe", (0, 0, 0))
 for m in bpy.data.materials:
     if m.node_tree:

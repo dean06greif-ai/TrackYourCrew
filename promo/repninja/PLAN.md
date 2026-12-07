@@ -48,6 +48,13 @@ OK; sonst anpassen oder eine bessere Bewegung suchen. Offen: `walking` (Meshy) m
 **Keine Hände:** Handgelenk ist immer steif (`handgelenk_steif` in clip.py), das Armende knickt nie ab.
 **Stirnband-Bänder als Stoff** (`blender/stoff.py`): behalten die Form aus der Vorlage, drehen sich bei geneigtem Kopf
 zum Boden (SCHWER 0.8) und schwingen nach; stoßen nicht in Kopf, Körper, Boden.
+**Look je Figur** (Dean 2026-12-07, `blender/look.py` + `blender/look_vor.py`): `"figur": "repninja"` = kräftiger
+Außenrand (aussen_faktor 2), weiche Schattierung, Neon-Glow, Bodenschatten, Stirnband mit Schleife (Variante D, in
+grundgeruest.py), Augen "boese". `"figur": "neben"` = schlichtes Strichmännchen ohne Stirnband/Glow/Schattierung,
+Augen "oval" (oder "ohne" = gesichtslos, "punkt", "normal", "strich"). Jede Option einzeln überschreibbar (z. B.
+`"glow": false` für hellen Hintergrund). Ausgabe immer durchsichtig, Glow/Bodenschatten zeichnet mach_clip.py.
+Freestyle-Linien als Option (`"linien": "freestyle"`), zeichnet an den überlappenden Teilen der Figur aber Kritzel.
+Alte Umriss-Version: Git-Tag `repninja-umriss-kompositor`.
 Offen: Bewegungsbibliothek (weitere Mixamo-Downloads).
 Beine (Dean 2026-12-06): unterhalb des Schritts hört jede Beinhälfte nur auf die eigenen Bein-Knochen (sonst verdreht
 sich die Haut am Schritt und die Linie wird wellig). Der obere Hals hat denselben Ruhe-Ort wie der Kopf (kein Strich).
