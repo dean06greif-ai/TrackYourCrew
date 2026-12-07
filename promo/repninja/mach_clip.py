@@ -34,6 +34,7 @@ def blender(*a):
 def build_figure():
     moves = sorted(p for p in RIG.glob("*_armature_glb.glb") if not p.name.startswith("running"))
     moves += sorted((ROOT / "bibliothek" / "bewegungen").glob("*.glb"))
+    moves += sorted((ROOT.parent / "Bewegungen").glob("*.fbx"))  # Mixamo-Downloads (promo/Bewegungen)
     blender("--factory-startup", "-P", ROOT / "blender" / "grundgeruest.py", "--", RIG / "running_glb.glb",
             BLEND.parent, *moves)
 

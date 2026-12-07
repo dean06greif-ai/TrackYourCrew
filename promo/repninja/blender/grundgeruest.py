@@ -647,7 +647,12 @@ for m in bpy.data.materials:
 if arm and arm.animation_data and arm.animation_data.action:
     arm.animation_data.action.name = SRC.stem.split("_")[0]
     arm.animation_data.action.use_fake_user = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import mixamo  # noqa: E402
 for extra in args[2:]:
+    if extra.lower().endswith(".fbx"):  # Mixamo-Bewegung (Adobe, kostenlos): auf unser Skelett übertragen
+        mixamo.retarget(extra, arm)
+        continue
     before = set(bpy.data.objects); acts = set(bpy.data.actions)
     bpy.ops.import_scene.gltf(filepath=extra)
     for act in set(bpy.data.actions) - acts:
