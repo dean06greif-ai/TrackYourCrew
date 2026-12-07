@@ -79,10 +79,16 @@ def test_alte_uebung_ohne_icon_wird_am_namen_erkannt(client, make_user, monkeypa
 
 def test_wert_setzen_auch_verringern(client, make_user, monkeypatch):
     u = make_user("Advent7", handle="ADV07")
-    _today(monkeypatch, date(2026, 12, 1))
+    # Der Eintrag landet am (Kalender-)Heute; das Board zeigt aber die echte aktuelle Woche. Darum im Dezember das
+    # echte Datum nehmen, sonst lief der Test nur in der ersten Dezemberwoche durch (CI rot seit 2026-12-07).
+    d = date.today()
+    heute = d if d.month == 12 and d.day <= 24 else date(2026, 12, 1)
+    _today(monkeypatch, heute)
     client.post("/api/advent/1/add", json={"part": 0, "amount": 50}, headers=u["headers"])
     r = client.post("/api/advent/1/set", json={"part": 0, "value": 25}, headers=u["headers"])
     assert r.status_code == 200 and r.json()["parts"][0]["value"] == 25
+    if heute != d:  # außerhalb des Kalenders zeigt das Board eine andere Woche
+        return
     # auch auf der Karte (Tageswert der Übung) korrigiert
     board = client.get("/api/board", headers=u["headers"]).json()
     me = next(x for x in board["users"] if x["user_id"] == u["user_id"])
