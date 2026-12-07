@@ -37,8 +37,9 @@ def eye(kind):
     # Nebenfiguren (Dean 2026-12-07: "bissle normaler", ggf. gesichtslos)
     if kind == "punkt":      # kleine runde Punkte
         return [(0.075 * math.cos(2 * math.pi * u), 0.075 * math.sin(2 * math.pi * u)) for u in t[:-1]]
-    if kind == "oval":       # kleine hohe Ovale, freundlich-neutral
-        return [(0.065 * math.cos(2 * math.pi * u), 0.02 + 0.11 * math.sin(2 * math.pi * u)) for u in t[:-1]]
+    if kind.startswith("oval"):  # hohe Ovale, freundlich-neutral; Größen für verschiedene Nebenfiguren
+        k = {"oval_klein": 0.7, "oval": 1.0, "oval_gross": 1.35, "oval_xl": 1.75}[kind]
+        return [(0.065 * k * math.cos(2 * math.pi * u), 0.02 + 0.11 * k * math.sin(2 * math.pi * u)) for u in t[:-1]]
     if kind == "normal":     # entspannte Mandelform, leicht gesenkter Blick
         return ([(-0.15 + 0.30 * u, 0.035 + 0.05 * math.sin(math.pi * u)) for u in t] +
                 [(0.15 - 0.30 * u, 0.035 - 0.09 * math.sin(math.pi * u)) for u in t[1:-1]])
@@ -64,6 +65,6 @@ def draw(kind):
 
 
 if __name__ == "__main__":
-    for k in ("boese", "zu", "froh", "rund", "muede", "punkt", "oval", "normal", "strich", "ohne"):
+    for k in ("boese", "zu", "froh", "rund", "muede", "punkt", "oval_klein", "oval", "oval_gross", "oval_xl", "normal", "strich", "ohne"):
         draw(k)
     print("Gesichter:", sorted(p.stem for p in OUT.glob("*.png")))
