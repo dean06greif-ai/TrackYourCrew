@@ -1,0 +1,8 @@
+assets/
+*.mp4
+index.html
+.hyperframes/
+.*hf-transaction*/
+make_v*.py
+ansager_v8.json
+keys/alt/
