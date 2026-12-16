@@ -379,8 +379,8 @@ export function AuthProvider({ children }) {
               weight="fill"
               className="text-[#CCFF00] animate-pulse"
             />
-            <span className="font-anton text-2xl tracking-widest">
-              WEEK<span className="text-[#CCFF00]">UP</span>
+            <span className="font-anton text-2xl tracking-wide">
+              Week<span className="text-[#CCFF00]">Up</span>
             </span>
           </div>
 
