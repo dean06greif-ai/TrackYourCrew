@@ -20,6 +20,7 @@ import { exerciseLabel } from "../lib/exercises";
 import { useMilestones } from "../hooks/useMilestones";
 import MilestoneToasts from "../components/MilestoneToast";
 import CrewRequests from "../components/CrewRequests";
+import CrewShare from "../components/CrewShare";
 import { consumePendingJoin } from "./JoinPage";
 import GoalHint from "../components/GoalHint";
 import { usePercentiles } from "../hooks/usePercentiles";
@@ -1588,15 +1589,15 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen bg-[#0A0A0A] text-white">
       <header className="border-b border-[#1A1A1A] bg-[#0A0A0A]/80 backdrop-blur-xl sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-6 py-5 flex items-center justify-between gap-3" data-testid="dashboard-header">
-          <div className="flex items-center gap-3">
-            <Lightning size={26} weight="fill" className="text-[#CCFF00]" />
-            <span className="font-anton text-2xl tracking-wide">Week<span className="text-[#CCFF00]">Up</span></span>
+        <div className="max-w-7xl mx-auto px-6 max-[389px]:px-4 py-5 flex items-center justify-between gap-3 max-[389px]:gap-2" data-testid="dashboard-header">
+          <div className="flex items-center gap-3 max-[389px]:gap-1">
+            <Lightning size={26} weight="fill" className="text-[#CCFF00] max-[346px]:hidden" />
+            <span className="font-anton text-2xl max-[389px]:text-xl tracking-wide">Week<span className="text-[#CCFF00]">Up</span></span>
             <span className="hidden md:inline-flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-[#00FF66] ml-4 border border-[#1A2A1A] px-2 py-1">
               <Pulse size={10} weight="fill" /> LIVE
             </span>
           </div>
-          <div className="flex items-center gap-1.5 md:gap-3" data-tour="header-tools">
+          <div className="flex items-center gap-1.5 max-[389px]:gap-1 md:gap-3" data-tour="header-tools">
             <MusicButton />
             <button
               onClick={() => { setShowInsights(true); track("insights_opened"); }}
@@ -1647,7 +1648,7 @@ export default function Dashboard() {
 
       {(!online || pendingOffline > 0) && (
         <div className="border-b border-[#FF8800]/40 bg-[#FF8800]/10" data-testid="offline-banner">
-          <p className="max-w-7xl mx-auto px-6 py-2.5 text-xs text-[#FFB866] flex items-center gap-2">
+          <p className="max-w-7xl mx-auto px-6 max-[389px]:px-4 py-2.5 text-xs text-[#FFB866] flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-[#FF8800] shrink-0" />
             {!online
               ? t("offline.banner", { time: new Date(loadSnapshot("board")?.at || Date.now()).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }) })
@@ -1659,7 +1660,7 @@ export default function Dashboard() {
       <section className="border-b border-[#1A1A1A] tactical-grid">
         {/* Kacheln neben der Überschrift, solange Platz ist (heroMode), sonst darunter, sauber umbrechend (Dean 2026-12-03),
             sonst liefen sie über „Woche · Get to work“ */}
-        <div ref={heroBoxRef} className={`max-w-7xl mx-auto px-6 py-10 flex flex-col gap-8 ${heroMany ? "" : "md:flex-row md:items-end md:justify-between"} ${heroMode === "stack" ? "md:!items-start" : ""}`}>
+        <div ref={heroBoxRef} className={`max-w-7xl mx-auto px-6 max-[389px]:px-4 py-10 flex flex-col gap-8 ${heroMany ? "" : "md:flex-row md:items-end md:justify-between"} ${heroMode === "stack" ? "md:!items-start" : ""}`}>
           <div className="md:flex-1 md:min-w-0">
             <p className="text-xs uppercase tracking-[0.3em] text-[#CCFF00] mb-3">/ {t("hero.kicker")}</p>
             <h1 className="font-anton text-5xl md:text-6xl leading-none tracking-tight mb-3 md:whitespace-nowrap">
@@ -1687,7 +1688,7 @@ export default function Dashboard() {
             const tileOf = (ex) => (
               <div
                 key={ex.key}
-                className="border border-[#222] bg-[#121212] p-3 md:p-4 relative min-w-0 md:min-w-[120px] md:max-w-[190px] flex flex-col justify-between"
+                className="border border-[#222] bg-[#121212] p-3 max-[359px]:px-2 md:p-4 relative min-w-0 md:min-w-[120px] md:max-w-[190px] flex flex-col justify-between"
                 data-testid={`hero-goal-${ex.key}`}
               >
                 {/* Name passt sich ein (enger/kleiner, notfalls zweizeilig) statt abgeschnitten zu werden */}
@@ -1695,7 +1696,7 @@ export default function Dashboard() {
                   <ExerciseIcon icon={ex.icon} size={12} className="shrink-0 mt-px" />
                   <FitLabel testid={`hero-goal-label-${ex.key}`}>{exerciseLabel(ex)}</FitLabel>
                 </p>
-                <p className="font-anton text-3xl leading-none" style={{ color: ex.color }}>
+                <p className="font-anton text-3xl max-[359px]:text-2xl leading-none" style={{ color: ex.color }}>
                   {isActivity(ex) ? ex.goal : amountParts(ex.goal, ex.unit, locale).num}<span className={`text-ink-3 ml-1 whitespace-nowrap ${isActivity(ex) ? "text-sm" : "text-base"}`}>{isActivity(ex) ? t("hero.perWeek") : amountParts(ex.goal, ex.unit, locale).unit}</span>
                 </p>
                 {ex.boosted_this_week && (
@@ -1722,7 +1723,7 @@ export default function Dashboard() {
       </section>
 
       <section className="border-b border-[#1A1A1A] bg-[#0E0E0E]">
-        <div className="max-w-7xl mx-auto px-6 py-6">
+        <div className="max-w-7xl mx-auto px-6 max-[389px]:px-4 py-6">
           {me?.starts_on ? (
             <div className="border border-[#CCFF00]/40 bg-[#CCFF00]/[0.05] p-4 md:p-5 flex items-center gap-4" data-testid="starts-on-banner">
               <Lightning size={22} weight="fill" className="text-[#CCFF00] shrink-0" />
@@ -1761,7 +1762,7 @@ export default function Dashboard() {
             <button
               onClick={() => { setLogging(true); tourEvent("log-open"); }}
               data-testid="open-log-progress"
-              className="flex-1 md:flex-none whitespace-nowrap bg-[#CCFF00] text-black font-bold uppercase tracking-wider md:tracking-widest py-4 px-4 md:px-8 flex items-center justify-center gap-2 hover:bg-[#D4FF33] glow-lime transition-all hover:-translate-y-0.5"
+              className="flex-1 min-w-0 md:flex-none md:whitespace-nowrap max-[389px]:text-sm max-[389px]:px-2 bg-[#CCFF00] text-black font-bold uppercase tracking-wider md:tracking-widest py-4 px-4 md:px-8 flex items-center justify-center gap-2 hover:bg-[#D4FF33] glow-lime transition-all hover:-translate-y-0.5"
             >
               <Plus size={18} weight="bold" /> {t("log.open")}
             </button>
@@ -1787,7 +1788,7 @@ export default function Dashboard() {
             <GoalHint me={me} onChanged={fetchBoard} />
             </>
           ) : (
-            <div className="relative border border-[#CCFF00] bg-[#0A0A0A] p-6" data-tour="log-form">
+            <div className="relative border border-[#CCFF00] bg-[#0A0A0A] p-6 max-[389px]:p-4" data-tour="log-form">
               {/* Live-Werte-Indikator: pulsierender grüner Punkt in der oberen rechten
                   Ecke des LOG WEEK PROGRESS Feldes. Absolut positioniert + außerhalb
                   des space-y-5 Wrappers, damit beim Ein-/Ausschalten der Lampe NICHTS
@@ -1807,7 +1808,7 @@ export default function Dashboard() {
               <div className="space-y-5">
               <div className="flex items-center justify-between flex-wrap gap-3">
                 <div className="flex items-center gap-2">
-                  <h3 className="font-anton text-2xl tracking-tight">{t("log.title", { week: me?.week_number })}</h3>
+                  <h3 className="font-anton text-2xl max-[389px]:text-xl tracking-tight">{t("log.title", { week: me?.week_number })}</h3>
                   <button
                     type="button"
                     onClick={(e) => { toggleStepSettings(); e.currentTarget.blur(); }}
@@ -2072,7 +2073,7 @@ export default function Dashboard() {
       {/* Herausforderung bekommen: Ready-Check mit 60-s-Balken */}
       {!me?.starts_on && <ChallengeReadyCheck board={board} meId={user.user_id} />}
 
-      <section className="max-w-7xl mx-auto px-6 py-10">
+      <section className="max-w-7xl mx-auto px-6 max-[389px]:px-4 py-10">
         <div className="flex items-center justify-between mb-6 gap-3 flex-wrap">
           <div className="flex items-center gap-3">
             <h2 className="font-anton text-3xl tracking-tight">{t("crew.title")}</h2>
@@ -2102,6 +2103,7 @@ export default function Dashboard() {
           </div>
           <span className="text-xs uppercase tracking-widest text-ink-2" data-testid="crew-count">{board.users.length} {t(board.users.length === 1 ? "crew.athlete" : "crew.athletes")}</span>
         </div>
+        {me && !logging && <CrewShare me={me} />}
 
         <AnimatePresence initial={false}>
           {showFriendPanel && (
@@ -2256,7 +2258,7 @@ export default function Dashboard() {
             {/* Mobile portrait: horizontal swipe carousel (< md). Desktop: grid */}
             <div
               ref={carouselRef}
-              className="flex md:grid md:grid-cols-2 xl:grid-cols-3 gap-12 md:gap-5 overflow-x-auto md:overflow-visible snap-x-mandatory md:[scroll-snap-type:none] -mx-6 px-6 md:mx-0 md:px-0 pt-8 pb-8 md:pt-4 md:pb-4 scrollbar-hide"
+              className="flex md:grid md:grid-cols-2 xl:grid-cols-3 gap-12 md:gap-5 overflow-x-auto md:overflow-visible snap-x-mandatory md:[scroll-snap-type:none] -mx-6 px-6 max-[389px]:-mx-4 max-[389px]:px-4 md:mx-0 md:px-0 pt-8 pb-8 md:pt-4 md:pb-4 scrollbar-hide"
               data-testid="crew-list"
             >
               {sortedUsers.map((u, idx) => (

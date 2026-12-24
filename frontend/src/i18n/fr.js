@@ -223,7 +223,8 @@ const t = {
   "crew.requestSent": "Demande envoyée à {name}",
   "crew.requestsTitle": "Demandes",
   "crew.share": "Partager",
-  "crew.shareText": "Je m'entraîne maintenant avec WeekUp 💪 Un peu plus chaque semaine – et la crew voit en direct qui assure. Séries, rangs, petits duels. Tu es partant ? Un clic et tu es dans ma crew 👇",
+  "crew.shareText": "On s’entraîne ensemble cette semaine ? 💪 Ce lien te permet de rejoindre mon équipe WeekUp.",
+  "sharing.prompt": "On s’entraîne ensemble ?",
   "crew.shareTitle": "Rejoins ma crew 💪",
   "crew.title": "LA CREW",
   "data.delete": "Supprimer le compte",
@@ -855,6 +856,18 @@ const t = {
   "wo.voice": "À la voix",
   "wo.voiceHint": "Dis p. ex. « douze », « plus cinq », « pause » ou « stop ».",
   "wo.work": "Effort",
+  "sharing.invite": "Inviter des amis",
+  "sharing.results": "Partager ma semaine",
+  "sharing.private": "Envoie ce lien en privé. Toute personne qui l’ouvre et se connecte rejoint directement ton équipe et voit tes progrès.",
+  "sharing.until": "Valable jusqu’au {date}",
+  "sharing.copyInvite": "Copier l’invitation",
+  "sharing.copyLink": "Copier le lien seul",
+  "sharing.week": "Ma semaine {week}",
+  "sharing.preview": "Choisis tes résultats. Ton profil et ton lien d’invitation restent privés.",
+  "sharing.download": "Enregistrer l’image",
+  "sharing.copyText": "Copier le texte",
+  "sharing.copied": "Résultats copiés",
+  "sharing.select": "Choisis au moins un exercice.",
 };
 
 export default t;

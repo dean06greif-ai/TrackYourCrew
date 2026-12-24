@@ -223,7 +223,8 @@ const t = {
   "crew.requestSent": "Request sent to {name}",
   "crew.requestsTitle": "Requests",
   "crew.share": "Share",
-  "crew.shareText": "I'm training with WeekUp now 💪 A little more every week – and the crew sees live who delivers. Streaks, ranks, little duels. You in? One tap and you're in my crew 👇",
+  "crew.shareText": "Want to train together this week? 💪 Join my WeekUp crew with this link.",
+  "sharing.prompt": "Want to train together?",
   "crew.shareTitle": "Join my crew 💪",
   "crew.title": "THE CREW",
   "data.delete": "Delete account",
@@ -855,6 +856,18 @@ const t = {
   "wo.voice": "By voice",
   "wo.voiceHint": "Say e.g. “twelve”, “plus five”, “pause” or “stop”.",
   "wo.work": "Work",
+  "sharing.invite": "Invite friends",
+  "sharing.results": "Share week",
+  "sharing.private": "Send this link privately. Anyone who opens it and signs in connects with you immediately and can see your progress.",
+  "sharing.until": "Valid until {date}",
+  "sharing.copyInvite": "Copy invitation",
+  "sharing.copyLink": "Copy link only",
+  "sharing.week": "My week {week}",
+  "sharing.preview": "Choose your results. Your profile and invite link stay private.",
+  "sharing.download": "Save image",
+  "sharing.copyText": "Copy text",
+  "sharing.copied": "Results copied",
+  "sharing.select": "Choose at least one exercise.",
 };
 
 export default t;

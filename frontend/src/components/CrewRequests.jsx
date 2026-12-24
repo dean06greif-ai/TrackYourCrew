@@ -73,9 +73,9 @@ export function InviteBox({ compact = false, tour = false, embedded = false }) {
     if (!inv?.code) return;
     const r = await shareInvite(inv.code, t);
     if (r === "aborted") return;
-    tourEvent("invite-shared");
-    track("invite_shared");
     if (r === "copied" || r === "shared") {
+      tourEvent("invite-shared");
+      track("invite_shared");
       setDone(true);
       setTimeout(() => setDone(false), 1800);
     } else if (linkRef.current) {
