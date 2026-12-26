@@ -7,7 +7,7 @@ import { GuidedTour } from "./lazyParts";
 
 // Zeigt die Tour auf der Seite, auf der der aktuelle Schritt spielt (Dashboard oder Einstellungen),
 // und wechselt beim Weiter/Zurück selbst die Seite. Fortschritt liegt am Konto (gilt auf allen Geräten).
-export default function TourHost({ page, onNeed, ready = true }) {
+export default function TourHost({ page, onNeed, ready = true, joinNotice }) {
   const { user, setUser } = useAuth();
   const navigate = useNavigate();
   const step = user?.tour_step;
@@ -35,7 +35,7 @@ export default function TourHost({ page, onNeed, ready = true }) {
 
   return (
     <Suspense fallback={null}>
-      <GuidedTour step={step} onStep={go} onEnd={() => save(-1)} onNeed={onNeed} />
+      <GuidedTour step={step} onStep={go} onEnd={() => save(-1)} onNeed={onNeed} joinNotice={joinNotice} />
     </Suspense>
   );
 }

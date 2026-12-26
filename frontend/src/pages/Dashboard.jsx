@@ -21,7 +21,7 @@ import { useMilestones } from "../hooks/useMilestones";
 import MilestoneToasts from "../components/MilestoneToast";
 import CrewRequests from "../components/CrewRequests";
 import CrewShare from "../components/CrewShare";
-import { consumePendingJoin } from "./JoinPage";
+import { useCrewJoin } from "../components/CrewJoin";
 import GoalHint from "../components/GoalHint";
 import { usePercentiles } from "../hooks/usePercentiles";
 import ChallengesSection, { CHALLENGES_EVENT, useChallenges } from "../components/Challenges";
@@ -720,19 +720,7 @@ export default function Dashboard() {
   // Selten gebrauchte Teile im Leerlauf nachladen (components/lazyParts)
   useEffect(() => { if (board) prefetchParts(); }, [board]);
 
-  // Einladungslink, der vor dem Login geöffnet wurde: jetzt beitreten.
-  useEffect(() => {
-    if (!user) return;
-    const handle = consumePendingJoin();
-    if (!handle) return;
-    api.post("/friends/join", { handle })
-      .then(({ data }) => {
-        toast.success(t("crew.joined", { name: data?.friend?.name || handle }), { duration: 3000 });
-        fetchFriends();
-        fetchBoard();
-      })
-      .catch((err) => toast.error(err.response?.data?.detail || t("crew.addFailed"), { duration: 3000 }));
-  }, [user, fetchFriends, fetchBoard, t]);
+  const joinNotice = useCrewJoin(user, fetchFriends, fetchBoard);
 
   // Markiert eine Animation als "gesehen" (auch für MICH SELBST, damit die
   // Failed-Animation nicht bei jedem Reload erneut spielt). Lokal sofort
@@ -1646,6 +1634,7 @@ export default function Dashboard() {
         </div>
       </header>
 
+      {user.tour_step !== 0 && joinNotice}
       {(!online || pendingOffline > 0) && (
         <div className="border-b border-[#FF8800]/40 bg-[#FF8800]/10" data-testid="offline-banner">
           <p className="max-w-7xl mx-auto px-6 max-[389px]:px-4 py-2.5 text-xs text-[#FFB866] flex items-center gap-2">
@@ -2338,6 +2327,7 @@ export default function Dashboard() {
       {/* Geführte Tour: Runde durch die App (Dashboard + Einstellungen), Fortschritt am Konto */}
       <TourHost
         page="dashboard"
+        joinNotice={joinNotice}
         ready={!!me}
         onNeed={(what) => {
           if (what === "log") setLogging(true);

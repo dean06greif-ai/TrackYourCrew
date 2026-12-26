@@ -46,7 +46,7 @@ function DoubleTap({ rect }) {
 // Tutorial auf der echten Seite: hebt ein Element mit EINEM weißen Rahmen hervor, der Rest ist
 // abgedunkelt. Reine Runde durch die App – weiter/zurück mit den Pfeilen (auch ←/→, Esc beendet),
 // nichts muss man selbst tun. Klicks gehen ganz normal an die Seite durch.
-export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
+export default function GuidedTour({ step, onStep, onEnd, onNeed, joinNotice }) {
   const { t } = useI18n();
   const { user } = useAuth();
   const cfg = TOUR_STEPS[step];
@@ -253,7 +253,7 @@ export default function GuidedTour({ step, onStep, onEnd, onNeed }) {
             {[[TrendUp, "p1"], [UsersThree, "p2"], [Microphone, "p3"]].map(([Icon, k]) => (
               <li key={k} className="flex items-start gap-2.5 text-sm text-white leading-snug">
                 <Icon size={18} weight="bold" className="shrink-0 mt-0.5" style={{ color: NEON }} />
-                <span>{t(`tour.welcome.${k}`)}</span>
+                {k === "p2" && joinNotice ? joinNotice : <span>{t(`tour.welcome.${k}`)}</span>}
               </li>
             ))}
           </ul>

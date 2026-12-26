@@ -868,6 +868,12 @@ const t = {
   "sharing.copyText": "Text kopieren",
   "sharing.copied": "Ergebnisse kopiert",
   "sharing.select": "Wähle mindestens eine Übung aus.",
+  "join.title": "Crew beitreten",
+  "join.intro": "Nach der Anmeldung seid ihr direkt verbunden. Ihr seht gegenseitig eure Wochenziele und Fortschritte.",
+  "join.skip": "Einladung ablehnen",
+  "join.invalid": "Dieser Link ist ungültig oder abgelaufen. Bitte um eine neue Einladung.",
+  "join.storage": "Dein Browser konnte die Einladung nicht speichern. Öffne den Link nach der Anmeldung erneut.",
+  "join.self": "Das ist dein eigener Einladungslink.",
 };
 
 export default t;

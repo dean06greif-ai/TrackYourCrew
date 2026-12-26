@@ -5,6 +5,8 @@ import { API } from "../lib/api";
 import { useI18n, LANGUAGES, getLang, hasStoredLanguage } from "../i18n";
 import { directGoogleEnabled, startGoogleLogin } from "../lib/googleAuth";
 import { trackVisit } from "../lib/visits";
+import { useLocation } from "react-router-dom";
+import { pendingJoin, rememberJoin } from "../lib/pendingJoin";
 
 // Auf der Login-Seite selbst gewählte Sprache an den Google-Login weitergeben,
 // damit ein neues Konto gleich in dieser Sprache startet.
@@ -104,10 +106,10 @@ export default function Login() {
 
   // Anonyme Besucherzählung (lib/visits): Besuch, Klick auf Login, Verweildauer. Über Einladungslink = "join".
   const clickRef = useRef(() => {});
+  const [invited, setInvited] = useState(pendingJoin);
+  const joinError = useLocation().state?.joinError;
   useEffect(() => {
-    let invited = false;
-    try { invited = !!window.localStorage.getItem("tyc_join"); } catch { /* egal */ }
-    clickRef.current = trackVisit(invited ? "join" : "login");
+    clickRef.current = trackVisit(pendingJoin() ? "join" : "login");
   }, []);
 
   // Auto-scroll Terminal-Log nach unten, wenn neue Zeile dazukommt.
@@ -298,14 +300,15 @@ export default function Login() {
           </div>
 
           <p className="text-xs tracking-[0.3em] uppercase text-ink-2 mb-3">
-            / {t("login.kicker")}
+            / {t(invited ? "crew.invite" : "login.kicker")}
           </p>
           <h1 className="font-anton text-5xl lg:text-6xl leading-none mb-3 uppercase">
-            {t("login.signIn")}
+            {t(invited ? "join.title" : "login.signIn")}
           </h1>
-          <p className="text-ink-2 mb-12 text-sm leading-relaxed">
-            {t("login.intro")}
+          <p className={`text-ink-2 text-sm leading-relaxed ${invited ? "mb-8" : "mb-12"}`}>
+            {t(invited ? "join.intro" : "login.intro")}
           </p>
+          {joinError && <p role="alert" className="mb-4 text-sm text-[#FFB866]">{t(joinError)}</p>}
 
           <button
             onClick={handleLogin}
@@ -316,6 +319,8 @@ export default function Login() {
             <span>{t("login.google")}</span>
           </button>
 
+          {invited && <button type="button" className="w-full py-3 mt-2 text-sm text-ink-2 underline underline-offset-4"
+            data-testid="skip-invite" onClick={() => { rememberJoin(null); setInvited(null); }}>{t("join.skip")}</button>}
           {authError && (
             <p
               className="mt-4 text-xs tracking-widest uppercase text-[#FF3B30]"
